@@ -1,10 +1,12 @@
 /* Service worker do Ctrl
    Guarda no aparelho o necessário para o app abrir sem internet.
-   - Página (navegação): busca primeiro na internet; se falhar, usa a cópia guardada.
+   - Página (navegação): abre na hora com a cópia guardada, sem esperar a internet;
+     a versão nova é buscada por trás e o app troca para ela quando não estiver em uso.
    - Biblioteca do Supabase e ícones: usa a cópia guardada e atualiza por trás.
    - Chamadas para *.supabase.co nunca são guardadas nem interceptadas. */
  
-const CACHE = "controle-v6"; // o prefixo "controle-" fica igual para apagar as cópias antigas
+const CACHE = "controle-v7";
+const CACHE_PG = CACHE; // o prefixo "controle-" fica igual para apagar as cópias antigas
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const PRECACHE = [
   "./",
@@ -15,7 +17,6 @@ const PRECACHE = [
   "./icons/icon-rounded-512.png",
   SUPABASE_LIB
 ];
-const NAV_TIMEOUT_MS = 5000;
  
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -43,29 +44,58 @@ function isSupabaseApi(url){
   return url.hostname === "supabase.co" || url.hostname.endsWith(".supabase.co");
 }
  
-async function networkFirstPage(request){
-  const cache = await caches.open(CACHE);
-  const network = fetch(request).then(async (res) => {
-    if(res && res.ok){
-      const copy = res.clone();
-      await cache.put("./index.html", copy);
-    }
-    return res;
-  });
-  network.catch(() => {});
-  try{
-    return await Promise.race([
-      network,
-      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), NAV_TIMEOUT_MS))
-    ]);
-  }catch(e){
-    const cached = (await cache.match("./index.html")) || (await cache.match("./")) ||
-                   (await cache.match(request, { ignoreSearch: true }));
-    if(cached) return cached;
-    // sem cópia guardada: espera a internet mesmo (ou devolve o erro)
-    return network;
-  }
+/* página guardada e a "impressão digital" dela, para o app saber se existe versão nova */
+const PAGINA = "./index.html", VERSAO_KEY = "./__versao";
+const SERVIDA = new Map(); // qual versão cada janela aberta recebeu
+async function idDe(texto) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return [...new Uint8Array(b)].slice(0, 8).map(x => x.toString(16).padStart(2, "0")).join("");
 }
+async function versaoGuardada(c) {
+  const v = await c.match(VERSAO_KEY); if (v) return v.text();
+  const p = await c.match(PAGINA, { ignoreSearch: true, ignoreVary: true }) || await c.match("./", { ignoreSearch: true, ignoreVary: true });
+  if (!p) return null;
+  const id = await idDe(await p.text()); await c.put(VERSAO_KEY, new Response(id)); return id;
+}
+// busca a página na internet; se mudou, guarda a nova. devolve a resposta e a versão mais nova
+async function buscaPagina(req, pre) {
+  let r = null;
+  if (pre) { try { r = await pre; } catch { } }
+  if (!r) r = await fetch(req || PAGINA, { cache: "no-cache" });
+  if (!r || !r.ok) throw new Error("página indisponível");
+  const texto = await r.clone().text(), id = await idDe(texto), c = await caches.open(CACHE_PG);
+  if (id !== await versaoGuardada(c)) {
+    await c.put(PAGINA, new Response(texto, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+    await c.put(VERSAO_KEY, new Response(id));
+  }
+  return { r, id };
+}
+// abre na hora com a cópia guardada, sem esperar a internet (internet fraca, como no metrô, segurava a abertura);
+// a versão nova é buscada por trás e o próprio app troca para ela quando não estiver em uso.
+// sem cópia guardada (primeira vez), usa a internet
+function abrePagina(e, pre) {
+  const net = buscaPagina(e.request, pre);
+  e.waitUntil(net.catch(() => null));
+  e.respondWith((async () => {
+    const c = await caches.open(CACHE_PG);
+    const id = await versaoGuardada(c);
+    const saved = await c.match(PAGINA, { ignoreSearch: true, ignoreVary: true }) || await c.match("./", { ignoreSearch: true, ignoreVary: true });
+    if (saved) { if (e.resultingClientId) SERVIDA.set(e.resultingClientId, id); return saved; }
+    const x = await net; if (e.resultingClientId) SERVIDA.set(e.resultingClientId, x.id); return x.r;
+  })());
+}
+// o app pergunta: qual versão eu recebi e qual é a mais nova na internet
+self.addEventListener("message", e => {
+  const d = e.data || {}, src = e.source;
+  if (d.tipo !== "versao" || !src) return;
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE_PG);
+    const minha = SERVIDA.get(src.id) || null, guardada = await versaoGuardada(c);
+    let nova = null;
+    try { nova = (await buscaPagina()).id; } catch { }
+    src.postMessage({ tipo: "versao", minha, guardada, nova });
+  })());
+});
  
 async function staleWhileRevalidate(event){
   const request = event.request;
@@ -95,7 +125,7 @@ self.addEventListener("fetch", (event) => {
  
   if(request.mode === "navigate"){
     if(url.origin !== self.location.origin) return;
-    event.respondWith(networkFirstPage(request));
+    abrePagina(event);
     return;
   }
  
