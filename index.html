@@ -2734,6 +2734,31 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   window.addEventListener("load", function(){
     navigator.serviceWorker.register("sw.js").catch(function(e){ console.warn("Service worker não registrado:", e); });
   });
+  /* atualização sozinha: com internet, o app confere se há versão nova e troca para ela quando você
+     sai do app ou volta para ele, nunca no meio do uso (janela aberta ou algo sendo digitado) */
+  (() => {
+    const sw = navigator.serviceWorker;
+    let minha = null, nova = false;
+    const visivel = sel => [...document.querySelectorAll(sel)].some(x => x.getClientRects().length);
+    const ocupado = () => visivel('[role="dialog"], [aria-modal="true"], .full-screen, .mail-ov, .crop, .qk, .ovl')
+      || [...document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea')].some(i => i.value && i.getClientRects().length)
+      || !!(document.activeElement && document.activeElement.matches && document.activeElement.matches("input, textarea, select, [contenteditable]"));
+    const aplica = () => { if (nova && !ocupado()) location.reload(); };
+    sw.addEventListener("message", e => {
+      const d = e.data || {}; if (d.tipo !== "versao") return;
+      if (!minha) minha = d.minha || d.guardada;
+      if (d.nova && minha && d.nova !== minha) { nova = true; if (document.visibilityState === "hidden") aplica(); }
+    });
+    const checa = () => {
+      if (navigator.onLine === false || !sw.controller) return;
+      sw.controller.postMessage({ tipo: "versao" });
+      sw.getRegistration().then(r => r && r.update()).catch(() => { });
+    };
+    window.addEventListener("load", () => setTimeout(checa, 1500));
+    window.addEventListener("online", checa);
+    sw.addEventListener("controllerchange", () => setTimeout(checa, 500));
+    document.addEventListener("visibilitychange", () => { if (nova) aplica(); else if (document.visibilityState === "visible") checa(); });
+  })();
 }
 </script>
 </body>
