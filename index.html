@@ -674,56 +674,7 @@ div.row.er:active{opacity:.6}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<style>
-/* toque na barra de cima do iPhone (hora e bateria): volta ao topo, como nos outros apps.
-   O iPhone só faz isso com a rolagem da página inteira; por isso a página fica com 1px de folga
-   e, quando o toque leva essa folga a zero, o app sobe sozinho a área que está rolando. */
-html.tt:not(.locked):not(.ov-open){overflow-y:auto}
-html.tt::after{content:"";display:block;height:1px}
-</style>
-<script>
-(function(){
-if(!matchMedia("(hover:none) and (pointer:coarse)").matches)return;
-var R=document.documentElement;R.classList.add("tt");window.__tt=true;
-var touching=false,quiet=0,busy=false;
-function hold(ms){quiet=Math.max(quiet,Date.now()+ms);}
-addEventListener("touchstart",function(){touching=true;},{passive:true,capture:true});
-addEventListener("touchend",function(){touching=false;hold(900);},{passive:true,capture:true});
-addEventListener("touchcancel",function(){touching=false;hold(400);},{passive:true,capture:true});
-addEventListener("focusout",function(){hold(900);},true);
-addEventListener("resize",function(){hold(900);setTimeout(park,950);});
-if(window.visualViewport)visualViewport.addEventListener("resize",function(){hold(900);});
-var lastInner=0;
-/* rolagem de qualquer área (com o dedo ou no embalo depois de soltar): nunca conta como toque na barra */
-document.addEventListener("scroll",function(e){if(e.target!==document)lastInner=Date.now();},{passive:true,capture:true});
-function idle(){return !touching&&Date.now()>=quiet&&Date.now()-lastInner>900;}
-function park(){if(!idle()){setTimeout(park,500);return;}if(window.scrollY<1&&R.scrollHeight>innerHeight)window.scrollTo(0,1);}
-document.addEventListener("DOMContentLoaded",park);
-addEventListener("load",function(){setTimeout(park,50);});
-addEventListener("pageshow",function(){setTimeout(park,50);});
-document.addEventListener("visibilitychange",function(){if(!document.hidden){hold(600);setTimeout(park,100);}});
-function canScroll(e){if(!e||e.nodeType!==1)return false;var s=getComputedStyle(e);return /(auto|scroll)/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+2&&e.scrollTop>0;}
-function target(){
- var x=innerWidth/2,ys=[innerHeight/2,innerHeight*0.3,innerHeight*0.7];
- for(var k=0;k<ys.length;k++){var e=document.elementFromPoint(x,ys[k]);for(;e&&e!==R;e=e.parentElement){if(canScroll(e))return e;}}
- if(canScroll(document.body))return document.body;
- return null;
-}
-function glide(el){
- var from=el.scrollTop,t0=performance.now(),d=Math.min(650,320+from*.12),stop=false;
- var cancel=function(){stop=true;};addEventListener("touchstart",cancel,{passive:true,once:true,capture:true});
- if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.scrollTop=0;return;}
- (function step(now){if(stop)return;var k=Math.min(1,(now-t0)/d);el.scrollTop=from*Math.pow(1-k,4);if(k<1)requestAnimationFrame(step);})(t0);
-}
-addEventListener("scroll",function(){
- if(window.scrollY>0||busy)return;
- if(!idle()){setTimeout(park,500);return;}
- var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){setTimeout(park,450);return;}
- busy=true;var el=target();if(el)glide(el);
- setTimeout(function(){park();busy=false;},120);
-},{passive:true});
-})();
-</script>
+
 </head>
 <body>
 <div id="splash" class="splash" role="img" aria-label="Ctrl"><span class="ball" aria-hidden="true"></span><span class="sp-t">Ctrl</span></div>
@@ -2096,8 +2047,8 @@ const ICN={
 function icon(n,s){s=s||22;return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICN[n]}</svg>`;}
 function byId(id){return document.getElementById(id);}
 // rolagem da página: no celular quem rola é o body; no computador, a janela
-function pageY(){return document.body.scrollTop||(window.__tt?0:window.pageYOffset)||0;}
-function toTop(){if(!window.__tt)window.scrollTo(0,0);document.body.scrollTop=0;}
+function pageY(){return window.pageYOffset||document.body.scrollTop||0;}
+function toTop(){window.scrollTo(0,0);document.body.scrollTop=0;}
 const deskMQ=window.matchMedia("(min-width:900px)");
 function isDesk(){return deskMQ.matches;}
 const MS3=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
