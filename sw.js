@@ -2,12 +2,15 @@
    Guarda no aparelho o necessário para o app abrir sem internet.
    - Página (navegação): abre na hora com a cópia guardada, sem esperar a internet;
      a versão nova é buscada por trás e o app troca para ela quando não estiver em uso.
-   - Biblioteca do Supabase e ícones: usa a cópia guardada e atualiza por trás.
+   - Biblioteca do Supabase, fonte e ícones: usa a cópia guardada e atualiza por trás.
+     Ao trocar de versão, o que não der para baixar (internet fraca) vem da cópia anterior,
+     então a abertura nunca fica esperando a internet.
    - Chamadas para *.supabase.co nunca são guardadas nem interceptadas. */
  
-const CACHE = "controle-v7";
+const CACHE = "controle-v8";
 const CACHE_PG = CACHE; // o prefixo "controle-" fica igual para apagar as cópias antigas
-const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
+const FONT_CSS = "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -15,18 +18,23 @@ const PRECACHE = [
   "./icons/icon-512.png",
   "./icons/icon-rounded-192.png",
   "./icons/icon-rounded-512.png",
-  SUPABASE_LIB
+  "./manifest.json",
+  SUPABASE_LIB,
+  FONT_CSS
 ];
  
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    // um item por vez: se algum falhar (ex.: CDN fora do ar), os outros continuam
+    // um item por vez: se algum falhar (ex.: internet fraca ou CDN fora do ar), usa a cópia da versão anterior
     await Promise.all(PRECACHE.map(async (url) => {
       try{
-        const res = await fetch(url, { cache: "reload" });
-        if(res && (res.ok || res.type === "opaque")) await cache.put(url, res);
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+        const res = await fetch(url, { cache: "reload", signal: ctl.signal });
+        clearTimeout(t);
+        if(res && (res.ok || res.type === "opaque")){ await cache.put(url, res); return; }
       }catch(e){}
+      try{ const old = await caches.match(url, { ignoreVary: true }); if(old) await cache.put(url, old); }catch(e){}
     }));
     await self.skipWaiting();
   })());
@@ -35,6 +43,8 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
+    // o navegador já começa a buscar a página enquanto o service worker acorda
+    if(self.registration.navigationPreload){ try{ await self.registration.navigationPreload.enable(); }catch(e){} }
     await Promise.all(keys.filter(k => k.startsWith("controle-") && k !== CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
@@ -100,7 +110,7 @@ self.addEventListener("message", e => {
 async function staleWhileRevalidate(event){
   const request = event.request;
   const cache = await caches.open(CACHE);
-  const cached = await cache.match(request, { ignoreVary: true });
+  const cached = await cache.match(request, { ignoreVary: true }) || await caches.match(request, { ignoreVary: true });
   const update = fetch(request).then(async (res) => {
     if(res && (res.ok || res.type === "opaque")) await cache.put(request, res.clone());
     return res;
@@ -125,7 +135,7 @@ self.addEventListener("fetch", (event) => {
  
   if(request.mode === "navigate"){
     if(url.origin !== self.location.origin) return;
-    abrePagina(event);
+    abrePagina(event, event.preloadResponse);
     return;
   }
  
