@@ -93,11 +93,13 @@ svg{display:block;flex:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (pointer:coarse),(max-width:899px){input,select,textarea{font-size:16px!important}}
 html.ov-open,html.ov-open body{overflow:hidden}
+/* jeito de app: a tela não estica nem desce além do começo e do fim (sem "puxar para atualizar") */
+html,body{overscroll-behavior:none}
 /* celular: sem barra de rolagem. No iPhone a barra da página inteira não some com CSS,
    então a página passa a rolar dentro do body (a rolagem continua igual) */
 @media (hover:none) and (pointer:coarse){
   html{height:100%;overflow:hidden}
-  body{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto}
+  body{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
   *{scrollbar-width:none!important}
   *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 }
@@ -2846,65 +2848,6 @@ document.body.addEventListener("animationend", function onBodyAnim(e){
 
 if("scrollRestoration" in history) history.scrollRestoration = "manual";
 toTop();
-
-// Pull-to-refresh (mobile): puxar para baixo no topo da página recarrega o app
-(function(){
-  var startY = 0, startX = 0, pulling = false, triggered = false;
-  var THRESHOLD = 70;
-
-  var indicator = document.createElement("div");
-  indicator.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 3v6h-6"></path></svg>';
-  indicator.style.cssText = "position:fixed;top:14px;left:50%;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-80px);transition:transform .15s ease;z-index:2147483647;pointer-events:none;";
-  document.documentElement.appendChild(indicator);
-  var icon = indicator.firstElementChild;
-
-  function atTop(){
-    return pageY() <= 0;
-  }
-
-  window.addEventListener("touchstart", function(e){
-    if(document.documentElement.classList.contains("auth-open") || document.documentElement.classList.contains("ov-open")){ pulling = false; return; }
-    if(e.touches.length !== 1){ pulling = false; return; }
-    pulling = atTop();
-    triggered = false;
-    startY = e.touches[0].clientY;
-    startX = e.touches[0].clientX;
-  }, {passive:true, capture:true});
-
-  window.addEventListener("touchmove", function(e){
-    if(!pulling) return;
-    if(!atTop()){ pulling = false; indicator.style.transform = "translate(-50%,-80px)"; return; }
-    var diff = e.touches[0].clientY - startY;
-    if(Math.abs(e.touches[0].clientX - startX) > Math.abs(diff)) return; // gesto horizontal, ignora
-    if(diff > 0){
-      var pull = Math.min(diff, 120);
-      indicator.style.transform = "translate(-50%," + (pull - 80) + "px)";
-      triggered = pull > THRESHOLD;
-      icon.style.transform = triggered ? "rotate(180deg)" : "rotate(0deg)";
-      icon.style.transition = "transform .15s ease";
-    } else {
-      indicator.style.transform = "translate(-50%,-80px)";
-    }
-  }, {passive:true, capture:true});
-
-  function release(){
-    if(!pulling) return;
-    pulling = false;
-    if(triggered){
-      indicator.style.transform = "translate(-50%,14px)";
-      icon.style.animation = "ptr-spin .7s linear infinite";
-      location.reload();
-    } else {
-      indicator.style.transform = "translate(-50%,-80px)";
-    }
-  }
-  window.addEventListener("touchend", release, {passive:true, capture:true});
-  window.addEventListener("touchcancel", release, {passive:true, capture:true});
-
-  var style = document.createElement("style");
-  style.textContent = "@keyframes ptr-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}";
-  document.head.appendChild(style);
-})();
 
 /* abertura no estilo do FLUX: logo + nome no fundo do tema, pelo menos 2 segundos,
    só quando o app é aberto do zero (voltar do segundo plano não recarrega a página) */
