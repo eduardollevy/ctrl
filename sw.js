@@ -133,6 +133,7 @@ self.addEventListener("fetch", (event) => {
   // dados e login: sempre direto na internet, sem interceptar
   if(isSupabaseApi(url)) return;
  
+  if (request.mode === "navigate" && new URL(request.url).pathname.endsWith("/confirmado.html")) return; // página de e-mail confirmado: sempre direto da internet
   if(request.mode === "navigate"){
     if(url.origin !== self.location.origin) return;
     abrePagina(event, event.preloadResponse);
