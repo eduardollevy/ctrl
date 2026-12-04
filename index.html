@@ -1311,7 +1311,7 @@ async function handleAuthSubmit(){
       settled = true; clearTimeout(watchdog);
       if(error) throw error;
     } else {
-      const { error } = await supabase.auth.signUp({ email, password });
+      const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: new URL("confirmado.html", location.href.split("#")[0].split("?")[0]).href } });
       settled = true; clearTimeout(watchdog);
       if(error) throw error;
       setAuthMode("login");
@@ -2547,7 +2547,7 @@ function openProfile(){
    if(!supabase||!isOnline()){shakeBtn(btn);showToast("Sem internet. Conecte-se para trocar o e-mail");return;}
    btn.disabled=true;
    try{
-    const {data,error}=await supabase.auth.updateUser({email:novo},{emailRedirectTo:location.href.split("#")[0]});
+    const {data,error}=await supabase.auth.updateUser({email:novo},{emailRedirectTo:new URL("confirmado.html", location.href.split("#")[0].split("?")[0]).href});
     if(error) throw error;
     const u=data&&data.user;
     if(u&&String(u.email).toLowerCase()===novo){ currentUser=u; msg="Perfil salvo"; }
