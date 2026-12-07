@@ -1,4 +1,4 @@
-const CACHE = "controle-v8";
+const CACHE = "controle-v9";
 const CACHE_PG = CACHE;
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap";
@@ -37,6 +37,10 @@ self.addEventListener("install", event => {
           } catch (e) {}
         })
       );
+      try {
+        const p = await cache.match("./index.html");
+        if (p) await guardaArquivos(await p.text(), cache);
+      } catch (e) {}
       await self.skipWaiting();
     })()
   );
@@ -89,6 +93,18 @@ async function versaoGuardada(c) {
   return id;
 }
 
+async function guardaArquivos(texto, c) {
+  const usados = [...texto.matchAll(/(?:href|src)="((?:style\.css|app\.js)\?v=[^"]+)"/g)].map(m => m[1]);
+
+  for (const u of usados) {
+    const url = new URL(u, self.registration.scope).href;
+    if (await c.match(url)) continue;
+    const r = await fetch(url, { cache: "reload" });
+    if (!r.ok) throw new Error("arquivo indisponível");
+    await c.put(url, r);
+  }
+}
+
 async function buscaPagina(req, pre) {
   let r = null;
 
@@ -106,6 +122,7 @@ async function buscaPagina(req, pre) {
     c = await caches.open(CACHE_PG);
 
   if (id !== (await versaoGuardada(c))) {
+    await guardaArquivos(texto, c);
     await c.put(PAGINA, new Response(texto, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
     await c.put(VERSAO_KEY, new Response(id));
   }
@@ -205,7 +222,7 @@ self.addEventListener("fetch", event => {
 
   const isOwnAsset =
     sameOrigin &&
-    /\/(manifest\.json|icons\/icon-192\.png|icons\/icon-512\.png|icons\/icon-rounded-192\.png|icons\/icon-rounded-512\.png|index\.html)$/.test(
+    /\/(manifest\.json|icons\/icon-192\.png|icons\/icon-512\.png|icons\/icon-rounded-192\.png|icons\/icon-rounded-512\.png|index\.html|style\.css|app\.js)$/.test(
       url.pathname
     );
 
