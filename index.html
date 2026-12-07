@@ -3,9 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <script>
-// Tema: "system" (segue o aparelho), "light" ou "dark". Fica salvo só neste
-// aparelho (localStorage), então o celular segue o tema do celular e o
-// computador segue o do computador. Não depende do Supabase.
 (function(){
   var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
   function mode(){ try{ var t = localStorage.getItem("theme"); return (t==="light"||t==="dark") ? t : "system"; }catch(e){ return "system"; } }
@@ -30,7 +27,6 @@
 })();
 </script>
 <script>
-// Bloqueia zoom por pinça/gesto no Safari iOS (ignora user-scalable=no) e duplo-toque.
 document.addEventListener("gesturestart", e => e.preventDefault());
 document.addEventListener("gesturechange", e => e.preventDefault());
 document.addEventListener("touchmove", e => { if(e.touches.length > 1) e.preventDefault(); }, {passive:false});
@@ -51,7 +47,6 @@ document.addEventListener("touchend", e => {
 <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- fonte sem segurar a abertura: com internet fraca a página não espera por ela -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <link rel="manifest" href="manifest.json?v=ctrl5">
 <meta name="theme-color" content="#000000">
@@ -62,17 +57,13 @@ document.addEventListener("touchend", e => {
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="msapplication-TileColor" content="#000000">
 <meta name="msapplication-TileImage" content="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAMAAABlApw1AAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAABFUExURf///xIVHBIUHBcZIB4gJyMlLBIUG0xOU15gZG1uc3t9gYuMkJ2eoTo9Q1tcYq6vsd7f4Pz8/NDQ0r2+wH6AhD5ARr/Av9h7udUAAAABdFJOUwBA5thmAAAAAWJLR0QAiAUdSAAAAAd0SU1FB+oIBxQyJBzwWjAAAAqoSURBVHja7V3puqMoEE3EJcYkGu/tef9HnShBUaDqFGIy9jf1o/smQahDbSwFnk4unc9ZpvK8+CBxjeW5yrLz+cTTOSv/05SdBdwr53Gl0IZMeekD3r+XlQQxnL/SpVHkhfAf150lZS7/32ZJSkfnf43g29xsRfBtXrYiOJT9zjRZ8oH855LOh1aggQ4uACOCg1rAQNnBNUjr0IE1SOvQgTVI69C3edhGfwGAQ5vAYAT7AVDjfEwZ2gvAHjYcYHcPFNmOTqioLvW1aZpbU9fVvZhhpAWwg2iLR9N2T5f6tr6nbkud8rQVVk3/JKm7XXTLaXouPxXbK5kqqx3mu673CKNrxlZTQEgDYOBENRajfXutijd/tV8SI4btEIoEAAYuHlPfd+3FrjLvnkG6JoCwHcDAQWNYamvN0DsEvIDRBtFu7r6tAF485q3hpnozP//WPjnqN0LYBmBg9c1j//D8yLJvIMQr0lYJvJXnlpeuY6wg/gfRlfEQNgB4NXl5O5TS59YblH9dQySCLRJQHcE+qD8TxbIRC+DF8JUUP2oBE93ihBAJ4NXU2P0daYAyBHFCiJWA9u8XBCRO9YcAvDi7zdZLEoygHl1WL1ejCAB2z3Zci7gF3Mf/xQjkAFSZ2y0ruiyKoDfiKoQIxABUWSybrpIg6Iaiva5PhGAAIHlAufGVKQ8iGEuPse8iYkgoAeUOLyvuCQzBOKXQsUWEQAbAw3/DtebonJ/eU7Rx9lMLEIgAePSnR566AwDupYXggSOQAPBxgrg9hYxLH6ZsreGgCAQAVv7ziTekQvNii+qp7GjJOYpApEJOq6wBTFzdOABWUG+1aNMDcMYFHY697FkAalEWrRteVvF1osgDMwBaW5jDF7e0ElBm9hWhQPp5BsGPXXZ0vFhIBiWgSuU0KVEg3hX1i7IX2AxgFXIHxuJBVIMCeJVt0R7CVMjXeCsd+KqVIXcv6od/9MdV6eGr32QAfKMBGfeGq+6nuT7uxQq7KqrlstLbDICVcxCAq0CS8UqYVPiHG6ZECID3IHGDBduVeffLfJtPWDdhEnAV6E8sABio9lpsOQCA8izRAoPQ7dSP4YwRASIBjwUn3pfy9xtkxwgAdxjT7s+/kTznrVkA3gi606a107aOl2RrgAQ6jwA+gkCL4IcuxAFQ5R9XAAk3Num2c94KeAm4FvDzGQHMVrAJgMcF4RPWzQDubCxgAPhiQHQQjkEwGCC5hMxKwBWAYM1jOwB2YkAD8C4nfIp7TUOL1OIfJwHXh0omkpuJN2MSgLOS9XP9kAe1GGSEzgCwViL6+uPMj6RH1XEAZhOesgg+FIItaujBLw3gbnH/IeYdEIwO0QAaI76P8l707x7TH7UfCnFAA+h0EsCHu35UmnrC0D6pZTraiD85bphp8hrDh5yJZQQAvR3zae4XSS46h4ecFZAA2hRDf/Hzy9FXW4zB9BIBYDSBTcs/cY7LGTx2T2JyTwLgJ3Qk9/Z/8FOBzZzgEDgMQE+G43g3lddDzqjw4UB6RQyAZgiBUgGY8nMG71VUR2hHM8QmBaAVDj2NthSXW4d0XqhRL4Uyeygb6PDJy2SuReNbRRL0QoD/YFdSAJ6y9Yf80QT0Fw6GxCZIKweQC6T/MtdnmASzaHEdQQB6MoO1ym2honZM7qPJATzQrgOSOVAB9CkB1Ogi7oUHANpxTlQhjcSjPSHtKihFF9kQoWsK8EkAuGFhQAEp6qgSURUETt8QAOA4xtrwQMiokNTFwOIQDeAXAoDwD4mgSw4AG0xjADh74lLTpABKGACUEvcE4nGbFAAqASifDFAiXzrJCoCXl81GrJAwoImMx6w3lgPA3CiSDweJgDOlKADsNjMaxzS1VDWcIAsxACwSg3FM0x+iPi5TXx6Ja3BGCcUxVon+RD6ahwGgc3rJMY2wUbHdEHiOkECxA4DgHj8bTMQTmnJ0CwgACf+BlX7AE4S2CBgA7CEZKQC/NwRy9CPmxKNaArFYBsAvVN6X/UYAGDfI2IUVBTANdCVnBJUYgAktXAItOpYzVAdaY9yQfGVuYq2ihzBCANdQPcyYMMgkszrNIZACIFK6SXcc3KckARipEnYgBEAlC5KDoWAEJHdoJuccPlckmA48uXUm6slgugQJYF7qbsKFJABKUhm9wazT1yIEH6Oz120RJgAQcfCy1t+GVY+ygYVra0NlcADMdpUnmA0mX+v+i9noXk62QqMY2Ij5vYZVVX0+dSLh67FkjzcCzx22MABkkWwRzCq95/MkTYBLt1nU6Ds8zC4mMCq4rMs66FjbSkBMbRkAqwm7vwpkTgnuccziMp01+qB7JIDScQz+A3YABGjH3njSZv6iYDSITfpbs1Z47aDkTuopdLNw0fsGEWU+HADHSYYmJOScCk95uVnsD/SWe6wESk9w8Q8rhu+CK1yyhAv7vuyxSvK0Rc5l7rrHZ4h2H94RJXioUNeyhDo+TwYQ/iCcww/5QOXOS6KPq5gpFVmIz16/uQDoEwlru4/l33TelSwCHICAzHhBzZL/6IwjQADIEZS1CDiTHH6dLWfLzXjP55Nd2UEOAa0A8IOa4fdLF+GAlpU0iAbyAFT5uwSAHmEa7HlTyh1gAeBJvlivUkgcqNNvPeQCoJN8q3AMs7CBzMiUnURgZymXzh3mbFPKLyht7DTrUomSX7npa1JHE/7IIySB1bwgzVFiusEL6PDgM/W2Em0wTZjGhpBZEHwxhgXgA+ewnm8F4kUNAlh6op25NwaAJTrAF2NYIwrhLVJi/htBvBHcrTKP9Xc9iTUJGysOA7B96Z5GMB2fBS/owSVgrwDBt/9E8I9sq0QBsBfhEurQMlpPlzDBLciuqKpS+iE1rZ24fYSOeJX0krDH5IcieFXD6pBaclzdarv+N/8/eNXSa9ou05BadLeQp+GqbvulskwSliwDCC/OntoQXG/66tdiXCgvVV7cq8e1ae2BiXUrTC3nX3zz94SAvefSeSJAhSlmQqVsGWbDZZEPcMGWScWa+O8n+93xrsXSjmgtMGXhU+oMI5OHllHchalGhyu+t7g8ml7XaIqJb62NvHPXtMdeec3mAWknZHpEemxNGAcsmgyTXvbgdz4GJ2S0DHYM2yVgqVEwqCkoH1CVdzPMjbr+e8PF2ZN1dvfSu/0HpULNQoq7Qz766nJbc5/9CGE1LENuGZ0p8uLvjZfHz9ui3WUBQZWenRGCumguNl0eXy68jPViEEz9Z6rj1/GSvUBh7MerwSBKIpLGroQARqVZbMl0zWAO7PWoK/Y3TI+SvEQkXzL8z+fYT/caF/wQgUXjmf+Nk9MUALT3KSR6M3a+2s5+IgCGkQo+SpDuXUapABhuipr3n22dJ+I+LYApkBX1LYSiv10StjdQnvp1XnPXPOqmbfu+6/q+/2mbujKsJ72rJd/jhWrhCzHS3/Gjdnql3epVgqrc67WCe76T7yOU/f9eyq8DOPyrTY8P4NBWnP0NL1g+tA79HS8ZP7AO6de8H1iHNP/HFcFbAIe1guw00bdZiaPT6dgITqdjIzidjo3g5NChLDk7+ejbXOF0CtA5kRTU4u/Uk+HsfCIoFYa9iObegDhnmcrz4k3TH+bzQM4v+qvcKb16sJjqzed6lnXZ387fqSw7+5j/Fzg4ZvapDF08AAAAAElFTkSuQmCC">
-<style>
-/* barra de rolagem fina no computador, da cor do fundo (mesmo padrão do FLUX) */
-*{--sb:color-mix(in srgb,var(--muted) 60%,var(--bg));scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
+<style data-src="style.css">*{--sb:color-mix(in srgb,var(--muted) 60%,var(--bg));scrollbar-width:thin;scrollbar-color:var(--sb) transparent}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:var(--sb);border-radius:99px;border:2px solid var(--bg)}
 @media (hover:hover){::-webkit-scrollbar-thumb:hover{background:var(--muted)}}
 ::-webkit-scrollbar-corner{background:transparent}
 ::-webkit-scrollbar-button{display:none;width:0;height:0}
-
-/* ===== Ctrl no estilo do Flux ===== */
 :root{--bg:#000;--s2:#141414;--s3:#1F1F1F;--line:rgba(237,237,238,.11);--line2:rgba(237,237,238,.18);--text:#EDEDEE;--muted:#9C9AA6;--zero:#5A5866;--acc:#2F6FEB;--pill:#1C2E55;--ic:#8FB4FF;--bar:rgba(22,22,25,.72);--pos:#8FB4FF;--posbg:#1C2E55;--cbg:rgba(28,28,31,.55);--cbd:rgba(237,237,238,.09);--glow:.22;--neg:#FF8A8F;--negbg:#53222A;--blue:#8FB4FF;--bluebg:#1C2E55;--yel:#FFD86A;--yelbg:#4A370C;--shadow:0 10px 34px rgba(0,0,0,.75);--ov:rgba(5,4,8,.65);--spring:cubic-bezier(.2,1.25,.3,1);--out:cubic-bezier(.16,1,.3,1);--px:20px;color-scheme:dark}
 :root[data-theme="light"]{--bg:#F7F7F9;--s2:#F3F3F5;--s3:#E9E9EC;--line:rgba(29,31,35,.09);--line2:rgba(29,31,35,.16);--text:#1D1F23;--muted:#61666F;--zero:#A3A7AF;--acc:#1F5FD6;--pill:#DCE7FA;--ic:#1F5FD6;--bar:rgba(255,255,255,.78);--pos:#1F5FD6;--posbg:#DCE7FA;--cbg:rgba(255,255,255,.62);--cbd:rgba(29,31,35,.08);--glow:.14;--neg:#B3261E;--negbg:#F8DADB;--blue:#2457B8;--bluebg:#DCE7FA;--yel:#5C4700;--yelbg:#FBE3A1;--shadow:0 10px 30px rgba(29,31,35,.16);--ov:rgba(29,31,35,.35);color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -93,18 +84,13 @@ svg{display:block;flex:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (pointer:coarse),(max-width:899px){input,select,textarea{font-size:16px!important}}
 html.ov-open,html.ov-open body{overflow:hidden}
-/* jeito de app: a tela não estica nem desce além do começo e do fim (sem "puxar para atualizar") */
 html,body{overscroll-behavior:none}
-/* celular: sem barra de rolagem. No iPhone a barra da página inteira não some com CSS,
-   então a página passa a rolar dentro do body (a rolagem continua igual) */
 @media (hover:none) and (pointer:coarse){
   html{height:100%;overflow:hidden}
   body{height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
   *{scrollbar-width:none!important}
   *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 }
-
-/* ---------- estrutura ---------- */
 .shell{max-width:520px;margin:0 auto;min-height:100vh;position:relative}
 .view{display:none;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 .view.on{display:block}
@@ -144,11 +130,9 @@ button.row:active{transform:scale(.98);background-color:var(--s2)}
 .t-yel{background:color-mix(in srgb,var(--yelbg) 75%,transparent);color:var(--yel)}
 .hs{display:flex;gap:8px;padding:12px var(--px) 0;overflow-x:auto;scrollbar-width:none}
 .hs::-webkit-scrollbar{display:none}
-/* filtros de Entradas e Análises: sem rolar para o lado; os blocos dividem a largura da tela */
 .fbar{display:flex;gap:8px;padding:12px var(--px) 0}
 .fbar .pill{flex:1 1 0;min-width:0;height:38px;padding:0 4px;font-size:clamp(12.5px,3.9vw,15px);box-shadow:inset 0 0 0 1px var(--line)}
 .fbar .pill.on{box-shadow:none}
-/* Hoje fica do tamanho da palavra; Mandante e Visitante dividem o resto com a mesma largura */
 .fbar .pill.fit{flex:none;padding:0 clamp(14px,4.4vw,18px)}
 .fbar .pill.sq{flex:none;width:38px;padding:0}
 .fbar .pill.sq.on{width:auto;padding:0 10px;gap:4px}
@@ -158,7 +142,6 @@ button.row:active{transform:scale(.98);background-color:var(--s2)}
 .badge.dn{background:color-mix(in srgb,var(--negbg) 70%,transparent);color:var(--neg)}
 .dot{display:inline-block;width:7px;height:7px;border-radius:99px;margin-right:7px;vertical-align:1px;background:var(--zero)}
 .dot.up{background:var(--pos)}.dot.dn{background:var(--neg)}
-/* mandante em cima do visitante (Entradas e Análises) */
 .tm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .propbar{display:flex;height:6px;border-radius:99px;overflow:hidden;margin-top:9px;gap:3px}
 .propbar i{display:block;border-radius:99px;min-width:0}
@@ -172,8 +155,6 @@ button.row:active{transform:scale(.98);background-color:var(--s2)}
 .srch input{border:0;background:none;flex:1;min-width:0;height:100%;color:var(--text);font-size:16px}
 .top-srch{margin:10px var(--px) 0}
 .ib:active,.pill:active,.btn:active,.fab:active,.seg button:active,.cc:active,.pnav button:active{transform:scale(.92)}
-
-/* ---------- barra de baixo (celular) ---------- */
 .nav{-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:max(10px,calc(env(safe-area-inset-bottom) - 12px));width:min(calc(100% - 24px),320px);display:flex;gap:2px;padding:5px;border-radius:999px;background:var(--bar);border:1px solid var(--line);box-shadow:var(--shadow);touch-action:none;-webkit-user-select:none;user-select:none}
 .nav-ind{position:absolute;top:5px;bottom:5px;left:0;width:0;border-radius:999px;background:var(--pill);transition:left .4s cubic-bezier(.3,1.3,.5,1),width .4s cubic-bezier(.3,1.3,.5,1),transform .3s var(--spring),box-shadow .25s}
 .nav-ind.na,.dtop .ind.na{transition:none!important}
@@ -190,8 +171,6 @@ button.row:active{transform:scale(.98);background-color:var(--s2)}
 .fab.in{animation:fabIn .6s var(--spring)}
 @keyframes fabIn{from{transform:scale(0) rotate(-120deg);opacity:0}}
 .dtop{display:none}
-
-/* ---------- painel ---------- */
 .pres{padding:18px var(--px) 4px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .pcal{padding:16px var(--px) 0}
 .cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -224,7 +203,6 @@ button.row:active{transform:scale(.98);background-color:var(--s2)}
 .cbd .bd{position:absolute;left:50%;transform:translateX(-50%);width:26px;border-radius:7px}
 .cbd .bl{position:absolute;left:0;right:0;text-align:center;font-size:12px;font-weight:600}
 .cbd .cm{padding-top:8px;margin:0}
-
 .pres.card{margin:14px var(--px) 0;padding:18px;align-items:center}
 .pcal.card{margin:12px var(--px) 0;padding:12px}
 .dmb{padding:12px var(--px) 0}
@@ -256,8 +234,6 @@ button.row:active{transform:scale(.98);background-color:var(--s2)}
 .slL{animation:slideL .45s var(--out) both}.slR{animation:slideR .45s var(--out) both}
 .fl{animation:blurIn .38s var(--out) both}
 .lst>.card.grp{margin-top:0}
-
-/* ---------- entradas e análises ---------- */
 .bk{display:flex;gap:12px;padding:16px var(--px) 0}
 .bk .card{flex:1;padding:13px 16px;min-width:0;display:flex;flex-direction:column;gap:5px}
 .bk .lbl{font-size:11px}
@@ -292,11 +268,8 @@ button.row:active{transform:scale(.98);background-color:var(--s2)}
 .tbl tr.r:hover td{background:var(--s2)}
 .tbl td.n,.tbl th.n{text-align:right}
 .tbl td.n .send{margin-left:auto}
-
-/* ---------- ajustes ---------- */
 .phead{padding:calc(44px + env(safe-area-inset-top)) var(--px) 22px}
 .pname{font-size:22px;font-weight:700;line-height:1.2}
-/* perfil: foto (ou iniciais), nome e e-mail no topo de Ajustes; toque abre a tela Perfil */
 .pme{display:flex;align-items:center;gap:16px;width:100%;text-align:left;color:inherit;transition:transform .22s cubic-bezier(.34,1.56,.64,1)}
 .pme:active{transform:scale(.98)}
 .pme .grow{min-width:0}
@@ -319,8 +292,6 @@ button.row:active{transform:scale(.98);background-color:var(--s2)}
 .nadd .pill{height:48px;padding:0 18px}
 .nlist{padding-top:6px}
 .nrow{min-height:56px;padding-top:8px;padding-bottom:8px}
-
-/* ---------- telas cheias, folhas e formulário ---------- */
 #layer{position:relative;z-index:60}
 .full{position:fixed;inset:0;z-index:60;background:var(--bg);animation:fin .45s var(--out)}
 .fbox{display:flex;flex-direction:column;height:100%;width:100%}
@@ -336,7 +307,6 @@ button.row:active{transform:scale(.98);background-color:var(--s2)}
 .fc{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:66px;padding:8px var(--px);border-bottom:1px solid var(--line2);text-align:left;min-width:0;cursor:pointer;transition:transform .22s var(--spring),background-color .2s}
 .fc.l{border-right:1px solid var(--line2)}
 .fc.fw{grid-column:1/-1}
-/* campo obrigatório que ficou vazio: fica em vermelho até ser preenchido */
 .fc.miss{background:color-mix(in srgb,var(--negbg) 45%,transparent)}
 .fc.miss .fk{color:var(--neg)}
 .fc.miss .fv.ph,.fc.miss .fv::placeholder{color:var(--neg);opacity:.75}
@@ -372,8 +342,6 @@ button.fc:active{background:var(--s2);transform:scale(.98)}
 @keyframes down{to{transform:translateY(100%)}}
 @keyframes popIn{from{opacity:0;transform:translateY(20px) scale(.95)}}
 @keyframes popOut{to{opacity:0;transform:translateY(16px) scale(.96)}}
-
-/* confirmação (limpar tudo, cadastrar novo) */
 .confirm-overlay{position:fixed;inset:0;z-index:90;background:var(--ov);display:grid;place-items:center;padding:20px;opacity:0;transition:opacity .2s}
 .confirm-overlay.show{opacity:1}
 .confirm-card{width:min(400px,100%);background:var(--bg);border:1px solid var(--line);border-radius:26px;padding:24px 20px 18px;box-shadow:var(--shadow);transform:translateY(20px) scale(.95);transition:transform .45s var(--spring)}
@@ -384,19 +352,14 @@ button.fc:active{background:var(--s2);transform:scale(.98)}
 .confirm-actions .btn{height:50px}
 .confirm-actions .btn-danger{background:var(--neg);color:#fff}
 :root[data-theme="light"] .confirm-actions .btn-danger{color:#fff}
-
-/* aviso de baixo */
 #toast{position:fixed;z-index:95;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom) - 12px) + 80px);transform:translate(-50%,14px) scale(.95);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;padding:0 18px;min-height:48px;max-width:calc(100% - 32px);border-radius:999px;background:var(--text);color:var(--bg);font-weight:600;box-shadow:var(--shadow);transition:opacity .22s ease,transform .4s var(--spring)}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast.has-action{padding-right:8px}
 #toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast-action{height:36px;padding:0 14px;border-radius:999px;font-weight:700;color:var(--acc)!important;flex:none}
 :root[data-theme="light"] .toast-action{color:#A9C6FF!important}
-/* lançamento salvo sem internet: nuvem riscada até ser enviado (mesmo padrão do FLUX) */
 .pend{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--ic)}
 .pend svg{width:14px;height:14px}
-
-/* ---------- login ---------- */
 .auth-screen{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:hidden;touch-action:none}
 .auth-in{width:100%;max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;gap:22px;padding:calc(64px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom))}
 .auth-in>*{animation:rise .6s var(--out) both}
@@ -419,8 +382,6 @@ button.fc:active{background:var(--s2);transform:scale(.98)}
 .auth-switch{display:flex;justify-content:center}
 .auth-switch button{height:52px;width:100%;color:var(--text);border-radius:999px;transition:transform .22s var(--spring)}
 .auth-switch button:active{transform:scale(.92)}
-
-/* carregando */
 .loading-screen{max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 20px}
 .splash{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center;gap:14px;transition:opacity .45s ease,visibility .45s}
 .splash.hide{opacity:0;visibility:hidden;pointer-events:none}
@@ -432,13 +393,9 @@ button.fc:active{background:var(--s2);transform:scale(.98)}
 @keyframes spIn{from{opacity:0;transform:translateY(12px) scale(.94)}}
 .skel{border-radius:16px;background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:sh 1.2s linear infinite}
 @keyframes sh{to{background-position:-200% 0}}
-
-/* ---------- animações (como no Flux) ---------- */
 @keyframes rise{from{opacity:0;transform:translateY(22px) scale(.97)}}
 .rise{animation:rise .62s var(--out) both;animation-delay:calc(var(--i,0) * 38ms)}
 body,.card,.nav,.sheet,.fbox,.dtop,#topTabs,.fadeb{transition:background-color .35s ease,color .35s ease,border-color .35s ease}
-
-/* ---------- computador ---------- */
 @media (min-width:900px){
  :root{--px:0px}
  .shell{max-width:none;padding:0 48px}
@@ -499,10 +456,6 @@ body,.card,.nav,.sheet,.fbox,.dtop,#topTabs,.fadeb{transition:background-color .
  #toast{bottom:32px}
  .loading-screen{max-width:1200px}
 }
-
-/* ===================== VISUAL C (placar) =====================
-   Preto e branco puro, sem blocos: tudo em linhas finas. Só os resultados têm cor
-   (azul e vermelho). Números grandes rolam dígito a dígito. */
 :root{--bg:#000;--s2:#141414;--s3:#1C1C1C;--line:rgba(255,255,255,.14);--line2:rgba(255,255,255,.24);--text:#fff;--muted:#7D7D7D;--zero:#424242;--acc:#fff;--pill:#fff;--ic:#fff;--bar:#000;--pos:#7FA6FF;--posbg:transparent;--neg:#FF6B6B;--negbg:transparent;--blue:#7FA6FF;--bluebg:transparent;--yel:#FFD86A;--yelbg:transparent;--cbg:transparent;--cbd:transparent;--glow:0;--shadow:0 10px 34px rgba(0,0,0,.6);--ov:rgba(0,0,0,.72);--font:"Space Grotesk",-apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif}
 :root[data-theme="light"]{--bg:#fff;--s2:#F0F0F0;--s3:#E6E6E6;--line:rgba(0,0,0,.13);--line2:rgba(0,0,0,.24);--text:#000;--muted:#737373;--zero:#C4C4C4;--acc:#000;--pill:#000;--ic:#000;--bar:#fff;--pos:#1F4FE0;--neg:#D62828;--blue:#1F4FE0;--yel:#7A5A00;--ov:rgba(0,0,0,.35);--shadow:0 10px 30px rgba(0,0,0,.12)}
 body{font-family:var(--font)}
@@ -536,12 +489,8 @@ body::before,body::after{display:none}
 @keyframes sendPop{from{transform:scale(.6)}}
 .grp{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .grp .row{padding-left:0;padding-right:0}
-/* Ajustes: só uma linha curta entre os itens (começa no texto, depois do ícone); sem linha em cima, embaixo nem no "Sair" */
 #view-config .grp{border:0}
-/* linhas só onde separam uma coisa da outra: sem linha dupla nem linha sobrando */
-/* janelas de baixo: o cabeçalho já tem a linha, então os campos começam sem outra em cima */
 .sheet .fg{border-top:0}
-/* Perfil: só uma linha entre nome e e-mail; "Alterar senha" separado pelo espaço, sem linhas (como em Ajustes) */
 .pf-fg{border-top:0;margin-top:8px}
 .pf-fg .fc:last-child{border-bottom:0}
 .pf-grp{border:0!important;margin-top:16px}
@@ -557,7 +506,6 @@ div.row.er:active{opacity:.6}
 .chw{padding:14px 0 10px}
 .chw .lbl{padding:0}
 .sec{padding-top:30px}
-/* resultado do mês */
 .pres,.pres.card{display:block;margin:14px var(--px) 0;padding:6px 0 4px;border-bottom:1px solid var(--line)}
 .ptop{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pval{display:block;font-size:46px;font-weight:600;letter-spacing:-.05em;line-height:1.08;margin:12px 0 8px;white-space:nowrap}
@@ -580,7 +528,6 @@ div.row.er:active{opacity:.6}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes dotIn{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}
 @keyframes halo{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
-/* calendário */
 .pcal,.pcal.card{padding:10px 0;overflow:hidden;touch-action:pan-y}
 .cc,.cc.p,.cc.n,.cc.e{background:none!important;border-radius:0;color:var(--text);position:relative}
 .cc.p small{color:var(--pos)}.cc.n small{color:var(--neg)}.cc.e small{color:var(--muted)}
@@ -591,12 +538,10 @@ div.row.er:active{opacity:.6}
 .cd{font-weight:500;padding-bottom:10px}
 .pcal .cg{row-gap:10px}
 .pg2 .calh{padding-top:4px}
-/* indicadores em linhas */
 .tiles,.pg2 .tiles{gap:0 20px}
 .tile{padding:13px 0;border-bottom:1px solid var(--line);gap:7px}
 .tile .num{font-size:20px;font-weight:500}
 .tile .sm{font-size:11.5px;color:var(--muted);line-height:1.35}
-/* entradas */
 .bk{gap:20px}
 .bk .card{padding:12px 0;border-bottom:1px solid var(--line)}
 .bk .num{font-size:17px}
@@ -611,7 +556,6 @@ div.row.er:active{opacity:.6}
 .ares{font-size:13px;font-weight:600;white-space:nowrap}
 .ar .send{align-self:center}
 .ar .ares,.ar .opn{align-self:center;font-size:13px}
-/* depósitos e saques */
 .mvr{display:flex;align-items:center;gap:10px;padding:12px var(--px);border-bottom:1px solid var(--line)}
 .mvr .grow b{display:block;font-size:15px;font-weight:600}
 .mvr .grow span{font-size:13px;color:var(--muted)}
@@ -619,7 +563,6 @@ div.row.er:active{opacity:.6}
 .mvb{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px var(--px) 4px}
 .mvb .pill{width:100%;height:44px}
 .mvs{padding:16px var(--px) 8px}
-/* barra de baixo */
 .nav{left:0;right:0;transform:none;width:auto;bottom:0;border-radius:0;border:0;border-top:1px solid var(--line);background:var(--bg);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:4px 10px max(4px,calc(env(safe-area-inset-bottom) - 16px));gap:0;align-items:center}
 .bn{height:56px;color:var(--muted)}
 .nw{white-space:nowrap}
@@ -630,7 +573,6 @@ div.row.er:active{opacity:.6}
 .bplus{flex:none;position:relative;z-index:1;width:48px;height:48px;margin:0 8px;border-radius:12px;background:var(--text);color:var(--bg);display:grid;place-items:center;transition:transform .22s var(--spring)}
 .bplus:active{transform:scale(.92)}
 .fadeb,.fab{display:none!important}
-/* folhas, formulário, avisos */
 .sheet{border-radius:0;border-top:1px solid var(--line)}
 .sheet .hd{border-bottom-color:var(--line)}
 .si.on{color:var(--text);font-weight:700}
@@ -644,13 +586,11 @@ div.row.er:active{opacity:.6}
 .lf:focus-within{border-color:var(--text)}
 .auth-links button,.auth-switch button{color:var(--text)}
 .sp-t{letter-spacing:-.04em;font-weight:600}
-/* entrada das telas: revelação da esquerda para a direita */
 @keyframes rise{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
 .rise{animation:rise .6s var(--out) both;animation-delay:calc(var(--i,0) * 40ms)}
 .cal-in-l{animation:calL .5s var(--out)}.cal-in-r{animation:calR .5s var(--out)}
 @keyframes calL{from{transform:translateX(60%);opacity:0}}
 @keyframes calR{from{transform:translateX(-60%);opacity:0}}
-/* formulário entra pela lateral e o app recua (celular) */
 @media (max-width:899px){
  .full{animation:fslide .5s cubic-bezier(.7,0,.2,1) both}
  .full.out{animation:fslideOut .4s cubic-bezier(.7,0,.2,1) forwards}
@@ -674,7 +614,6 @@ div.row.er:active{opacity:.6}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-
 </head>
 <body>
 <div id="splash" class="splash" role="img" aria-label="Ctrl"><span class="ball" aria-hidden="true"></span><span class="sp-t">Ctrl</span></div>
@@ -700,12 +639,8 @@ div.row.er:active{opacity:.6}
   <div id="loading" class="loading-screen"></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script>
-(function(){
+<script data-src="app.js">(function(){
 "use strict";
-
-/* ================= TEMA (claro/escuro) ================= */
 function toggleTheme(){
   var order = ["system","light","dark"];
   var cur = window.__themeMode ? window.__themeMode() : "system";
@@ -727,8 +662,6 @@ function updateThemeColor(){
   if(m) m.setAttribute("content", document.documentElement.getAttribute("data-theme")==="light" ? "#F7F7F9" : "#000000");
 }
 updateThemeColor();
-
-/* ================= TELA CHEIA ================= */
 function toggleFullscreen(){
   const el = document.documentElement;
   const isFs = document.fullscreenElement || document.webkitFullscreenElement;
@@ -751,19 +684,8 @@ function isMobileDevice(){
   var fsSupported = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
   return isTouch || !fsSupported;
 }
-
-/* ================= SUPABASE CONFIG =================
-   Cole aqui a URL e a chave "anon public" do seu projeto Supabase
-   (Project Settings > API no painel do Supabase). */
 const SUPABASE_URL = "https://ccxiuaqirickchmrowrz.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNjeGl1YXFpcmlja2NobXJvd3J6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYxMDg2NTQsImV4cCI6MjEwMTY4NDY1NH0.TiInMdno4_yvWK-c8mg6DY7IymPaJKrtN1CwS-8dm8U";
-
-/* A lib do Supabase usa por padrão a Web Locks API do navegador (navigator.locks) para
-   evitar chamadas de auth concorrentes. Esse "cadeado" tem um bug conhecido: às vezes fica
-   preso (ex: depois de um signOut) e nunca é liberado, fazendo
-   qualquer signInWithPassword() seguinte travar para sempre, mesmo clicando em "Entrar" -
-   só um reload completo da página resolve. Como este app roda numa única aba por vez,
-   substituímos por uma fila simples em memória, que nunca fica presa. */
 let authLockChain = Promise.resolve();
 function simpleAuthLock(name, acquireTimeout, fn){
   const run = () => Promise.resolve().then(fn);
@@ -771,10 +693,6 @@ function simpleAuthLock(name, acquireTimeout, fn){
   authLockChain = result.then(()=>{}, ()=>{});
   return result;
 }
-
-// A biblioteca do Supabase só é carregada depois que a cópia do aparelho já está na tela
-// (mesmo padrão do FLUX): com internet fraca a abertura não espera por ela.
-// Sem internet ela pode não carregar; o app segue com a cópia e recarrega quando a internet voltar.
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 let supabase = null;
 let libFailed = false;
@@ -786,8 +704,8 @@ function initSupabase(){
   if(supabase || !(window.supabase && window.supabase.createClient)) return supabase;
   supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: {
-      persistSession: true,     // mantém o login salvo no navegador (não pede senha de novo ao reabrir)
-      autoRefreshToken: true,   // renova o token sozinho enquanto a aba fica aberta
+      persistSession: true,
+      autoRefreshToken: true,
       storage: window.localStorage,
       lock: simpleAuthLock
     }
@@ -797,16 +715,9 @@ function initSupabase(){
 }
 let currentUser = null;
 let realtimeChannel = null;
-let sessionReady = false;   // true quando a sessão do Supabase foi confirmada (com internet)
-let manualSignOut = false;  // true quando o próprio usuário clicou em "Sair"
-
-// Logout por inatividade removido: a sessão só termina ao clicar em "Sair".
+let sessionReady = false;
+let manualSignOut = false;
 try{ window.localStorage.removeItem("controle_apostas_last_activity"); }catch(e){}
-
-// Link de "esqueci minha senha": o Supabase autentica a sessão de recuperação assim que
-// a página abre (via #access_token=...&type=recovery na URL) e dispara o evento
-// PASSWORD_RECOVERY. Detectamos isso já na primeira carga para não deixar o boot() ou o
-// listener de auth liberarem o app direto, sem antes pedir a nova senha.
 function isPasswordRecoveryUrl(){
   try{
     const hash = window.location.hash || "";
@@ -815,14 +726,9 @@ function isPasswordRecoveryUrl(){
   }catch(e){ return false; }
 }
 let passwordRecoveryPending = isPasswordRecoveryUrl();
-
-/* ================= CONSTANTS ================= */
 const STORAGE_KEY = "controle_apostas_state_v2";
-
 const DEFAULT_CHAMPIONSHIPS = ["Brasileirão Betano","Premier League","LaLiga","Bundesliga","Serie A","Ligue 1","Copa Betano do Brasil"];
-
 const DEFAULT_CLUBS = ["1. FC Köln","1. FC Union Berlin","1. FSV Mainz 05","AC Milan","AS Monaco","AS Roma","Angers","Arsenal","Aston Villa","Atalanta","Athletic Club","Athletico","Atlético Madrid","Atlético Mineiro","Auxerre","Bahia","Bayer 04 Leverkusen","Bologna","Borussia Dortmund","Borussia M'gladbach","Botafogo","Bournemouth","Brentford","Brighton & Hove Albion","Cagliari","Celta Vigo","Chapecoense","Chelsea","Como","Corinthians","Coritiba","Coventry City","Cruzeiro","Crystal Palace","Deportivo Alavés","Deportivo de A Coruña","Eintracht Frankfurt","Elche","Espanyol","Everton","FC Augsburg","FC Barcelona","FC Bayern München","FC Schalke 04","Fiorentina","Flamengo","Fluminense","Frosinone","Fulham","Genoa","Getafe","Grêmio","Hamburger SV","Hull City","Inter","Internacional","Ipswich Town","Juventus","Lazio","Le Havre","Le Mans","Lecce","Leeds United","Levante UD","Lille","Liverpool FC","Lorient","Manchester City","Manchester United","Mirassol","Monza","Málaga CF","Newcastle United","Nice","Nottingham Forest","Olympique Lyonnais","Olympique de Marseille","Osasuna","Palmeiras","Paris FC","Paris Saint-Germain","Parma","RB Leipzig","RC Lens","RC Strasbourg","Rayo Vallecano","Real Betis","Real Madrid","Real Racing Club","Real Sociedad","Red Bull Bragantino","Remo","SC Freiburg","SC Paderborn 07","SSC Napoli","SV 07 Elversberg","SV Werder Bremen","Santos","Sassuolo","Sevilla","Stade Brestois","Stade Rennais","Sunderland","São Paulo","TSG Hoffenheim","Torino","Tottenham Hotspur","Toulouse","Troyes","Udinese","Valencia","Vasco da Gama","Venezia","VfB Stuttgart","Villarreal","Vitória"];
-
 const SUPERIORIDADE_OPTIONS = ["Live!","Mandante HT","Mandante FT","Mandante HT / FT","Visitante HT","Visitante FT","Visitante HT / FT","Mandante HT / Visitante FT","Visitante HT / Mandante FT"];
 const APOSTA_OPTIONS = ["Mandante | AH 0.0","Visitante | AH 0.0","Mandante | AH -0.5","Visitante | AH -0.5", "Mandante | AH +0.5", "Visitante | AH +0.5", "Mandante | AH 0.0 (1º Tempo)", "Visitante | AH 0.0 (1º Tempo)", "Mandante | AH -0.5 (1º Tempo)", "Visitante | AH -0.5 (1º Tempo)", "Mandante | AH +0.5 (1º Tempo)", "Visitante | AH +0.5 (1º Tempo)"];
 const PLACAR_OPTIONS = ["0 x 0","1 x 0","0 x 1","2 x 0","0 x 2","1 x 1","2 x 1","1 x 2","2 x 2"];
@@ -832,12 +738,9 @@ function leituraOptionsHtml(selected){
   const blank = `<option value="" ${!selected?"selected":""}>Selecione</option>`;
   return blank + LEITURA_OPTIONS.map(o=>`<option value="${escapeHtml(o)}" ${o===selected?"selected":""}>${escapeHtml(o)}</option>`).join("");
 }
-
 const DOW = ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const MONTHS = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
-
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
-
 function defaultState(){
   return {
     bankrollInicial: 0,
@@ -849,8 +752,6 @@ function defaultState(){
     clubs: DEFAULT_CLUBS.slice()
   };
 }
-
-/* ================= STATE ================= */
 let state = null;
 let currentTab = "dashboard";
 try{
@@ -858,7 +759,7 @@ try{
   if(__lastTab && ["dashboard","entradas","analises","config"].indexOf(__lastTab)!==-1) currentTab = __lastTab;
 }catch(e){}
 let calMonth = (function(){ const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), 1); })();
-let calView = "brl"; // 'brl' | 'pct'
+let calView = "brl";
 let entradasFilterDate = null;
 let analisesFilterDate = null;
 let analisesShowAll = false;
@@ -868,9 +769,6 @@ let entradasCalendarViewM = null;
 let analisesCalendarOpen = false;
 let analisesCalendarViewY = null;
 let analisesCalendarViewM = null;
-// Mini-calendário compacto por linha (coluna Data de Entradas/Análises, tanto nas
-// linhas existentes quanto na linha de novo lançamento). Só um pode ficar aberto
-// por vez: { scope: 'entradas'|'analises', id: '<id da linha>'|'new', viewY, viewM }
 let rowDatePicker = null;
 let clubSearch = "";
 let champSearch = "";
@@ -884,16 +782,10 @@ let analisesMandante = false;
 let analisesVisitante = false;
 let rankingScope = "month";
 let undoStack = [];
-
-/* ================= STORAGE (Supabase) ================= */
-let applyingRemote = false; // evita salvar de volta o que acabou de chegar via realtime
-
+let applyingRemote = false;
 function repairOrphanChecks(s){
-  // corrige análises cujo lançamento vinculado em Entradas não existe mais
-  // (ex: entrada apagada manualmente na aba Entradas): desmarca o check
   if(!s || !Array.isArray(s.analyses) || !Array.isArray(s.bets)) return s;
   const betIds = new Set(s.bets.map(b=>b.id));
-  // normaliza valores antigos de "Aposta" salvos com espaço sobrando no fim
   s.bets.forEach(b=>{ if(typeof b.pick==="string" && b.pick!==b.pick.trim()) b.pick = b.pick.trim(); });
   s.analyses.forEach(a=>{
     if(a.linkedBetId && !betIds.has(a.linkedBetId)){
@@ -903,13 +795,8 @@ function repairOrphanChecks(s){
   });
   return s;
 }
-
-/* ================= CÓPIA NO APARELHO (funcionar sem internet) =================
-   Guarda no localStorage: id do usuário, e-mail, dados, data da última gravação e
-   "dirty" (pendente = ainda não enviado ao Supabase). Toda alteração grava aqui primeiro. */
 const OFFLINE_CACHE_KEY = "controle_offline_cache_v1";
-let cacheRev = 0; // aumenta a cada gravação local (para saber se mudou durante um envio)
-
+let cacheRev = 0;
 function isOnline(){ return navigator.onLine !== false; }
 function isNetworkError(e){
   if(!isOnline()) return true;
@@ -957,10 +844,6 @@ function cacheIsDirty(){
 function stateFromCache(c){
   return repairOrphanChecks(Object.assign(defaultState(), c.data));
 }
-
-/* Sem pílula de conexão (mesmo padrão do FLUX): a falta de internet só conta depois de
-   4 segundos (troca rápida de rede é ignorada); o que foi lançado sem internet ganha a
-   nuvem riscada no próprio lançamento até ser enviado; o envio é silencioso. */
 const PEND_KEY = "controle_pending_v1";
 let PENDING = new Set((()=>{ try{ return JSON.parse(window.localStorage.getItem(PEND_KEY)||"[]"); }catch(e){ return []; } })());
 let netOff = !isOnline();
@@ -970,7 +853,6 @@ function savePending(){ try{ window.localStorage.setItem(PEND_KEY, JSON.stringif
 function offNow(){ return !isOnline() || netOff; }
 function isPending(id){ return PENDING.has(id) && netOff; }
 function pendIco(id){ return isPending(id) ? `<span class="pend" aria-label="salvo no aparelho">${CLOUD_OFF}</span>` : ""; }
-// guarda como pendentes as entradas e análises que mudaram enquanto estava sem internet
 function markChangedPending(){
   const c = readCache();
   const prev = (c && c.data) || {};
@@ -993,7 +875,6 @@ function updateNetBanner(){
     if(currentUser && state) renderTabs();
   }
 }
-
 async function loadState(){
   try{
     if(!supabase) throw new Error("offline");
@@ -1013,9 +894,6 @@ async function loadState(){
   }
   return defaultState();
 }
-
-// Confere (com internet) se a sessão do Supabase ainda vale. Sem internet não faz nada:
-// o app segue com a cópia do aparelho e tenta de novo quando a conexão voltar.
 async function ensureSession(){
   if(!supabase || !isOnline()) return false;
   try{
@@ -1028,13 +906,10 @@ async function ensureSession(){
       return true;
     }
     if(error && isNetworkError(error)) return false;
-    // sessão expirou de verdade: pede login de novo, mantendo o que estiver pendente
     requireLogin("Sua sessão expirou. Entre novamente para sincronizar.");
     return false;
   }catch(e){ return false; }
 }
-
-// Envia a cópia do aparelho (pendente) para o Supabase. Retorna true se não sobrou pendência.
 let pushing = null;
 function pushCache(){
   if(pushing) return pushing;
@@ -1051,9 +926,8 @@ function pushCache(){
           .from("app_state")
           .upsert({ user_id: c.userId, data: c.data, updated_at: c.savedAt || new Date().toISOString() }, { onConflict: "user_id" });
         if(error) throw error;
-        lastLocalChangeAt = Date.now(); // o eco do realtime deste envio não deve re-renderizar
+        lastLocalChangeAt = Date.now();
         if(rev === cacheRev){ markCacheClean(); return true; }
-        // houve nova alteração durante o envio: manda de novo
       }
       return !cacheIsDirty();
     }catch(e){
@@ -1062,12 +936,9 @@ function pushCache(){
       return false;
     }
   };
-  // .finally roda depois da atribuição (mesmo quando run() termina sem esperar nada)
   pushing = run().finally(() => { pushing = null; updateNetBanner(); });
   return pushing;
 }
-
-// Sem pendência: busca a versão mais nova do Supabase (ex.: lançada em outro aparelho).
 async function pullLatest(){
   if(!supabase || !currentUser || !sessionReady || !isOnline()) return;
   if(cacheIsDirty()){ await pushCache(); return; }
@@ -1078,7 +949,7 @@ async function pullLatest(){
       .eq("user_id", currentUser.id)
       .maybeSingle();
     if(error) throw error;
-    if(cacheIsDirty() || !data || !data.data) return; // mudou algo aqui durante a busca
+    if(cacheIsDirty() || !data || !data.data) return;
     const incoming = repairOrphanChecks(Object.assign(defaultState(), data.data));
     const changed = JSON.stringify(incoming) !== JSON.stringify(state);
     state = incoming;
@@ -1088,9 +959,6 @@ async function pullLatest(){
     if(!isNetworkError(e)) console.error("Falha ao atualizar:", e);
   }
 }
-
-// Depois de entrar na conta (ou confirmar a sessão): se houver pendência do mesmo
-// usuário, a cópia do aparelho vale e é enviada; se for outro usuário, apaga a cópia.
 async function syncAfterLogin(){
   sessionReady = true;
   const c = readCache();
@@ -1102,8 +970,6 @@ async function syncAfterLogin(){
     state = await loadState();
   }
 }
-
-// Internet voltou ou o app voltou a ficar visível
 function onConnectivityChange(){
   updateNetBanner();
   if(!isOnline()) return;
@@ -1120,19 +986,17 @@ window.addEventListener("offline", () => { clearTimeout(netOffT); netOffT = setT
 document.addEventListener("visibilitychange", () => {
   if(document.visibilityState === "visible") onConnectivityChange();
 });
-
 let saveTimer = null;
-let lastLocalChangeAt = 0; // marca timestamp de qualquer alteração feita NESTE aparelho
+let lastLocalChangeAt = 0;
 function persist(){
-  if(applyingRemote) return; // não reenviar dados que acabaram de chegar de outro aparelho
+  if(applyingRemote) return;
   lastLocalChangeAt = Date.now();
   showSavePill();
   if(offNow()) markChangedPending();
-  writeCache(state, true); // 1º grava no aparelho (pendente), depois tenta enviar
+  writeCache(state, true);
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { pushCache(); }, 350);
 }
-
 function subscribeRealtime(){
   if(!supabase || !currentUser) return;
   if(realtimeChannel) supabase.removeChannel(realtimeChannel);
@@ -1141,13 +1005,6 @@ function subscribeRealtime(){
     .on("postgres_changes",
       { event: "UPDATE", schema: "public", table: "app_state", filter: `user_id=eq.${currentUser.id}` },
       (payload) => {
-        // Qualquer save feito por ESTE aparelho volta pelo realtime pouco depois (eco do
-        // próprio Supabase) e antes disparava um segundo renderTabs() logo após qualquer
-        // ação — dando a impressão de "atualizar de novo" na tela. Tentativas anteriores de
-        // comparar o payload (por conteúdo ou por timestamp exato) eram frágeis. Agora, se
-        // este aparelho fez QUALQUER alteração nos últimos 2.5s, o evento é tratado como
-        // eco local: os dados são atualizados por baixo dos panos, sem re-renderizar.
-        // com alteração pendente neste aparelho, a cópia local vale (será enviada)
         if(cacheIsDirty()) return;
         const isLikelyOwnEcho = (Date.now() - lastLocalChangeAt) < 2500;
         const incoming = repairOrphanChecks(Object.assign(defaultState(), payload.new.data));
@@ -1160,8 +1017,6 @@ function subscribeRealtime(){
     )
     .subscribe();
 }
-
-/* ================= AUTH ================= */
 function showAuthScreen(mode, message){
   document.getElementById("auth-screen").style.display = "flex";
   document.documentElement.classList.add("auth-open"); toTop();
@@ -1175,13 +1030,10 @@ function hideAuthScreen(){
   document.getElementById("app").style.display = "";
 }
 let authMode = "login";
-// 'login' | 'signup' | 'forgot' (pedir link por email) | 'reset' (definir nova senha,
-// depois de abrir o link de recuperação recebido por email).
 function setAuthMode(mode){
   authMode = mode;
   document.getElementById("auth-error").textContent = "";
   document.getElementById("auth-error").style.color = "";
-
   const emailInp = document.getElementById("auth-email");
   const passInp = document.getElementById("auth-password");
   const passConfirmInp = document.getElementById("auth-password-confirm");
@@ -1189,8 +1041,6 @@ function setAuthMode(mode){
   const forgotWrap = document.getElementById("auth-forgot-wrap");
   const forgotBtn = document.getElementById("auth-forgot-btn");
   const switchWrap = document.getElementById("auth-switch-text").closest(".auth-switch");
-
-  // estado-base: campos visíveis normalmente, depois cada modo ajusta o que precisa
   emailInp.style.display = "";
   emailInp.required = true;
   passInp.style.display = "";
@@ -1203,7 +1053,6 @@ function setAuthMode(mode){
   forgotWrap.style.display = mode==="signup" ? "none" : "";
   forgotBtn.textContent = mode==="login" ? "Esqueci minha senha" : "Voltar ao login";
   switchWrap.style.display = (mode==="forgot"||mode==="reset") ? "none" : "";
-
   if(mode==="login"){
     document.getElementById("auth-title").textContent = "Entrar";
     document.getElementById("auth-submit").textContent = "Entrar";
@@ -1228,7 +1077,6 @@ function setAuthMode(mode){
     subtitleEl.style.display = "";
     subtitleEl.textContent = "Escolha uma nova senha para a sua conta.";
   }
-
   document.getElementById("auth-switch-text").textContent = mode==="login" ? "Não tem conta?" : "Já tem conta?";
   document.getElementById("auth-switch-btn").textContent = mode==="login" ? "Criar conta" : "Entrar";
 }
@@ -1241,14 +1089,12 @@ async function handleAuthSubmit(){
   errEl.textContent = "";
   errEl.style.color = "";
   const btn = document.getElementById("auth-submit");
-
   if(!supabase || !isOnline()){
     errEl.textContent = (authMode==="forgot" || authMode==="reset")
       ? "Sem internet. Conecte-se para trocar a senha."
       : "Sem internet. Conecte-se para entrar.";
     return;
   }
-
   if(authMode==="forgot"){
     if(!email){ errEl.textContent = "Informe seu e-mail."; return; }
     btn.disabled = true;
@@ -1266,7 +1112,6 @@ async function handleAuthSubmit(){
     }
     return;
   }
-
   if(authMode==="reset"){
     if(!password || password.length<6){ errEl.textContent = "A nova senha precisa ter pelo menos 6 caracteres."; return; }
     if(password!==passwordConfirm){ errEl.textContent = "As senhas não coincidem."; return; }
@@ -1291,14 +1136,9 @@ async function handleAuthSubmit(){
     }
     return;
   }
-
   if(!email || !password){ errEl.textContent = "Preencha e-mail e senha."; return; }
   btn.disabled = true;
   errEl.style.color = "";
-  // Watchdog: se a chamada travar (bug conhecido do cliente Supabase depois de um
-  // signOut), não deixamos o botão travado para sempre.
-  // Depois de alguns segundos sem resposta, recarregamos a página sozinhos (mesmo
-  // efeito de dar F5 manualmente) e reabrimos o login já com o email preenchido.
   let settled = false;
   const watchdog = setTimeout(()=>{
     if(settled) return;
@@ -1337,7 +1177,6 @@ function traduzErroAuth(msg){
   return msg;
 }
 async function signOut(){
-  // com lançamento pendente, só sai depois de enviar (senão perderia o que foi lançado)
   if(cacheIsDirty()){
     clearTimeout(saveTimer);
     const ok = await pushCache();
@@ -1348,7 +1187,6 @@ async function signOut(){
   if(supabase){ try{ await supabase.auth.signOut({ scope: "local" }); }catch(e){} }
   if(currentUser) handleSignedOut();
 }
-// Volta para a tela de login (sessão expirou de verdade), guardando o que estiver pendente
 function requireLogin(message){
   sessionReady = false;
   currentUser = null;
@@ -1375,8 +1213,6 @@ function showSavePill(){
   clearTimeout(el._t);
   el._t = setTimeout(()=>el.classList.remove("show"), 1200);
 }
-// Aviso passageiro. Padrão de texto: frase curta, sem ponto final.
-// `action` (opcional) = { label, onClick }: mostra um botão no próprio aviso (ex.: Desfazer).
 function showToast(msg, ms, action){
   const el = document.getElementById("toast");
   if(!el) return;
@@ -1397,17 +1233,12 @@ function showToast(msg, ms, action){
   clearTimeout(el._t);
   el._t = setTimeout(()=>el.classList.remove("show"), ms || (action ? 4500 : 1800));
 }
-// Exclusões: mesmo comportamento em todo o app (computador e celular).
-// Exclui na hora e oferece "Desfazer" no aviso (Ctrl+Z também funciona no computador).
 function notifyUndoable(msg){
   showToast(msg, 4500, { label: "Desfazer", onClick: undo });
 }
-
-/* ================= CONFIRMAÇÃO (modal genérico) ================= */
 function showConfirmModal({title, message, confirmLabel="Confirmar", confirmClass="btn-danger", onConfirm, onCancel}){
   const existing = document.getElementById("confirm-overlay");
   if(existing) existing.remove();
-
   const overlay = document.createElement("div");
   overlay.className = "confirm-overlay";
   overlay.id = "confirm-overlay";
@@ -1423,7 +1254,6 @@ function showConfirmModal({title, message, confirmLabel="Confirmar", confirmClas
   `;
   document.body.appendChild(overlay);
   requestAnimationFrame(()=>overlay.classList.add("show"));
-
   const close = ()=>{
     overlay.classList.remove("show");
     setTimeout(()=>overlay.remove(), 150);
@@ -1432,7 +1262,6 @@ function showConfirmModal({title, message, confirmLabel="Confirmar", confirmClas
   const dismiss = ()=>{ close(); if(onCancel) onCancel(); };
   const onKeydown = (e)=>{ if(e.key==="Escape") dismiss(); };
   document.addEventListener("keydown", onKeydown);
-
   overlay.addEventListener("click", (e)=>{ if(e.target===overlay) dismiss(); });
   overlay.querySelector("#confirm-cancel-btn").addEventListener("click", dismiss);
   overlay.querySelector("#confirm-ok-btn").addEventListener("click", ()=>{
@@ -1440,8 +1269,6 @@ function showConfirmModal({title, message, confirmLabel="Confirmar", confirmClas
     onConfirm();
   });
 }
-
-/* ================= UNDO (Ctrl+Z) ================= */
 function snapshotForUndo(){
   undoStack.push(JSON.stringify(state));
   if(undoStack.length>25) undoStack.shift();
@@ -1474,9 +1301,6 @@ document.addEventListener("keydown", (e)=>{
     if(!e.defaultPrevented) handleEnterKey(e);
   }
 });
-
-// Esc: fecha calendários/menu abertos e cancela o foco do campo em edição
-// (sem salvar uma alteração que ainda não tenha sido confirmada).
 function handleEscapeKey(){
   if(closeTopLayer()) return;
   if(entradasCalendarOpen){
@@ -1500,11 +1324,6 @@ function handleEscapeKey(){
     active.blur();
   }
 }
-
-// Enter: em qualquer campo (linha de "adicionar" ou linha já existente), apenas confirma
-// a edição daquela célula específica (dispara o "change" ao tirar o foco) — nunca envia
-// a linha inteira nem cria um novo lançamento/análise sozinho. O envio da linha continua
-// só pelo botão "+".
 function handleEnterKey(e){
   const active = document.activeElement;
   if(!active) return;
@@ -1513,8 +1332,6 @@ function handleEnterKey(e){
   e.preventDefault();
   active.blur();
 }
-
-/* ================= HELPERS ================= */
 function fmtBRL(n){
   if(n===null||n===undefined||isNaN(n)) n=0;
   return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -1548,15 +1365,12 @@ function fmtOdd(n){
   if(n===null||n===undefined||isNaN(n)) n=0;
   return Number(n).toFixed(2);
 }
-// Entrada em aberto: retorno vazio. Não entra em nenhuma conta até ter resultado.
 function isOpenBet(b){ return !!b && (b.retorno==="" || b.retorno===null) && Number(b.stake)>0; }
 function betCalc(b){
   const stake = Number(b.stake)||0;
   const open = isOpenBet(b);
-  // Campo "retorno" representa o RETORNO TOTAL da aposta (stake + lucro/prejuízo).
   const retornoTotal = open ? 0 : (Number(b.retorno)||0);
   const profit = (stake>0 && !open) ? (retornoTotal - stake) : 0;
-  // Regra: só calcula a odd automaticamente quando há lucro positivo (aposta ganha).
   const autoOdd = stake>0 && !open && profit>0;
   let odd = null;
   if(autoOdd) odd = retornoTotal/stake;
@@ -1564,7 +1378,6 @@ function betCalc(b){
   const profitUnits = (stake>0 && state.stakeUnit>0) ? profit/state.stakeUnit : 0;
   return {odd, autoOdd, profit, profitUnits, open};
 }
-// Depósitos e saques (Ajustes > Banca e stake): somam na banca a partir da data de cada um.
 function movNet(beforeIso){
   return (state.movs||[]).filter(m=>!beforeIso || (m.date||"")<beforeIso).reduce((s,m)=>s+(m.tipo==="saq"?-1:1)*(Number(m.valor)||0),0);
 }
@@ -1584,7 +1397,6 @@ function computeStats(){
   const mov = movNet();
   const atual = state.bankrollInicial + profitTotal + mov;
   const roi = apostado>0 ? profitTotal/apostado : 0;
-  // devolvidas (AH 0.0 empatado) não contam como erro
   const taxaAcerto = (wins+losses)>0 ? wins/(wins+losses) : 0;
   return {
     inicio: state.bankrollInicial,
@@ -1622,7 +1434,7 @@ function monthlyPerformance(){
   const map = {};
   state.bets.forEach(b=>{
     if(!b.date) return;
-    const key = b.date.slice(0,7); // YYYY-MM
+    const key = b.date.slice(0,7);
     map[key] = (map[key]||0) + betCalc(b).profit;
   });
   const keys = Object.keys(map).sort();
@@ -1642,9 +1454,6 @@ function teamInPick(pickText){
   }
   return null;
 }
-// A Aposta agora é um dos 4 valores fixos (Back/Lay Mandante/Visitante), então o time
-// é obtido diretamente pelo valor canônico + Mandante/Visitante da linha, em vez de
-// procurar o nome do clube dentro de um texto livre (como era antes).
 function pickTeam(b){
   if(!b || !b.pick) return null;
   if(b.pick.includes("Mandante")) return b.home || null;
@@ -1694,11 +1503,8 @@ function validateTeamFields(data){
 function pad2(n){ return n<10 ? "0"+n : ""+n; }
 function isoDate(y,m,d){ return `${y}-${pad2(m+1)}-${pad2(d)}`; }
 function todayIso(){ const t=new Date(); return isoDate(t.getFullYear(),t.getMonth(),t.getDate()); }
-
-/* ================= MINI CALENDARIO (proprio, sem input type=date nativo) ================= */
 function buildCalendarCells(year, month){
-  // month e 0-indexado (0=janeiro)
-  const firstDow = (new Date(year, month, 1).getDay()+6)%7; // segunda = 0, como o cabeçalho (DOW)
+  const firstDow = (new Date(year, month, 1).getDay()+6)%7;
   const daysInMonth = new Date(year, month+1, 0).getDate();
   const cells = [];
   for(let i=0;i<firstDow;i++) cells.push(null);
@@ -1728,22 +1534,12 @@ function renderMiniCalendarHtml(idPrefix, viewY, viewM, selectedIso){
     </div>
   `;
 }
-
-// Formata uma data ISO ("YYYY-MM-DD") como "DD/MM" (sem ano) para exibir no botão
-// compacto da célula de Data. Sem valor, mostra um placeholder neutro.
 function fmtDateShort(iso){
   if(!iso) return "--/--";
   const parts = iso.split("-");
   if(parts.length<3) return "--/--";
   return `${parts[2]}/${parts[1]}`;
 }
-
-// Célula de Data compacta usada nas linhas de Entradas/Análises (existentes e na
-// linha de novo lançamento): um botão mostrando "DD/MM" que abre o mesmo
-// mini-calendário do filtro do topo, mais um input escondido que carrega o valor
-// real. O input escondido mantém o mesmo id/data-field de sempre, então toda a
-// lógica existente de change-listener, ordenação e submissão continua funcionando
-// sem alteração — só dispara um evento "change" nele quando um dia é escolhido.
 function renderDateCellHtml(scope, idHint, fieldName, dateValue, inputId){
   const isOpen = !!(rowDatePicker && rowDatePicker.scope===scope && rowDatePicker.id===idHint);
   const idPrefix = `${scope}-rc-${idHint}`;
@@ -1756,10 +1552,6 @@ function renderDateCellHtml(scope, idHint, fieldName, dateValue, inputId){
     </div>
   `;
 }
-
-// Aplica a data escolhida no mini-calendário de uma linha: atualiza o input
-// escondido correspondente e dispara "change" nele, deixando toda a lógica já
-// existente (persistência, ordenação, submissão de nova linha) rodar sem mudanças.
 function pickRowDate(scope, iso, idHint){
   rowDatePicker = null;
   let hidden = null;
@@ -1776,22 +1568,12 @@ function pickRowDate(scope, iso, idHint){
     hidden.value = iso;
     hidden.dispatchEvent(new Event("change", {bubbles:true}));
   }
-  // Garante o fechamento visual do popover e a atualização do rótulo do botão
-  // mesmo quando o listener acima não re-renderiza (ex.: linha de novo lançamento
-  // com campos obrigatórios ainda vazios) — vale a re-renderização redundante.
   if(scope==="entradas") renderEntradas(); else renderAnalises();
 }
-
-// Liga os cliques dos botões de data compactos de uma tabela (Entradas ou
-// Análises) e, se o popover dessa tabela estiver aberto, os controles internos
-// dele (navegação de mês, "ir para hoje" e clique num dia). Chamado no fim de
-// renderEntradas()/renderAnalises(), seguindo o mesmo padrão de "religar tudo a
-// cada render" já usado no resto do app.
 function wireRowDatePickers(scope, rerenderFn){
   const tableEl = document.getElementById(scope==="entradas" ? "entradas-table" : "analises-table");
   const wrapEl = tableEl ? tableEl.closest(".table-wrap") : null;
   if(wrapEl) wrapEl.classList.toggle("rowcal-open", !!(rowDatePicker && rowDatePicker.scope===scope));
-
   document.querySelectorAll(`.date-cell-btn[data-date-scope="${scope}"]`).forEach(btn=>{
     btn.addEventListener("click", e=>{
       e.stopPropagation();
@@ -1808,7 +1590,6 @@ function wireRowDatePickers(scope, rerenderFn){
       rerenderFn();
     });
   });
-
   if(!(rowDatePicker && rowDatePicker.scope===scope)) return;
   const idPrefix = `${scope}-rc-${rowDatePicker.id}`;
   const popover = document.getElementById(`${idPrefix}-popover`);
@@ -1832,21 +1613,14 @@ function wireRowDatePickers(scope, rerenderFn){
     dayBtn.addEventListener("click", ()=> pickRowDate(scope, dayBtn.dataset.iso, rowDatePicker.id));
   });
 }
-
 function optionsHtml(options, selected){
   const blank = `<option value="" ${!selected?"selected":""}>Selecione</option>`;
   return blank + options.map(o=>`<option ${o===selected?"selected":""}>${o}</option>`).join("");
 }
-// Placar (Entradas): sem opção em branco "Selecione" — sempre um valor definido,
-// e a seta nativa do select é removida via CSS (.placar-select), texto centralizado.
 function placarOptionsHtml(selected){
   const sel = selected || PLACAR_OPTIONS[0];
   return PLACAR_OPTIONS.map(o=>`<option value="${o}" ${o===sel?"selected":""}>${o}</option>`).join("");
 }
-
-// Opções de "Superioridade no jogo": o VALOR salvo continua fixo ("Mandante HT" etc,
-// compatível com dados já existentes), mas o TEXTO exibido troca "Mandante"/"Visitante"
-// pelo nome dos times preenchidos na mesma linha (Mandante/Visitante).
 function superioridadeLabel(optionValue, home, away){
   const h = (home||"").trim() || "Mandante";
   const a = (away||"").trim() || "Visitante";
@@ -1859,19 +1633,12 @@ function superioridadeOptionsHtml(selected, home, away){
     return `<option value="${escapeHtml(o)}" ${o===selected?"selected":""}>${escapeHtml(label)}</option>`;
   }).join("");
 }
-// Reconstrói as opções do select de superioridade in-place, preservando o valor selecionado,
-// e atualiza o title (tooltip) com o texto completo, como reforço caso o nome dos times seja
-// excepcionalmente longo e não caiba por completo na coluna.
 function refreshSupSelect(selectEl, home, away){
   if(!selectEl) return;
   const current = selectEl.value;
   selectEl.innerHTML = superioridadeOptionsHtml(current, home, away);
   selectEl.title = current ? superioridadeLabel(current, home, away) : "";
 }
-
-// Opções do campo "Aposta" (Entradas): mesma lógica da Superioridade — o VALOR
-// salvo continua fixo ("Back Mandante" etc), mas o TEXTO exibido troca
-// "Mandante"/"Visitante" pelo nome dos times preenchidos na mesma linha.
 function apostaLabel(optionValue, home, away){
   const h = (home||"").trim() || "Mandante";
   const a = (away||"").trim() || "Visitante";
@@ -1879,8 +1646,6 @@ function apostaLabel(optionValue, home, away){
 }
 function apostaOptionsHtml(selected, home, away){
   const blank = `<option value="" ${!selected?"selected":""}>Selecione</option>`;
-  // Divisória visual entre os 6 primeiros e os 6 últimos: um <option> desabilitado
-  // com um tracejado, que não pode ser selecionado (só separa os blocos no menu).
   const divisor = `<option disabled>──────────</option>`;
   return blank + APOSTA_OPTIONS.map((o,i)=>{
     const label = apostaLabel(o, home, away);
@@ -1894,45 +1659,26 @@ function refreshApostaSelect(selectEl, home, away){
   selectEl.innerHTML = apostaOptionsHtml(current, home, away);
   selectEl.title = current ? apostaLabel(current, home, away) : "";
 }
-
-// Comparador de data (string ISO "YYYY-MM-DD"): mais recente primeiro.
 function dateDescCompare(a,b){
   const da = a.date || "";
   const db = b.date || "";
   if(da === db) return 0;
   return da > db ? -1 : 1;
 }
-
-// Comparador de data+hora (Análises tem campo "hora"; sem hora definida entra
-// como 00:00, ficando por último dentro do próprio dia). Mais recente primeiro
-// — ou seja, dentro do mesmo dia, o horário mais tarde fica no topo.
 function dateTimeDescCompare(a,b){
   const ka = (a.date || "") + "T" + (a.hora || "00:00");
   const kb = (b.date || "") + "T" + (b.hora || "00:00");
   if(ka === kb) return 0;
   return ka > kb ? -1 : 1;
 }
-
-// Reordena o próprio array (em memória) por data (e hora, quando existir), mais recente primeiro.
-// Chamado sempre que um lançamento/análise é criado ou tem a data/hora alterada,
-// para que a posição correta já fique gravada no estado (e sobreviva a undo,
-// sincronização remota etc.), e não dependa só da ordenação feita na hora de renderizar.
 function sortByDateDescInPlace(arr, useHora){
   arr.sort(useHora ? dateTimeDescCompare : dateDescCompare);
   return arr;
 }
-
-// Ordena por data para exibição: sem filtro ativo -> mais recente no topo, mais antigo no final
-// (dentro do mesmo dia, usa a hora quando existir; sem hora, mantém quem entrou por último no
-// topo, via sort estável). Com filtro de um dia específico ativo -> inverte, mais antigo no
-// topo, mais recente no final.
 function sortRowsByDate(list, filterActive, useHora){
   const sorted = [...list].sort(useHora ? dateTimeDescCompare : dateDescCompare);
   return filterActive ? sorted.reverse() : sorted;
 }
-
-// Usado no "ver mais" das Análises: data mais recente no topo, e dentro de cada
-// dia, o horário mais antigo (mais cedo) no topo.
 function dateDescHourAscCompare(a,b){
   const da = a.date || "", db = b.date || "";
   if(da !== db) return da > db ? -1 : 1;
@@ -1940,7 +1686,6 @@ function dateDescHourAscCompare(a,b){
   if(ha === hb) return 0;
   return ha < hb ? -1 : 1;
 }
-
 function applyTeamSearch(list, term, mandante, visitante){
   const q = (term||"").trim().toLowerCase();
   if(!q) return list;
@@ -1952,14 +1697,7 @@ function applyTeamSearch(list, term, mandante, visitante){
     return home.includes(q) || away.includes(q);
   });
 }
-
 function attachRestrictedTeamInput(inputEl, getList, label){
-  // Campos de clube/campeonato na linha de "adicionar" (novo lançamento/nova
-  // análise): a digitação continua livre (o datalist autocomplete="off" list="dl-..." já sugere
-  // conforme o usuário digita). A validação só roda ao sair do campo (blur) ou
-  // apertar Enter (que também dispara blur): se o texto não corresponder a um
-  // item cadastrado, oferece cadastrá-lo ali mesmo (ver offerRegisterUnlisted);
-  // se corresponder, normaliza para o nome exatamente como está cadastrado.
   if(!inputEl || inputEl.dataset.restrictedBound) return;
   inputEl.dataset.restrictedBound = "1";
   inputEl.addEventListener("keydown", e=>{ if(e.key==="Enter") inputEl.blur(); });
@@ -1984,7 +1722,6 @@ function attachRestrictedTeamInput(inputEl, getList, label){
     }
   });
 }
-
 function ensureListed(list, value){
   if(!value) return true;
   const v = value.trim();
@@ -1994,14 +1731,6 @@ function ensureListed(list, value){
   list.push(v); list.sort((a,b)=>a.localeCompare(b,'pt-BR'));
   return true;
 }
-
-// Em vez de rejeitar de cara um campeonato/clube ainda não cadastrado (aviso + campo
-// limpo), oferece cadastrá-lo ali mesmo, sem sair de Entradas/Análises: um modal de
-// confirmação (mesmo componente usado para excluir, mas em azul — cadastrar não é uma
-// ação destrutiva) pergunta se quer cadastrar o nome digitado. Confirmando, o nome
-// entra na lista (Ajustes > Campeonatos/Clubes) e o campo já fica preenchido com ele;
-// cancelando, o campo é limpo como antes. `onDecision(confirmed, normalizedValue)` é
-// chamado depois do modal fechar, pra quem chamou decidir o que fazer com o campo.
 function offerRegisterUnlisted(rawValue, list, kind, onDecision){
   const label = kind==="campeonato" ? "campeonato" : "clube";
   const artigo = kind==="campeonato" ? "o campeonato" : "o clube";
@@ -2019,10 +1748,6 @@ function offerRegisterUnlisted(rawValue, list, kind, onDecision){
     onCancel: ()=> onDecision(false, null)
   });
 }
-
-/* ================= VISUAL NOVO (estilo do Flux) =================
-   Telas: Painel, Entradas, Análises e Ajustes. Toda a lógica de dados (state,
-   persist, Supabase, desfazer) continua a mesma; aqui só muda o desenho. */
 const ICN={
  home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
  star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
@@ -2046,7 +1771,6 @@ const ICN={
 };
 function icon(n,s){s=s||22;return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICN[n]}</svg>`;}
 function byId(id){return document.getElementById(id);}
-// rolagem da página: no celular quem rola é o body; no computador, a janela
 function pageY(){return window.pageYOffset||document.body.scrollTop||0;}
 function toTop(){window.scrollTo(0,0);document.body.scrollTop=0;}
 const deskMQ=window.matchMedia("(min-width:900px)");
@@ -2064,8 +1788,6 @@ function fmtDay(d){const x=new Date(d+"T12:00");return x.getDate()+" de "+MONTHS
 function dayLabel(d){if(!d)return "Sem data";const t=todayIso();if(d===t)return "Hoje, "+fmtDay(d);if(d===addDaysIso(-1))return "Ontem, "+fmtDay(d);if(d===addDaysIso(1))return "Amanhã, "+fmtDay(d);const x=new Date(d+"T12:00");return WDAY[x.getDay()]+", "+fmtDay(d);}
 function shortDate(d){if(!d)return "";if(d===todayIso())return "Hoje, "+d.slice(8)+"/"+d.slice(5,7);return d.slice(8)+"/"+d.slice(5,7)+"/"+d.slice(0,4);}
 function moneyTxt(n){return fmtNum(Number(n)||0,2);}
-
-/* ---------- estrutura ---------- */
 let indReady=false,lastAnimTab=null,fabShown=false;
 function renderShell(){
  const app=byId("app");
@@ -2115,8 +1837,6 @@ deskMQ.addEventListener&&deskMQ.addEventListener("change",()=>{indReady=false;if
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{indReady=false;placeInd();});
 function stagger(els){els.slice(0,18).forEach((el,i)=>{el.style.setProperty("--i",i);el.classList.remove("rise");void el.offsetWidth;el.classList.add("rise");});}
 function enterAnim(){const v=byId("view-"+currentTab);if(!v)return;let els=[];[...v.children].forEach(c=>{if(c.classList.contains("lst")){const tr=c.querySelectorAll("tbody tr");els.push(...(tr.length?tr:c.children));}else els.push(c);});stagger(els);}
-
-/* deslizar o dedo na barra de baixo: a pílula vira uma lente que segue o dedo e a aba troca ao soltar (igual ao Flux) */
 const navDrag={g:null,suppress:0};
 function setupNavDrag(){
  const nav=byId("nav");
@@ -2134,17 +1854,12 @@ function setupNavDrag(){
   if(t&&t.dataset.t!==currentTab)goTab(t.dataset.t);else placeInd();};
  nav.addEventListener("pointerup",end);nav.addEventListener("pointercancel",end);
 }
-
-/* mantém o foco e o cursor do campo de busca quando a tela é redesenhada */
 function keepFocus(fn){const a=document.activeElement,id=a&&a.id,s=a&&typeof a.selectionStart==="number"?a.selectionStart:null;fn();if(id&&byId(id)&&byId(id)!==a){const n=byId(id);n.focus();if(s!==null)try{n.setSelectionRange(s,s);}catch(e){}}}
-
-/* ---------- PAINEL ---------- */
 let dashFx=null,rkMore=false;
 function segKnob(id,prev){const s=byId(id);if(!s)return;const k=s.querySelector(".k"),on=s.querySelector("button.on");if(!k||!on)return;
  k.style.transition="none";if(prev&&prev.w){k.style.left=prev.l;k.style.width=prev.w;void k.offsetWidth;k.style.transition="";}
  k.style.left=on.offsetLeft+"px";k.style.width=on.offsetWidth+"px";if(!(prev&&prev.w)){void k.offsetWidth;k.style.transition="";}}
 function segPrev(id){const s=byId(id),k=s&&s.querySelector(".k");return k?{l:k.style.left,w:k.style.width}:null;}
-/* barra dividida na proporção de ganhas, devolvidas e perdidas (Taxa de acerto) */
 function propBar(s){if(!(s.wins+s.pushes+s.losses))return "";return `<span class="propbar" aria-hidden="true"><i style="flex:${s.wins};background:var(--pos)"></i><i style="flex:${s.pushes};background:var(--zero)"></i><i style="flex:${s.losses};background:var(--neg)"></i></span>`;}
 function renderDashboard(){
  const el=byId("view-dashboard");if(!el)return;
@@ -2190,26 +1905,20 @@ function renderDashboard(){
  el.querySelectorAll(".rkmore").forEach(b=>b.onclick=()=>{rkMore=!rkMore;dashFx="vals";renderDashboard();});
  byId("cal-grid").onclick=e=>{if(calSwipeBlock>performance.now())return;const c=e.target.closest("[data-d]");if(!c)return;entradasFilterDate=c.dataset.d;currentTab="entradas";renderTabs();toTop();};
 }
-
-/* ---------- números do painel ---------- */
 const NUMF={brl:n=>fmtBRL(n),odd:n=>fmtOdd(n),n2:n=>fmtNum(n,2),pct:n=>fmtPct(n)};
 const lastNums={};let odoLast="";
-// números contam do valor anterior até o novo (só quando mudam)
 function runNums(root){root.querySelectorAll("[data-n]").forEach(el=>{const to=Number(el.dataset.n)||0,f=NUMF[el.dataset.f],k=el.dataset.k;const from=lastNums[k]===undefined?0:lastNums[k];lastNums[k]=to;if(from===to){el.textContent=f(to);return;}
  const t0=performance.now(),dur=850;const step=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=f(from+(to-from)*e);if(p<1)requestAnimationFrame(step);};el.textContent=f(from);requestAnimationFrame(step);});}
-// resultado do mês: cada dígito rola até o número novo, como um placar
 function odo(el,str){if(!el)return;const roll=str!==odoLast;odoLast=str;
  el.innerHTML=[...str].map(ch=>/\d/.test(ch)?`<span class="od"><span class="st">${[0,1,2,3,4,5,6,7,8,9].map(n=>`<span>${n}</span>`).join("")}</span></span>`:`<span class="odc">${ch===" "?"&nbsp;":escapeHtml(ch)}</span>`).join("");
  const ds=[...str].filter(c=>/\d/.test(c));const sts=el.querySelectorAll(".st");
  if(!roll){sts.forEach((s,i)=>{s.style.transition="none";s.style.transform=`translateY(-${ds[i]*1.08}em)`;});return;}
  requestAnimationFrame(()=>requestAnimationFrame(()=>sts.forEach((s,i)=>{s.style.transitionDelay=(i*55)+"ms";s.style.transform=`translateY(-${ds[i]*1.08}em)`;})));}
-// linha da banca ao longo do mês (lucro acumulado dia a dia)
 function sparkSVG(y,m,W,prof){const dim=new Date(y,m+1,0).getDate(),t=new Date();const cur=y===t.getFullYear()&&m===t.getMonth();const fut=new Date(y,m,1)>t;const last=cur?t.getDate():fut?0:dim;
  let c=0;const pts=[0];for(let d=1;d<=last;d++){c+=dailyProfit(isoDate(y,m,d));pts.push(c);}
  if(pts.length<2)return "";const H=60,mn=Math.min(0,...pts),mx=Math.max(0,...pts),rg=mx-mn||1;const X=i=>i/dim*(W-6)+1,Y=v=>H-3-(v-mn)/rg*(H-8);
  let p="";pts.forEach((v,i)=>{p+=(i?"L":"M")+X(i).toFixed(1)+" "+Y(v).toFixed(1);});const ex=X(pts.length-1),ey=Y(pts[pts.length-1]);const col=prof<0?"var(--neg)":"var(--pos)";
  return `<svg viewBox="0 0 ${W} 64" aria-hidden="true"><line class="zero" x1="0" x2="${W}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}"/><path class="ln" pathLength="1" d="${p}" stroke="${col}"/><circle class="halo" cx="${ex}" cy="${ey}" r="4" fill="${col}"/><circle class="end" cx="${ex}" cy="${ey}" r="4" fill="${col}"/></svg>`;}
-// trocar o mês arrastando o dedo no calendário
 let calSwipeBlock=0;
 function bindCalSwipe(y,m){const w=document.querySelector("#view-dashboard .pcal"),cg=byId("cal-grid");if(!w||!cg)return;let g=null;
  w.onpointerdown=e=>{if(e.pointerType==="mouse")return;g={x0:e.clientX,y0:e.clientY,dx:0,on:false,id:e.pointerId};};
@@ -2221,8 +1930,6 @@ function bindCalSwipe(y,m){const w=document.querySelector("#view-dashboard .pcal
    setTimeout(()=>{calMonth=new Date(y,m+(dx>0?-1:1),1);dashFx=dx>0?"prev":"next";renderDashboard();const ng=byId("cal-grid");if(ng){ng.classList.remove("slL","slR");ng.classList.add(dx>0?"cal-in-r":"cal-in-l");}},190);}
   else{cg.style.transition="transform .5s var(--spring),opacity .3s";cg.style.transform="";cg.style.opacity="";}};
  w.onpointerup=end;w.onpointercancel=end;}
-
-/* ---------- filtros (Entradas e Análises) ---------- */
 let entradasSearchOpen=false,analisesSearchOpen=false;
 function filterBar(p,date,mand,vis,search){
  const today=todayIso();
@@ -2230,8 +1937,6 @@ function filterBar(p,date,mand,vis,search){
  return `<div class="fbar">${dt?`<button class="pill sq on" id="${p}-clear" type="button" aria-label="Limpar data">${date.slice(8,10)+"/"+date.slice(5,7)}${icon("x",14)}</button>`:`<button class="pill sq" id="${p}-date" type="button" aria-label="Filtrar por data">${icon("cal",18)}</button>`}<button class="pill fit${date===today?" on":""}" id="${p}-today" type="button">Hoje</button><button class="pill${mand?" on":""}" id="${p}-mand" type="button">Mandante</button><button class="pill${vis?" on":""}" id="${p}-vis" type="button">Visitante</button></div>`;
 }
 function searchBox(p,open,val){return open?`<div class="srch top-srch">${icon("search",18)}<input id="${p}-q" placeholder="Buscar clube" autocomplete="off" aria-label="Buscar clube" value="${escapeHtml(val)}"></div>`:"";}
-
-/* ---------- ENTRADAS ---------- */
 function renderEntradas(){
  const el=byId("view-entradas");if(!el)return;
  keepFocus(()=>{
@@ -2266,23 +1971,17 @@ function renderEntradas(){
  byId("ent-list").onkeydown=e=>{if(e.key!=="Enter"||!e.target.matches("div.row.er"))return;const b=state.bets.find(x=>x.id===e.target.dataset.id);if(b)openBet(b);};
  });
 }
-
-/* ---------- resultado com um toque (entrada em aberto) ---------- */
 function resBtns(){return `<span class="rsv"><button type="button" class="w" data-rs="w">Ganhou</button><button type="button" data-rs="v">Devolvida</button><button type="button" class="l" data-rs="l">Perdeu</button></span>`;}
 function settleBet(b,k){const st=Number(b.stake)||0;
  if(k==="w"){const o=Number(b.oddManual);if(!(o>1)){openBet(b);return;}snapshotForUndo();b.retorno=Math.round(st*o*100)/100;b.oddManual="";}
  else{snapshotForUndo();b.retorno=k==="v"?st:0;}
  persist();renderTabs();notifyUndoable(k==="w"?"Entrada ganha":k==="v"?"Entrada devolvida":"Entrada perdida");}
-
-/* ---------- telas cheias, folhas e escolhas ---------- */
 function openFull(html){const el=document.createElement("div");el.className="full";el.innerHTML=`<div class="fbox">${html}</div>`;byId("layer").appendChild(el);document.documentElement.classList.add("ov-open","fopen");el.addEventListener("click",e=>{if(e.target===el&&isDesk())closeFull(el);});return el;}
 function closeFull(el){if(el.classList.contains("out"))return;el.classList.add("out");if(!document.querySelector("#layer .full:not(.out)"))document.documentElement.classList.remove("fopen");setTimeout(()=>{el.remove();if(!byId("layer").children.length)document.documentElement.classList.remove("ov-open");},isDesk()?220:400);}
-// botão de salvar vira um check antes de fechar
 function saveDone(el,fn){const b=el.querySelector("#f-save");if(b){b.classList.add("done");b.innerHTML=icon("check",24);}setTimeout(()=>{closeFull(el);fn();},isDesk()?120:380);}
 function openSheet(title,inner){const o=document.createElement("div");o.className="ovl";o.innerHTML=`<div class="sheet" role="dialog" aria-label="${escapeHtml(title)}"><div class="hd"><h2>${escapeHtml(title)}</h2><button class="ib flat" data-x type="button" aria-label="Fechar">${icon("x",22)}</button></div>${inner}</div>`;byId("layer").appendChild(o);document.documentElement.classList.add("ov-open");o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-x]"))closeSheet(o);});return o;}
 function closeSheet(o){if(o.classList.contains("out"))return;o.classList.add("out");setTimeout(()=>{o.remove();if(!byId("layer").children.length)document.documentElement.classList.remove("ov-open");},300);}
 function closeTopLayer(){const l=byId("layer");if(!l||!l.lastElementChild)return false;const t=l.lastElementChild;if(t.classList.contains("ovl"))closeSheet(t);else closeFull(t);return true;}
-// kind: "campeonato" | "clube" para permitir cadastrar um nome novo direto da lista
 function pickList(title,opts,cur,cb,o){
  o=o||{};
  const sh=openSheet(title,`${o.search?`<div class="srch">${icon("search",18)}<input placeholder="Buscar" autocomplete="off" aria-label="Buscar"></div>`:""}<div class="ls"></div>`);
@@ -2310,12 +2009,9 @@ function formShell(title,saveLbl,edit,delLbl){
 function fixGrid(g){let c=0;[...g.children].forEach(x=>{if(x.classList.contains("fw")){c=0;return;}x.classList.toggle("l",c===0);c=1-c;});}
 function fcell(k,key,v,ph,full){return `<button class="fc${full?" fw":""}" type="button" data-k="${key}"><span class="fk">${k}</span><span class="fv${v?"":" ph"}">${escapeHtml(v||ph)}</span></button>`;}
 function finp(k,id,v,ph,mode,full,ro){return `<label class="fc${full?" fw":""}${ro?" ro":""}"><span class="fk">${k}</span><input class="fv num" id="${id}" inputmode="${mode}" autocomplete="off" placeholder="${ph}" value="${escapeHtml(v)}"${ro?" readonly tabindex=\"-1\"":""}></label>`;}
-// marca em vermelho os campos obrigatórios vazios e balança o botão (vale no celular e no computador)
 function markMiss(el,miss){el.querySelectorAll("#f-grid .fc").forEach(c=>{const inp=c.querySelector("input");const k=c.dataset.k||(inp&&inp.id);c.classList.toggle("miss",miss.includes(k));});}
 function shakeBtn(b){b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");}
 function fshow(k,html,full){return `<div class="fc ro${full?" fw":""}"><span class="fk">${k}</span><span class="fv">${html}</span></div>`;}
-
-/* ---------- nova entrada / editar entrada ---------- */
 function openBet(b){
  const edit=!!b;
  const d=b?{...b}:{date:entradasFilterDate||todayIso(),champ:"",home:"",away:"",placar:PLACAR_OPTIONS[0],pick:"",stake:state.stakeUnit,retorno:"",oddManual:""};
@@ -2355,9 +2051,6 @@ function openBet(b){
   saveDone(el,()=>{renderTabs();showToast(edit?"Entrada salva":"Entrada adicionada");});};
  if(edit)el.querySelector("#f-del").onclick=()=>{snapshotForUndo();state.bets=state.bets.filter(x=>x.id!==b.id);const la=state.analyses.find(a=>a.linkedBetId===b.id);if(la){la.checked=false;la.linkedBetId=null;}persist();closeFull(el);renderTabs();notifyUndoable("Entrada excluída");};
 }
-
-/* ---------- ANÁLISES ---------- */
-// resultado da entrada criada pela análise, ao lado do botão de enviar
 function anRes(r){if(!r.linkedBetId)return "";const b=state.bets.find(x=>x.id===r.linkedBetId);if(!b)return "";const c=betCalc(b);if(c.open)return `<span class="opn">em aberto</span>`;return `<span class="ares num" style="color:var(--${c.profit>0?"pos":c.profit<0?"neg":"muted"})">${sBRL(c.profit)}</span>`;}
 function renderAnalises(){
  const el=byId("view-analises");if(!el)return;
@@ -2431,9 +2124,6 @@ function openAn(r){
   sortByDateDescInPlace(state.analyses,true);persist();saveDone(el,()=>{renderTabs();showToast(edit?"Análise salva":"Análise adicionada");});};
  if(edit)el.querySelector("#f-del").onclick=()=>{snapshotForUndo();state.analyses=state.analyses.filter(x=>x.id!==r.id);persist();closeFull(el);renderTabs();notifyUndoable("Análise excluída");};
 }
-
-/* ===== foto de perfil: abre a foto escolhida numa tela para ajustar o enquadramento (mesmo jeito do FLUX)
-   e devolve a foto recortada em quadrado de 320 px (data URL) ou null se cancelar ===== */
 const PF_CROP_CSS = `.pfcrop{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 18px) 24px calc(env(safe-area-inset-bottom) + 18px);opacity:0;transition:opacity .3s}
 .pfcrop.on{opacity:1}.pfcrop.off{opacity:0;pointer-events:none}
 .pfcrop-h{font-size:17px;font-weight:700;margin:6px 0 18px}
@@ -2500,8 +2190,6 @@ function pfCrop(img) {
     };
   });
 }
-
-/* ---------- PERFIL ---------- */
 function profName(){
  const p=(state&&state.profile)||{};
  return (p.nome||"").trim()||(currentUser&&currentUser.user_metadata&&currentUser.user_metadata.name)||"Eduardo Levy";
@@ -2574,8 +2262,6 @@ function openPasswordSheet(){
   closeSheet(sh);showToast("Senha alterada");
  };
 }
-
-/* ---------- AJUSTES ---------- */
 const THEME_LBL={system:"Sistema",light:"Claro",dark:"Escuro"};
 function renderConfig(){
  const el=byId("view-config");if(!el)return;
@@ -2634,10 +2320,6 @@ function openNames(kind){
   showConfirmModal({title:`Limpar todos os ${plural}?`,message:`Isso vai excluir ${alvo}. Você poderá desfazer logo em seguida.`,confirmLabel:"Limpar tudo",onConfirm:()=>{snapshotForUndo();if(isC)state.championships=[];else state.clubs=[];persist();draw();notifyUndoable(isC?"Campeonatos excluídos":"Clubes excluídos");}});};
  el.addEventListener("click",e=>{if(e.target.closest("[data-close]")){window.__onUndo=null;closeFull(el);renderTabs();}});
 }
-
-/* ---------- voltar deslizando da borda esquerda (como no iPhone e no Flux) ----------
-   Com uma tela cheia ou uma lista de escolha aberta, arrastar o dedo da borda
-   esquerda para a direita fecha a tela, acompanhando o dedo. */
 const EDGE_W=24;
 function removeLayerNow(t){t.remove();if(!document.querySelector("#layer .full:not(.out)"))document.documentElement.classList.remove("fopen");if(!byId("layer")||!byId("layer").children.length)document.documentElement.classList.remove("ov-open");if(window.__onUndo&&t.querySelector&&t.querySelector("#n-list")){window.__onUndo=null;renderTabs();}}
 function backTarget(){
@@ -2660,7 +2342,6 @@ document.addEventListener("touchmove",e=>{
   EDGE.axis=dx>0&&Math.abs(dx)>Math.abs(dy)?"x":"y";
   if(EDGE.axis!=="x"){EDGE=null;return;}
   EDGE.el.style.animation="none";EDGE.el.style.transition="none";
-  /* a tela de trás (que estava recuada e escurecida) acompanha o dedo desde o começo, em vez de esperar o fim do gesto */
   EDGE.back=(!EDGE.el.classList.contains("sheet")&&document.querySelectorAll("#layer .full:not(.out)").length===1&&matchMedia("(max-width:899px)").matches)?[...document.querySelectorAll(".shell,.nav")]:[];
   EDGE.back.forEach(b=>{b.style.transition="none";});
  }
@@ -2670,12 +2351,10 @@ document.addEventListener("touchmove",e=>{
  edgeBack(EDGE,EDGE.dx/innerWidth);
  if(EDGE.wrap!==EDGE.el)EDGE.wrap.style.opacity=String(Math.max(.2,1-EDGE.dx/innerWidth));
 },{passive:false,capture:true});
-/* p = quanto a tela da frente já andou (0 a 1): a de trás sai do recuo e clareia na mesma proporção */
 function edgeBack(E,p){if(!E.back||!E.back.length)return;p=Math.max(0,Math.min(1,p));E.back.forEach(b=>{b.style.transform=`translate3d(${(-28*(1-p)).toFixed(2)}%,0,0)`;b.style.filter=`brightness(${(.45+.55*p).toFixed(3)})`;});}
 function edgeEnd(){
  const E=EDGE;EDGE=null;if(!E||E.axis!=="x")return;
  const w=innerWidth,commit=E.dx>w*.33||(E.v>.35&&E.dx>30);
- /* termina no mesmo ritmo do dedo: quanto mais rápido o gesto, mais curta a animação, sem parada no meio */
  const left=commit?w-E.dx:E.dx,ms=Math.round(Math.max(160,Math.min(340,left/Math.max(.9,Math.abs(E.v))*1.4))),ease="cubic-bezier(.25,.9,.3,1)";
  E.el.style.transition=`transform ${ms}ms ${ease}`;
  E.el.style.transform=`translate3d(${commit?w:0}px,0,0)`;
@@ -2684,13 +2363,11 @@ function edgeEnd(){
  setTimeout(()=>{
   if(commit){if(E.back)E.back.forEach(b=>{b.style.transition="none";});E.go();}
   else{E.el.style.transition="";E.el.style.transform="";E.el.style.animation="";if(E.wrap!==E.el){E.wrap.style.transition="";E.wrap.style.opacity="";}}
-  /* devolve a tela de trás para o controle normal no quadro seguinte, já parada no lugar certo */
   if(E.back&&E.back.length)requestAnimationFrame(()=>requestAnimationFrame(()=>E.back.forEach(b=>{b.style.transition="";b.style.transform="";b.style.filter="";})));
  },ms+20);
 }
 document.addEventListener("touchend",edgeEnd,{capture:true});
 document.addEventListener("touchcancel",edgeEnd,{capture:true});
-
 function formatHoraLivre(raw){
   const digits = String(raw||"").replace(/\D/g,"").slice(0,4);
   if(!digits) return "00:00";
@@ -2719,13 +2396,10 @@ function attachFreeHoraInput(input){
     }
   });
 }
-
 function escapeHtml(str){
   if(str===undefined||str===null) return "";
   return String(str).replace(/[&<>"']/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
-
-/* ================= INIT ================= */
 document.getElementById("auth-form").addEventListener("submit", e=>{
   e.preventDefault();
   handleAuthSubmit();
@@ -2734,18 +2408,14 @@ document.getElementById("auth-eye").addEventListener("click", ()=>{ const p=docu
 document.getElementById("auth-switch-btn").addEventListener("click", ()=> setAuthMode(authMode==="login" ? "signup" : "login"));
 document.getElementById("auth-forgot-btn").addEventListener("click", async ()=>{
   if(authMode==="reset"){
-    // Sai da sessão de recuperação em vez de deixá-la pendurada: melhor voltar pro
-    // login normal do que ficar num meio-termo autenticado sem senha nova definida.
     passwordRecoveryPending = false;
     if(supabase){ try{ await supabase.auth.signOut({ scope: "local" }); }catch(e){} }
     try{ history.replaceState(null, "", window.location.pathname); }catch(e){}
   }
   setAuthMode(authMode==="login" ? "forgot" : "login");
 });
-
 async function boot(){
   updateNetBanner();
-  // 1) Se existir cópia no aparelho, mostra os dados na hora (sem esperar o Supabase e sem pedir login)
   let showedCache = false;
   const cache = readCache();
   if(cache && !passwordRecoveryPending){
@@ -2754,11 +2424,8 @@ async function boot(){
     hideAuthScreen();
     renderShell();
     showedCache = true;
-    hideSplash(); // já tem o que mostrar: não espera a internet
+    hideSplash();
   }
-
-  // 2) Carrega a biblioteca do Supabase só agora. Se não carregar (sem internet): segue com a cópia;
-  //    recarrega quando a internet voltar
   try{ await loadSupabaseLib(); }catch(e){ libFailed = true; }
   initSupabase();
   if(!supabase){
@@ -2766,32 +2433,24 @@ async function boot(){
     updateNetBanner();
     return;
   }
-
-  // 3) Sem internet com a cópia na tela: não confere a sessão agora (o Supabase ficaria
-  //    tentando renovar o acesso por vários segundos). Confere quando a internet voltar.
   if(showedCache && !isOnline()){
     updateNetBanner();
     return;
   }
-
   let session = null, sessErr = null;
   try{
     const r = await supabase.auth.getSession();
     session = r.data && r.data.session;
     sessErr = r.error;
   }catch(e){ sessErr = e; }
-
   if(passwordRecoveryPending){
-    // Veio de um link de "esqueci minha senha": já existe uma sessão válida, mas o
-    // usuário só deve entrar no app depois de escolher uma nova senha.
     currentUser = session && session.user || null;
     showAuthScreen("reset");
     return;
   }
-
   if(session && session.user){
     const sameAsShown = showedCache && currentUser && currentUser.id === session.user.id;
-    if(showedCache && !sameAsShown) clearCache(); // cópia era de outro usuário
+    if(showedCache && !sameAsShown) clearCache();
     currentUser = session.user;
     const before = JSON.stringify(state);
     await syncAfterLogin();
@@ -2805,13 +2464,10 @@ async function boot(){
     updateNetBanner();
     return;
   }
-
-  // 4) Sem sessão. Sem internet a sessão não consegue ser renovada: segue com a cópia.
   if(showedCache && (!isOnline() || (sessErr && isNetworkError(sessErr)))){
     updateNetBanner();
     return;
   }
-
   if(showedCache){
     requireLogin("Sua sessão expirou. Entre novamente para sincronizar.");
     return;
@@ -2827,7 +2483,6 @@ async function boot(){
     }
   }catch(e){}
 }
-
 function bindAuthEvents(){ supabase.auth.onAuthStateChange((event, session) => {
   if(event === "PASSWORD_RECOVERY"){
     passwordRecoveryPending = true;
@@ -2849,13 +2504,11 @@ function bindAuthEvents(){ supabase.auth.onAuthStateChange((event, session) => {
       updateNetBanner();
     })();
   } else if((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session && currentUser && currentUser.id === session.user.id && !sessionReady && !passwordRecoveryPending){
-    // abriu sem internet com a cópia e agora a sessão foi confirmada
     currentUser = session.user;
     sessionReady = true;
     subscribeRealtime();
     if(cacheIsDirty()) pushCache(); else pullLatest();
   } else if(event === "SIGNED_OUT"){
-    // sem internet e sem ter clicado em "Sair": não manda para o login, segue com a cópia
     if(!manualSignOut && !isOnline() && readCache()){
       sessionReady = false;
       return;
@@ -2864,20 +2517,14 @@ function bindAuthEvents(){ supabase.auth.onAuthStateChange((event, session) => {
     else showAuthScreen("login");
   }
 }); }
-
 document.body.addEventListener("animationend", function onBodyAnim(e){
   if(e.target===document.body){ document.body.classList.add("loaded"); document.body.removeEventListener("animationend", onBodyAnim); }
 });
-
 if("scrollRestoration" in history) history.scrollRestoration = "manual";
 toTop();
-
-/* abertura no estilo do FLUX: logo + nome no fundo do tema, pelo menos 2 segundos,
-   só quando o app é aberto do zero (voltar do segundo plano não recarrega a página) */
-/* depois de uma atualização automática a abertura não espera de novo */
 const SPLASH_MIN = (() => { try { if (sessionStorage.getItem("app.upd")) { sessionStorage.removeItem("app.upd"); return 0; } } catch { } return 2000; })();
 let SPLASH_WAIT = false;
-let SPLASH_T = setTimeout(() => hideSplash(), 12000); // segurança: nunca fica preso na abertura
+let SPLASH_T = setTimeout(() => hideSplash(), 12000);
 function hideSplash(){
   const falta = SPLASH_MIN - performance.now();
   if(falta > 0){ if(!SPLASH_WAIT){ SPLASH_WAIT = true; setTimeout(() => { SPLASH_WAIT = false; hideSplash(); }, falta); } return; }
@@ -2886,17 +2533,13 @@ function hideSplash(){
   el.classList.add("hide"); setTimeout(() => el.remove(), 500);
 }
 boot().finally(hideSplash);
-
 })();
 </script>
 <script>
-// Service worker: guarda o app no aparelho para abrir sem internet (só em http/https)
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
   window.addEventListener("load", function(){
     navigator.serviceWorker.register("sw.js").catch(function(e){ console.warn("Service worker não registrado:", e); });
   });
-  /* atualização sozinha: com internet, o app confere se há versão nova e troca para ela quando você
-     sai do app ou volta para ele, nunca no meio do uso (janela aberta ou algo sendo digitado) */
   (() => {
     const sw = navigator.serviceWorker;
     let minha = null, nova = false;
@@ -2905,7 +2548,6 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
       || [...document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea')].some(i => i.value && i.getClientRects().length)
       || !!(document.activeElement && document.activeElement.matches && document.activeElement.matches("input, textarea, select, [contenteditable]"));
     const aplica = () => { if (nova && !ocupado()) { try { sessionStorage.setItem("app.upd", "1"); } catch { } location.reload(); } };
-    /* abriu o app (ou voltou para ele) e ainda não tocou em nada: a versão nova entra na hora, sem precisar fechar e abrir de novo */
     let mexeu = false;
     ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => { mexeu = true; }, { capture: true, passive: true }));
     sw.addEventListener("message", e => {
@@ -2926,8 +2568,6 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
 }
 </script>
 <script>
-/* rolagem estilo Mac no computador: no começo e no fim da tela ela estica um pouco e volta,
-   e a roda do mouse (que anda em degraus) desliza em vez de pular. No celular fica a rolagem do próprio aparelho. */
 (function(){
 var MOVE=".shell";
 function scroller(t){
