@@ -208,7 +208,6 @@ self.addEventListener("fetch", event => {
 
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
   if (isSupabaseApi(url)) return;
-  if (request.mode === "navigate" && new URL(request.url).pathname.endsWith("/confirmado.html")) return;
 
   if (request.mode === "navigate") {
     if (url.origin !== self.location.origin) return;
