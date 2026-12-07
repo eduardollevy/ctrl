@@ -1,4 +1,24 @@
 (function () {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("confirmado")) return;
+  const h = new URLSearchParams(location.hash.slice(1));
+  const erro = h.get("error_description") || q.get("error_description");
+  history.replaceState(null, "", location.pathname);
+
+  const [titulo, texto] = erro
+    ? ["Esse link venceu", "Peça um novo e-mail e tente de novo."]
+    : ["E-mail confirmado", "Tudo certo! Agora é só entrar com seu e-mail e senha."];
+
+  const marca = erro ? '<path d="M7 7l10 10M17 7L7 17"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+  const tela = document.createElement("div");
+  tela.className = erro ? "cf cf-bad" : "cf";
+  tela.style.setProperty("--cf-acc", "#3b6fe0");
+  tela.innerHTML = `<div class="cf-ic"><img src="icons/icon-rounded-192.png" alt="Ctrl"><span class="cf-ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${marca}</svg></span></div><h1>${titulo}</h1><p>${texto}</p><button type="button">Entrar</button>`;
+  tela.querySelector("button").addEventListener("click", () => tela.remove());
+  document.body.appendChild(tela);
+})();
+
+(function () {
   "use strict";
 
   function toggleTheme() {
@@ -888,7 +908,7 @@
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: new URL("confirmado.html", location.href.split("#")[0].split("?")[0]).href }
+          options: { emailRedirectTo: location.href.split("#")[0].split("?")[0] + "?confirmado" }
         });
         settled = true;
         clearTimeout(watchdog);
@@ -3512,7 +3532,7 @@
         try {
           const { data, error } = await supabase.auth.updateUser(
             { email: novo },
-            { emailRedirectTo: new URL("confirmado.html", location.href.split("#")[0].split("?")[0]).href }
+            { emailRedirectTo: location.href.split("#")[0].split("?")[0] + "?confirmado" }
           );
           if (error) throw error;
           const u = data && data.user;
