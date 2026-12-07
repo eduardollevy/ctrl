@@ -2,6 +2,7 @@ const CACHE = "controle-v8";
 const CACHE_PG = CACHE;
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap";
+
 const PRECACHE = [
   "./",
   "./index.html",
@@ -13,115 +14,207 @@ const PRECACHE = [
   SUPABASE_LIB,
   FONT_CSS
 ];
-self.addEventListener("install", (event) => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    await Promise.all(PRECACHE.map(async (url) => {
-      try{
-        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-        const res = await fetch(url, { cache: "reload", signal: ctl.signal });
-        clearTimeout(t);
-        if(res && (res.ok || res.type === "opaque")){ await cache.put(url, res); return; }
-      }catch(e){}
-      try{ const old = await caches.match(url, { ignoreVary: true }); if(old) await cache.put(url, old); }catch(e){}
-    }));
-    await self.skipWaiting();
-  })());
+
+self.addEventListener("install", event => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await Promise.all(
+        PRECACHE.map(async url => {
+          try {
+            const ctl = new AbortController(),
+              t = setTimeout(() => ctl.abort(), 15000);
+            const res = await fetch(url, { cache: "reload", signal: ctl.signal });
+            clearTimeout(t);
+            if (res && (res.ok || res.type === "opaque")) {
+              await cache.put(url, res);
+              return;
+            }
+          } catch (e) {}
+          try {
+            const old = await caches.match(url, { ignoreVary: true });
+            if (old) await cache.put(url, old);
+          } catch (e) {}
+        })
+      );
+      await self.skipWaiting();
+    })()
+  );
 });
-self.addEventListener("activate", (event) => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    if(self.registration.navigationPreload){ try{ await self.registration.navigationPreload.enable(); }catch(e){} }
-    await Promise.all(keys.filter(k => k.startsWith("controle-") && k !== CACHE).map(k => caches.delete(k)));
-    await self.clients.claim();
-  })());
+
+self.addEventListener("activate", event => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      if (self.registration.navigationPreload) {
+        try {
+          await self.registration.navigationPreload.enable();
+        } catch (e) {}
+      }
+      await Promise.all(keys.filter(k => k.startsWith("controle-") && k !== CACHE).map(k => caches.delete(k)));
+      await self.clients.claim();
+    })()
+  );
 });
-function isSupabaseApi(url){
+
+function isSupabaseApi(url) {
   return url.hostname === "supabase.co" || url.hostname.endsWith(".supabase.co");
 }
-const PAGINA = "./index.html", VERSAO_KEY = "./__versao";
+
+const PAGINA = "./index.html",
+  VERSAO_KEY = "./__versao";
+
 const SERVIDA = new Map();
+
 async function idDe(texto) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
-  return [...new Uint8Array(b)].slice(0, 8).map(x => x.toString(16).padStart(2, "0")).join("");
+
+  return [...new Uint8Array(b)]
+    .slice(0, 8)
+    .map(x => x.toString(16).padStart(2, "0"))
+    .join("");
 }
+
 async function versaoGuardada(c) {
-  const v = await c.match(VERSAO_KEY); if (v) return v.text();
-  const p = await c.match(PAGINA, { ignoreSearch: true, ignoreVary: true }) || await c.match("./", { ignoreSearch: true, ignoreVary: true });
+  const v = await c.match(VERSAO_KEY);
+  if (v) return v.text();
+
+  const p =
+    (await c.match(PAGINA, { ignoreSearch: true, ignoreVary: true })) ||
+    (await c.match("./", { ignoreSearch: true, ignoreVary: true }));
+
   if (!p) return null;
-  const id = await idDe(await p.text()); await c.put(VERSAO_KEY, new Response(id)); return id;
+  const id = await idDe(await p.text());
+  await c.put(VERSAO_KEY, new Response(id));
+  return id;
 }
+
 async function buscaPagina(req, pre) {
   let r = null;
-  if (pre) { try { r = await pre; } catch { } }
+
+  if (pre) {
+    try {
+      r = await pre;
+    } catch {}
+  }
+
   if (!r) r = await fetch(req || PAGINA, { cache: "no-cache" });
   if (!r || !r.ok) throw new Error("página indisponível");
-  const texto = await r.clone().text(), id = await idDe(texto), c = await caches.open(CACHE_PG);
-  if (id !== await versaoGuardada(c)) {
+
+  const texto = await r.clone().text(),
+    id = await idDe(texto),
+    c = await caches.open(CACHE_PG);
+
+  if (id !== (await versaoGuardada(c))) {
     await c.put(PAGINA, new Response(texto, { headers: { "Content-Type": "text/html; charset=utf-8" } }));
     await c.put(VERSAO_KEY, new Response(id));
   }
+
   return { r, id };
 }
+
 function abrePagina(e, pre) {
   const net = buscaPagina(e.request, pre);
   e.waitUntil(net.catch(() => null));
-  e.respondWith((async () => {
-    const c = await caches.open(CACHE_PG);
-    const id = await versaoGuardada(c);
-    const saved = await c.match(PAGINA, { ignoreSearch: true, ignoreVary: true }) || await c.match("./", { ignoreSearch: true, ignoreVary: true });
-    if (saved) { if (e.resultingClientId) SERVIDA.set(e.resultingClientId, id); return saved; }
-    const x = await net; if (e.resultingClientId) SERVIDA.set(e.resultingClientId, x.id); return x.r;
-  })());
+
+  e.respondWith(
+    (async () => {
+      const c = await caches.open(CACHE_PG);
+      const id = await versaoGuardada(c);
+      const saved =
+        (await c.match(PAGINA, { ignoreSearch: true, ignoreVary: true })) ||
+        (await c.match("./", { ignoreSearch: true, ignoreVary: true }));
+      if (saved) {
+        if (e.resultingClientId) SERVIDA.set(e.resultingClientId, id);
+        return saved;
+      }
+      const x = await net;
+      if (e.resultingClientId) SERVIDA.set(e.resultingClientId, x.id);
+      return x.r;
+    })()
+  );
 }
+
 self.addEventListener("message", e => {
-  const d = e.data || {}, src = e.source;
+  const d = e.data || {},
+    src = e.source;
+
   if (d.tipo !== "versao" || !src) return;
-  e.waitUntil((async () => {
-    const c = await caches.open(CACHE_PG);
-    const minha = SERVIDA.get(src.id) || null, guardada = await versaoGuardada(c);
-    let nova = null;
-    try { nova = (await buscaPagina()).id; } catch { }
-    src.postMessage({ tipo: "versao", minha, guardada, nova });
-  })());
+
+  e.waitUntil(
+    (async () => {
+      const c = await caches.open(CACHE_PG);
+      const minha = SERVIDA.get(src.id) || null,
+        guardada = await versaoGuardada(c);
+      let nova = null;
+      try {
+        nova = (await buscaPagina()).id;
+      } catch {}
+      src.postMessage({ tipo: "versao", minha, guardada, nova });
+    })()
+  );
 });
-async function staleWhileRevalidate(event){
+
+async function staleWhileRevalidate(event) {
   const request = event.request;
   const cache = await caches.open(CACHE);
-  const cached = await cache.match(request, { ignoreVary: true }) || await caches.match(request, { ignoreVary: true });
-  const update = fetch(request).then(async (res) => {
-    if(res && (res.ok || res.type === "opaque")) await cache.put(request, res.clone());
-    return res;
-  }).catch(() => null);
-  if(cached){
+
+  const cached =
+    (await cache.match(request, { ignoreVary: true })) || (await caches.match(request, { ignoreVary: true }));
+
+  const update = fetch(request)
+    .then(async res => {
+      if (res && (res.ok || res.type === "opaque")) await cache.put(request, res.clone());
+      return res;
+    })
+    .catch(() => null);
+
+  if (cached) {
     event.waitUntil(update);
     return cached;
   }
+
   const res = await update;
   return res || Response.error();
 }
-self.addEventListener("fetch", (event) => {
+
+self.addEventListener("fetch", event => {
   const request = event.request;
-  if(request.method !== "GET") return;
+  if (request.method !== "GET") return;
   let url;
-  try{ url = new URL(request.url); }catch(e){ return; }
-  if(url.protocol !== "http:" && url.protocol !== "https:") return;
-  if(isSupabaseApi(url)) return;
+
+  try {
+    url = new URL(request.url);
+  } catch (e) {
+    return;
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") return;
+  if (isSupabaseApi(url)) return;
   if (request.mode === "navigate" && new URL(request.url).pathname.endsWith("/confirmado.html")) return;
-  if(request.mode === "navigate"){
-    if(url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    if (url.origin !== self.location.origin) return;
     abrePagina(event, event.preloadResponse);
     return;
   }
+
   const sameOrigin = url.origin === self.location.origin;
   const isLib = url.hostname === "cdn.jsdelivr.net" && url.pathname.indexOf("/npm/@supabase/") === 0;
   const isFont = url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com";
-  const isOwnAsset = sameOrigin && /\/(manifest\.json|icons\/icon-192\.png|icons\/icon-512\.png|icons\/icon-rounded-192\.png|icons\/icon-rounded-512\.png|index\.html)$/.test(url.pathname);
-  if(sameOrigin && /\/manifest\.json$/.test(url.pathname)){
+
+  const isOwnAsset =
+    sameOrigin &&
+    /\/(manifest\.json|icons\/icon-192\.png|icons\/icon-512\.png|icons\/icon-rounded-192\.png|icons\/icon-rounded-512\.png|index\.html)$/.test(
+      url.pathname
+    );
+
+  if (sameOrigin && /\/manifest\.json$/.test(url.pathname)) {
     event.respondWith(fetch(request, { cache: "no-store" }).catch(() => caches.match(request, { ignoreSearch: true })));
     return;
   }
-  if(isLib || isFont || isOwnAsset){
+
+  if (isLib || isFont || isOwnAsset) {
     event.respondWith(staleWhileRevalidate(event));
   }
 });
