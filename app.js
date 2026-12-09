@@ -3021,7 +3021,7 @@
         champ: d.champ,
         tag: an ? tagOf(an) : null,
         pick: true,
-        foot: (an ? tagsFull(an, 18) : "") + (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/\/match\//.test((an && an.sofa) || d.sofa || "") || sofaMatchUrl(d.home, d.away) ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : ""),
+        foot: (an ? tagsFull(an, 18) : "") + (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/#id:\d+/.test((an && an.sofa) || d.sofa || "") ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : ""),
         extra: ""
       });
     };
@@ -3502,7 +3502,75 @@
     return /^https?:/.test(p) ? p : "https://www.sofascore.com/pt/football/match/" + p;
   }
 
+  let sofaApiOk = true;
+
+  async function sofaApi(path) {
+    for (const base of ["https://www.sofascore.com/api/v1/", "https://api.sofascore.com/api/v1/"]) {
+      try {
+        const r = await fetch(base + path, { credentials: "omit" });
+        if (r.ok) return await r.json();
+      } catch (e) {}
+    }
+    throw new Error("sofascore");
+  }
+
+  async function sofaTeamIdLive(name) {
+    const known = sofaTeamId(name);
+    if (known) return known;
+    const j = await sofaApi("search/teams?q=" + encodeURIComponent(name));
+    const l = (j.results || []).map(x => x.entity || x).filter(t => t && t.id && (!t.sport || t.sport.slug === "football") && !t.national);
+    const best = l.find(t => normTeam(t.name) === normTeam(name) || normTeam(t.shortName || "") === normTeam(name)) || l[0];
+    if (!best) return null;
+    const t = teamOf(name);
+    if (t && !t.sf) {
+      t.sf = "https://www.sofascore.com/pt/football/team/" + best.slug + "/" + best.id;
+      persist();
+    }
+    return { slug: best.slug, id: best.id };
+  }
+
+  async function sofaEvent(home, away, date) {
+    if (!sofaApiOk) return null;
+    try {
+      const h = await sofaTeamIdLive(home);
+      if (!h) return null;
+      const a = sofaTeamId(away);
+      const target = date ? new Date(date + "T12:00").getTime() / 1000 : Date.now() / 1000;
+      const evs = [];
+      for (const kind of ["next", "last"]) {
+        try {
+          const j = await sofaApi("team/" + h.id + "/events/" + kind + "/0");
+          evs.push(...(j.events || []));
+        } catch (e) {
+          if (kind === "next") throw e;
+        }
+      }
+      const okAway = e => {
+        const other = e.homeTeam && e.homeTeam.id === h.id ? e.awayTeam : e.homeTeam;
+        if (!other) return false;
+        if (a && other.id === a.id) return true;
+        const n1 = normTeam(other.name),
+          n2 = normTeam(away);
+        return n1 === n2 || (n2.length > 3 && (n1.includes(n2) || n2.includes(n1)));
+      };
+      const l = evs.filter(okAway).sort((x, y) => Math.abs(x.startTimestamp - target) - Math.abs(y.startTimestamp - target));
+      const e = l[0];
+      if (!e || Math.abs(e.startTimestamp - target) > 3 * 86400) return null;
+      const dt = new Date(e.startTimestamp * 1000);
+      return {
+        url: "https://www.sofascore.com/pt/football/match/" + e.slug + "/" + e.customId + "#id:" + e.id,
+        date: isoDate(dt.getFullYear(), dt.getMonth(), dt.getDate()),
+        t: pad2(dt.getHours()) + ":" + pad2(dt.getMinutes())
+      };
+    } catch (e) {
+      sofaApiOk = false;
+      return null;
+    }
+  }
+
   async function resolveSofa(home, away, date) {
+    const ev = await sofaEvent(home, away, date);
+    if (ev) return ev.url;
     try {
       if (!supabase || !supabase.functions) return "";
       return await sofaCall({ action: "link", home, away, date });
@@ -3516,24 +3584,29 @@
   function fillSofaLinks() {
     const lo = addDays(todayIso(), -3),
       hi = addDays(todayIso(), 21);
-    const todo = state.analyses.filter(r => r.home && r.away && r.date >= lo && r.date <= hi && !/^https:\/\/www\.sofascore\.com\//.test(r.sofa || "") && !sofaMatchUrl(r.home, r.away) && !sofaTried.has(r.id)).slice(0, 3);
-    todo.forEach(r => {
-      sofaTried.add(r.id);
-      resolveSofa(r.home, r.away, r.date).then(u => {
-        if (!u) return;
-        r.sofa = u;
+    const todo = state.analyses.filter(r => r.home && r.away && r.date >= lo && r.date <= hi && !/#id:\d+/.test(r.sofa || "") && !sofaTried.has(r.id)).slice(0, 8);
+    todo.forEach(r => sofaTried.add(r.id));
+    (async () => {
+      let n = 0;
+      for (const r of todo) {
+        const ev = await sofaEvent(r.home, r.away, r.date);
+        if (!ev) {
+          if (!sofaApiOk) break;
+          continue;
+        }
+        r.sofa = ev.url;
+        n++;
+      }
+      if (n) {
         persist();
         if (currentTab === "analises") renderAnalises();
-      });
-    });
+      }
+    })();
   }
 
   function sofaLink(r) {
-    if (/^https:\/\/www\.sofascore\.com\/.*\/match\//.test(r.sofa || "")) return r.sofa;
-    const det = r.home && r.away ? sofaMatchUrl(r.home, r.away) : "";
-    if (det) return det;
-    if (/^https:\/\/www\.sofascore\.com\//.test(r.sofa || "")) return r.sofa;
-    if (r.sofa && !/^https?:/.test(r.sofa)) return sofaUrl(r.sofa);
+    if (/^https:\/\/www\.sofascore\.com\/.*\/match\/.*#id:\d+/.test(r.sofa || "")) return r.sofa;
+    if (r.sofa && !/^https?:/.test(r.sofa) && /#id:/.test(r.sofa)) return sofaUrl(r.sofa);
     return "";
   }
 
@@ -3555,15 +3628,19 @@
     const timer = setTimeout(() => {
       if (done) return;
       done = true;
-      goUrl(w, fallback());
-    }, 7000);
-    sofaCall({ action: "link", home, away, date: a.dataset.sfd }).then(u => {
+      const dd = a.dataset.sfd;
+      goUrl(w, (!dd || dd >= todayIso() ? sofaMatchUrl(home, away) : "") || fallback());
+    }, 8000);
+    const day = a.dataset.sfd;
+    const det = () => (!day || day >= todayIso() ? sofaMatchUrl(home, away) : "");
+    resolveSofa(home, away, day).then(u => {
       if (done) return;
       done = true;
       clearTimeout(timer);
+      if (!u) return goUrl(w, det() || fallback());
       if (u) {
-        state.analyses.forEach(r => r.home === home && r.away === away && !/\/match\//.test(r.sofa || "") && (r.sofa = u));
-        state.bets.forEach(r => r.home === home && r.away === away && !/\/match\//.test(r.sofa || "") && (r.sofa = u));
+        state.analyses.forEach(r => r.home === home && r.away === away && (r.date || "") === (day || "") && !/#id:/.test(r.sofa || "") && (r.sofa = u));
+        state.bets.forEach(r => r.home === home && r.away === away && (r.date || "") === (day || "") && !/#id:/.test(r.sofa || "") && (r.sofa = u));
         persist();
         return goUrl(w, u);
       }
@@ -3991,7 +4068,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
 
   function anHeader(d, r) {
     const ok = d.home && d.away;
-    const exact = /\/match\//.test(d.sofa || "") || !!(ok && sofaMatchUrl(d.home, d.away));
+    const exact = /#id:\d+/.test(d.sofa || "");
     const sofa = !ok ? "" : d.looking ? `<span class="ld"><i></i>Sofascore</span>` : sofaA({ home: d.home, away: d.away, date: d.date, sofa: d.sofa }, "sfl", `${exact ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`);
     return evHead({
       date: ok ? d.date : "",
@@ -4115,7 +4192,6 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
             d.hora = f.t;
           }
           if (el.isConnected) grid();
-          if (sofaMatchUrl(d.home, d.away)) return;
           resolveSofa(d.home, d.away, d.date).then(u => {
             if (!u || key !== d.home + "|" + d.away) return;
             d.sofa = u;
