@@ -3021,8 +3021,8 @@
         champ: d.champ,
         tag: an ? tagOf(an) : null,
         pick: true,
-        foot: (an ? tagsFull(an, 18) : "") + (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/\/match\//.test((an && an.sofa) || d.sofa || "") ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : ""),
-        extra: edit && betCalc(b).open ? `<div class="anr"><span class="fk">Resultado</span>${resBtns()}</div>` : ""
+        foot: (an ? tagsFull(an, 18) : "") + (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/\/match\//.test((an && an.sofa) || d.sofa || "") || sofaMatchUrl(d.home, d.away) ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : ""),
+        extra: ""
       });
     };
     head();
@@ -3123,7 +3123,7 @@
           d.date = v;
           grid();
         });
-      if (k === "champ" || k === "home" || k === "away") pickEvent(k, d, () => grid());
+      if (k === "champ" || k === "home" || k === "away") pickEvent(k, d, () => grid(), () => markMiss(el, ["champ"]));
       if (k === "placar")
         pickList("Placar na entrada", PLACAR_OPTIONS, d.placar, v => {
           d.placar = v;
@@ -3401,6 +3401,17 @@
     return /^\s*(tbd|tba|tbc|a definir|to be (determined|confirmed))\b|\b(tbd|tba)\b|^(winner|loser|vencedor|perdedor)\b/i.test(String(n || ""));
   }
 
+  document.addEventListener("focusin", e => {
+    const i = e.target;
+    if (!i || i.tagName !== "INPUT" || !/^(text|search|tel|number|)$/.test(i.type || "") || i.id === "cs-q" || i.id === "cp-q" || i.id === "an-q") return;
+    if (i.closest(".srch")) return;
+    setTimeout(() => {
+      try {
+        i.select();
+      } catch (x) {}
+    }, 0);
+  });
+
   let tipEl = null;
   document.addEventListener("mouseover", e => {
     const x = e.target.closest && e.target.closest("[data-ttip]");
@@ -3505,7 +3516,7 @@
   function fillSofaLinks() {
     const lo = addDays(todayIso(), -3),
       hi = addDays(todayIso(), 21);
-    const todo = state.analyses.filter(r => r.home && r.away && r.date >= lo && r.date <= hi && !/^https:\/\/www\.sofascore\.com\//.test(r.sofa || "") && !sofaTried.has(r.id)).slice(0, 3);
+    const todo = state.analyses.filter(r => r.home && r.away && r.date >= lo && r.date <= hi && !/^https:\/\/www\.sofascore\.com\//.test(r.sofa || "") && !sofaMatchUrl(r.home, r.away) && !sofaTried.has(r.id)).slice(0, 3);
     todo.forEach(r => {
       sofaTried.add(r.id);
       resolveSofa(r.home, r.away, r.date).then(u => {
@@ -3518,6 +3529,9 @@
   }
 
   function sofaLink(r) {
+    if (/^https:\/\/www\.sofascore\.com\/.*\/match\//.test(r.sofa || "")) return r.sofa;
+    const det = r.home && r.away ? sofaMatchUrl(r.home, r.away) : "";
+    if (det) return det;
     if (/^https:\/\/www\.sofascore\.com\//.test(r.sofa || "")) return r.sofa;
     if (r.sofa && !/^https?:/.test(r.sofa)) return sofaUrl(r.sofa);
     return "";
@@ -3925,26 +3939,39 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       h = teamOf(d.home),
       a = teamOf(d.away);
     if (!c || !c.slug) return null;
-    const days = [...Array(28)].map((_, i) => addDays(todayIso(), i - 2).replace(/-/g, ""));
-    const res = await Promise.all(days.map(x => espnJson(ESPN_SITE + c.slug + "/scoreboard?dates=" + x).catch(() => null)));
-    const same = (tm, team, name) => (team && team.eid && String(tm.id) === team.eid) || normTeam(tm.displayName) === normTeam(name);
-    for (const r of res) {
-      for (const e of (r && r.events) || []) {
-        const cs = (e.competitions && e.competitions[0] && e.competitions[0].competitors) || [];
-        const ho = cs.find(x => x.homeAway === "home"),
-          aw = cs.find(x => x.homeAway === "away");
-        if (ho && aw && same(ho.team, h, d.home) && same(aw.team, a, d.away)) {
-          const dt = new Date(e.date);
-          return {
-            date: isoDate(dt.getFullYear(), dt.getMonth(), dt.getDate()),
-            t: pad2(dt.getHours()) + ":" + pad2(dt.getMinutes()),
-            path: "ok"
-          };
+    const same = (tm, team, name) => (team && team.eid && String(tm.id) === team.eid) || normTeam(tm.displayName) === normTeam(name) || (normTeam(name).length > 3 && (normTeam(tm.displayName).includes(normTeam(name)) || normTeam(name).includes(normTeam(tm.displayName))));
+    const base = todayIso();
+    const days = [];
+    if (d.date) days.push(d.date, addDays(d.date, 1), addDays(d.date, -1));
+    for (let i = -1; i < 30; i++) days.push(addDays(base, i));
+    const uniq = [...new Set(days)].map(x => x.replace(/-/g, ""));
+    const get = async x => {
+      for (let t = 0; t < 2; t++) {
+        try {
+          return await espnJson(ESPN_SITE + c.slug + "/scoreboard?dates=" + x);
+        } catch (e) {
+          await new Promise(r => setTimeout(r, 400));
+        }
+      }
+      return null;
+    };
+    for (let i = 0; i < uniq.length; i += 4) {
+      const res = await Promise.all(uniq.slice(i, i + 4).map(get));
+      for (const r of res) {
+        for (const e of (r && r.events) || []) {
+          const cs = (e.competitions && e.competitions[0] && e.competitions[0].competitors) || [];
+          const ho = cs.find(x => x.homeAway === "home"),
+            aw = cs.find(x => x.homeAway === "away");
+          if (ho && aw && same(ho.team, h, d.home) && same(aw.team, a, d.away)) {
+            const dt = new Date(e.date);
+            return { date: isoDate(dt.getFullYear(), dt.getMonth(), dt.getDate()), t: pad2(dt.getHours()) + ":" + pad2(dt.getMinutes()), path: "ok" };
+          }
         }
       }
     }
     return null;
   }
+
 
   function evHead(o) {
     const x = o.date ? new Date(o.date + "T12:00") : null;
@@ -3964,7 +3991,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
 
   function anHeader(d, r) {
     const ok = d.home && d.away;
-    const exact = /\/match\//.test(d.sofa || "");
+    const exact = /\/match\//.test(d.sofa || "") || !!(ok && sofaMatchUrl(d.home, d.away));
     const sofa = !ok ? "" : d.looking ? `<span class="ld"><i></i>Sofascore</span>` : sofaA({ home: d.home, away: d.away, date: d.date, sofa: d.sofa }, "sfl", `${exact ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`);
     return evHead({
       date: ok ? d.date : "",
@@ -3979,7 +4006,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     });
   }
 
-  function pickEvent(k, d, done) {
+  function pickEvent(k, d, done, miss) {
     const comps = state.comps || [];
     if (k === "champ") {
       if (comps.length)
@@ -4022,7 +4049,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         },
         { search: true, icon: n => crest(n, 24) }
       );
-    if (comps.length && !d.champ) return showToast("Escolha o campeonato primeiro");
+    if (comps.length && !d.champ) return miss && miss();
     const names = [...new Set([...(state.teams || []).map(t => t.name), ...(state.clubs || [])])].filter(n => n !== other && !isTbd(n));
     pickList(
       k === "home" ? "Mandante" : "Visitante",
@@ -4088,6 +4115,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
             d.hora = f.t;
           }
           if (el.isConnected) grid();
+          if (sofaMatchUrl(d.home, d.away)) return;
           resolveSofa(d.home, d.away, d.date).then(u => {
             if (!u || key !== d.home + "|" + d.away) return;
             d.sofa = u;
@@ -4111,7 +4139,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
           d.date = v;
           grid();
         });
-      if (k === "champ" || k === "home" || k === "away") pickEvent(k, d, () => lookup());
+      if (k === "champ" || k === "home" || k === "away") pickEvent(k, d, () => lookup(), () => markMiss(el, ["champ"]));
       if (k === "fim") {
         const sh = openSheet("Horário do jogo", `<div class="fg tmf">${finp("Início", "t-ini", d.hora || "", "00:00", "numeric")}${finp("Término", "t-fim", d.fim || "", d.hora ? hhmm(minOf(d.hora) + DUR) : "00:00", "numeric")}</div><p class="cs-h">O término vem com 2 horas a mais. Altere se o jogo atrasar.</p><div class="shf"><button class="btn p" type="button" id="t-ok">Pronto</button></div>`);
         const mask = i => (i.oninput = () => {
@@ -4388,6 +4416,33 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     if (!t) return "";
     if (t.eid && SOFA_TEAMS[t.eid]) return "https://www.sofascore.com/pt/football/team/" + SOFA_TEAMS[t.eid];
     return t.sf || "";
+  }
+
+  function sofaTeamId(name) {
+    const u = sofaTeamUrl(name);
+    const m = u.match(/\/team\/([a-z0-9-]+)\/(\d+)/);
+    return m ? { slug: m[1], id: Number(m[2]) } : null;
+  }
+
+  const SOFA_AL = "abcdefghijklmnopqrtuvwxyzABCDEFGHIJKLMNOPQRTUVWXYZ";
+
+  function sofaEnc(n) {
+    let o = "";
+    do {
+      o += SOFA_AL[n % 50];
+      n = Math.floor(n / 50);
+    } while (n > 0);
+    return o;
+  }
+
+  function sofaMatchUrl(home, away) {
+    const h = sofaTeamId(home),
+      a = sofaTeamId(away);
+    if (!h || !a || h.id === a.id) return "";
+    const x = sofaEnc(Math.min(h.id, a.id)),
+      y = sofaEnc(Math.max(h.id, a.id));
+    if (x.length === 1 && y.length === 1) return "";
+    return "https://www.sofascore.com/pt/football/match/" + h.slug + "-" + a.slug + "/" + x + "s" + y;
   }
 
   function goUrl(w, u) {
