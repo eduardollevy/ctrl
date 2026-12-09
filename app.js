@@ -3937,22 +3937,52 @@
   // Dias de jogos guardados: de ontem até seis meses para frente
   const JOGOS_DIAS = 186;
 
+  // Jogos de ontem até 14 dias: carregados sempre (a cada 15 minutos).
+  // Do 15º dia até seis meses: carregados em segundo plano, no máximo a cada 6 horas (usados na busca e nos dias distantes).
+  let FAR = [],
+    farAt = 0,
+    farLoading = false;
+
+  async function jogosRange(lo, hi) {
+    const PG = 1000;
+    const page = i => withTimeout(supabase.from("jogos").select("*").gte("data", lo).lte("data", hi).order("inicio", { ascending: true }).range(i * PG, i * PG + PG - 1), 15000);
+    const a = await page(0);
+    let rows = !a.error && a.data ? a.data : null;
+    for (let i = 1; rows && rows.length === i * PG && i < 30; i++) {
+      const r = await page(i).catch(() => null);
+      if (!r || r.error || !r.data) break;
+      rows = rows.concat(r.data);
+    }
+    return rows;
+  }
+
+  async function loadFar(force) {
+    if (farLoading || !supabase || (!force && Date.now() - farAt < 6 * 3600000)) return;
+    farLoading = true;
+    try {
+      const rows = await jogosRange(addDays(todayIso(), 15), addDays(todayIso(), JOGOS_DIAS));
+      if (rows) {
+        FAR = rows;
+        farAt = Date.now();
+        const lim = addDays(todayIso(), 14);
+        JOGOS = JOGOS.filter(j => j.data <= lim).concat(FAR);
+        if (currentTab === "jogos") refreshJogosView();
+      }
+    } catch (e) {
+    } finally {
+      farLoading = false;
+    }
+  }
+
   async function loadJogos(force) {
     if (jogosLoading || !supabase || (!force && Date.now() - jogosAt < 15 * 60000)) return;
     jogosLoading = true;
     try {
       const lo = addDays(todayIso(), -1),
-        hi = addDays(todayIso(), JOGOS_DIAS);
-      const PG = 1000;
-      const page = i => withTimeout(supabase.from("jogos").select("*").gte("data", lo).lte("data", hi).order("inicio", { ascending: true }).range(i * PG, i * PG + PG - 1), 15000);
-      const [a, b] = await Promise.all([page(0), withTimeout(supabase.from("jogos_ligas").select("*").order("ordem", { ascending: true }), 15000)]);
-      let rows = !a.error && a.data ? a.data : null;
-      for (let i = 1; rows && rows.length === i * PG && i < 20; i++) {
-        const r = await page(i).catch(() => null);
-        if (!r || r.error || !r.data) break;
-        rows = rows.concat(r.data);
-      }
-      if (rows) JOGOS = rows;
+        hi = addDays(todayIso(), 14);
+      const [rows, b] = await Promise.all([jogosRange(lo, hi), withTimeout(supabase.from("jogos_ligas").select("*").order("ordem", { ascending: true }), 15000)]);
+      if (rows) JOGOS = rows.concat(FAR.filter(j => j.data > hi));
+      setTimeout(() => loadFar(force), 1500);
       if (!b.error && b.data) LIGAS = b.data;
       jogosAt = Date.now();
       try {
@@ -4126,7 +4156,12 @@
     if (!force && liveAt[day] && Date.now() - liveAt[day] < ttl) return;
     liveAt[day] = Date.now();
     const ds = day.replace(/-/g, "");
-    const res = await Promise.all(coveredSlugs().map(sl => espnJson(ESPN_SITE + sl + "/scoreboard?dates=" + ds).catch(() => null)));
+    // Só as competições que têm jogo nesse dia (com muitas competições, evita dezenas de buscas à toa)
+    const cov = coveredSlugs(),
+      doDia = [...new Set(JOGOS.filter(j => j.data === day).map(j => j.slug))].filter(sl => cov.includes(sl));
+    const slugs = JOGOS.length ? doDia : cov;
+    if (!slugs.length) return;
+    const res = await Promise.all(slugs.map(sl => espnJson(ESPN_SITE + sl + "/scoreboard?dates=" + ds).catch(() => null)));
     if (res.every(x => !x)) liveAt[day] = 0;
     let ch = false;
     res.forEach(sb =>
@@ -4971,7 +5006,12 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     "bra.copa_do_brazil": "Copa do Brasil",
     "bra.supercopa_do_brazil": "Supercopa do Brasil",
     "bra.camp.paulista": "Paulista Série A1",
-    "bra.camp.gaucho": "Gaúcho"
+    "bra.camp.gaucho": "Gaúcho",
+    "bra.camp.carioca": "Carioca",
+    "bra.camp.mineiro": "Mineiro, Módulo I",
+    "bra.3": "Brasileirão Série C",
+    "bra.4": "Brasileirão Série D",
+    "bra.copa_do_nordeste": "Copa do Nordeste"
   };
   ESPN_LEAGUES.forEach(l => SOFA_COMP[l[0]] && (l[1] = SOFA_COMP[l[0]]));
 
