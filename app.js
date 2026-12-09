@@ -1766,6 +1766,7 @@
 
   const ICN = {
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
+    bola: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.6 2.6-1.4 4.3H9.8l-1.4-4.3z"/><path d="M12 3v4.6M15.6 10.2l4.8-1.5M14.2 14.5l2.9 4M9.8 14.5l-2.9 4M8.4 10.2 3.6 8.7"/>',
     star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
     sliders: '<path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
@@ -1828,6 +1829,7 @@
 
   const TABS = [
     ["analises", "Agenda", "cal"],
+    ["jogos", "Jogos", "bola"],
     ["entradas", "Entradas", "star"],
     ["dashboard", "Painel", "chart"],
     ["config", "Ajustes", "sliders"]
@@ -1895,10 +1897,11 @@
   <section class="view" id="view-dashboard"></section>
   <section class="view" id="view-entradas"></section>
   <section class="view" id="view-analises"></section>
+  <section class="view" id="view-jogos"></section>
   <section class="view" id="view-config"></section>
  </div>
  <div class="fadeb"></div>
- <nav class="nav" id="nav" aria-label="Navegação principal"><span class="nav-ind" id="navInd"></span>${TABS.map((t, i) => (i === 2 ? `<button class="bplus" id="fab" type="button" aria-label="Nova entrada">${icon("plus", 24)}</button>` : "") + `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}</nav>
+ <nav class="nav" id="nav" aria-label="Navegação principal"><span class="nav-ind" id="navInd"></span>${TABS.map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}</nav>
  <div id="layer"></div>`;
     indReady = false;
     lastAnimTab = null;
@@ -1912,7 +1915,6 @@
       const b = e.target.closest(".bn");
       if (b) goTab(b.dataset.t);
     });
-    byId("fab").addEventListener("click", () => openAn(null));
     if (byId("fs-btn")) byId("fs-btn").addEventListener("click", toggleFullscreen);
     setupNavDrag();
     bindSide();
@@ -1933,7 +1935,7 @@
 
   function sideHtml() {
     const d = new Date().getDate();
-    return `<aside class="sb${sideCollapsed ? " col" : ""}" id="sb" aria-label="barra lateral"><span class="sb-ind" id="sbInd"></span><div class="sb-lg"><span class="sb-mk" id="sb-open" data-tip="abrir"><span class="ball sb-ball"></span><span class="sb-ex">${icon("panel", 20)}</span></span><span class="t">Ctrl</span><button class="sb-tg" id="sb-tg" data-tip="toggle" type="button" aria-label="recolher barra lateral">${icon("panel", 20)}</button></div><nav class="sb-nav">${TABS.map(t => `<button class="it sbb" data-t="${t[0]}" data-tip="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 22)}<span class="t">${t[1]}</span></button>`).join("")}</nav><div class="sb-lbl"><span>Atalhos</span><i></i></div><div class="sb-nav"><button class="sbb" id="sb-new" data-tip="new" type="button" aria-label="Nova análise">${icon("plus", 22)}<span class="t">Nova análise</span></button><button class="sbb" id="sb-today" data-tip="today" type="button" aria-label="Ir para hoje"><span class="cal-ico">${icon("cal", 22)}<b>${d}</b></span><span class="t">Ir para hoje</span></button></div></aside>`;
+    return `<aside class="sb${sideCollapsed ? " col" : ""}" id="sb" aria-label="barra lateral"><span class="sb-ind" id="sbInd"></span><div class="sb-lg"><span class="sb-mk" id="sb-open" data-tip="abrir"><span class="ball sb-ball"></span><span class="sb-ex">${icon("panel", 20)}</span></span><span class="t">Ctrl</span><button class="sb-tg" id="sb-tg" data-tip="toggle" type="button" aria-label="recolher barra lateral">${icon("panel", 20)}</button></div><nav class="sb-nav">${TABS.map(t => `<button class="it sbb" data-t="${t[0]}" data-tip="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 22)}<span class="t">${t[1]}</span></button>`).join("")}</nav></aside>`;
   }
 
   function sidePill() {
@@ -2044,8 +2046,6 @@
       hideSideTip();
       const t = e.target.closest("[data-t]");
       if (t) return goTab(t.dataset.t);
-      if (e.target.closest("#sb-new")) return openAn(null);
-      if (e.target.closest("#sb-today")) return goToday();
       if (e.target.closest("#sb-tg")) {
         if (!sb.classList.contains("peek") && !sideCollapsed) sideNoPeek = true;
         return setSide(sb.classList.contains("peek") ? false : !sideCollapsed);
@@ -2093,12 +2093,11 @@
     const k = e.key.toLowerCase();
     if (sideG && Date.now() - sideG < 1200) {
       sideG = 0;
-      const m = { p: "dashboard", a: "analises", e: "entradas", j: "config" }[k];
+      const m = { p: "dashboard", a: "analises", o: "jogos", e: "entradas", j: "config" }[k];
       if (m) goTab(m);
       return;
     }
     if (k === "g") sideG = Date.now();
-    else if (k === "n") openAn(null);
     else if (k === "t") goToday();
   });
 
@@ -2119,9 +2118,8 @@
     if (currentTab === "dashboard") renderDashboard();
     if (currentTab === "entradas") renderEntradas();
     if (currentTab === "analises") renderAnalises();
+    if (currentTab === "jogos") renderJogos();
     if (currentTab === "config") renderConfig();
-    const f = byId("fab");
-    f.setAttribute("aria-label", currentTab === "analises" ? "Nova análise" : "Nova entrada");
     if (currentTab !== lastAnimTab) {
       lastAnimTab = currentTab;
       enterAnim();
@@ -2694,12 +2692,11 @@
           })
           .join("");
       el.innerHTML = `
- <div class="top"><h1 class="ttl">Entradas</h1><button class="btn p dsk" id="ent-new" type="button">${icon("plus", 18)}Nova entrada</button><button class="ib" id="ent-s" type="button" aria-label="Buscar clube"${entradasSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
+ <div class="top"><h1 class="ttl">Entradas</h1><button class="ib" id="ent-s" type="button" aria-label="Buscar clube"${entradasSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${searchBox("ent", entradasSearchOpen, entradasTeamSearch)}
  ${filterBar("ent", entradasFilterDate, entradasMandante, entradasVisitante, entradasTeamSearch)}
  <div class="bk${s.nOpen ? " b3" : ""}"><div class="card"><p class="lbl">Banca atual</p><span class="num">${fmtBRL(s.atual)}</span></div>${s.nOpen ? `<div class="card"><p class="lbl">Em jogo</p><span class="num">${fmtBRL(s.emJogo)}</span></div>` : ""}<div class="card"><p class="lbl">${s.nOpen ? "Apostado" : "Total apostado"}</p><span class="num">${fmtBRL(s.apostado)}</span></div></div>
  <div class="lst" id="ent-list">${body}</div>`;
-      byId("ent-new").onclick = () => openBet(null);
       byId("ent-s").onclick = () => {
         entradasSearchOpen = !entradasSearchOpen;
         if (!entradasSearchOpen) entradasTeamSearch = "";
@@ -2983,15 +2980,13 @@
     return `<div class="fc ro${full ? " fw" : ""}"><span class="fk">${k}</span><span class="fv">${html}</span></div>`;
   }
 
-  function openBet(b) {
+  function openBet(b, j) {
     const edit = !!b;
+    if (!b && !j) return pickJogo("bet");
     const d = b
       ? { ...b }
       : {
-          date: entradasFilterDate || todayIso(),
-          champ: "",
-          home: "",
-          away: "",
+          ...jogoBase(j),
           placar: PLACAR_OPTIONS[0],
           pick: "",
           stake: state.stakeUnit,
@@ -3011,20 +3006,19 @@
         "Excluir entrada"
       )
     );
-    if (!edit) titleSwitch(el, "bet");
+    if (!edit) titleSwitch(el, "bet", j);
     el.classList.add("two");
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
     const an = edit ? state.analyses.find(r => r.linkedBetId === b.id) : null;
     const head = () => {
       el.querySelector("#an-h").innerHTML = evHead({
         date: d.date,
-        time: an && an.hora ? an.hora : "",
+        time: d.hora || (an && an.hora) || "",
         home: d.home,
         away: d.away,
         placar: "",
         champ: d.champ,
         tag: an ? tagOf(an) : null,
-        pick: true,
         foot: (an ? tagsFull(an, 18) : "") + (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/#id:\d+/.test((an && an.sofa) || d.sofa || "") ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : ""),
         extra: ""
       });
@@ -3058,8 +3052,7 @@
     const grid = () => {
       const g = el.querySelector("#f-grid");
       g.innerHTML =
-        fcell("Data", "date", shortDate(d.date)) +
-        fcell("Placar na entrada", "placar", d.placar) +
+        fcell("Placar na entrada", "placar", d.placar, "", true) +
         fcell("Aposta", "pick", d.pick ? apostaLabel(d.pick, d.home, d.away) : "", "Escolher", true) +
         finp("Stake", "f-stake", stakeTxt, "R$ 0,00", "decimal") +
         finp("Retorno", "f-ret", retTxt, "R$ 0,00", "decimal") +
@@ -3071,7 +3064,7 @@
     };
     let tried = false;
     const missNow = () =>
-      [!d.home && "home", !d.away && "away", !(parseBRL(stakeTxt) > 0) && "f-stake"].filter(Boolean);
+      [!(parseBRL(stakeTxt) > 0) && "f-stake"].filter(Boolean);
     const fixGrid2 = g => {
       let c = 0;
       g.querySelectorAll(".fc").forEach(x => {
@@ -3119,15 +3112,9 @@
     };
     grid();
     el.addEventListener("click", e => {
-      const r = e.target.closest("#f-grid [data-k], #an-h [data-k]");
+      const r = e.target.closest("#f-grid [data-k]");
       if (!r) return;
       const k = r.dataset.k;
-      if (k === "date")
-        pickDate(d.date, v => {
-          d.date = v;
-          grid();
-        });
-      if (k === "champ" || k === "home" || k === "away") pickEvent(k, d, () => grid(), () => markMiss(el, ["champ"]));
       if (k === "placar")
         pickList("Placar na entrada", PLACAR_OPTIONS, d.placar, v => {
           d.placar = v;
@@ -3164,11 +3151,6 @@
         shakeBtn(el.querySelector("#f-save"));
         return;
       }
-      const v = validateTeamFields(d);
-      if (!v.ok) {
-        showToast(v.msg);
-        return;
-      }
       if (edit) {
         snapshotForUndo();
         Object.assign(b, d);
@@ -3179,10 +3161,7 @@
         sortByDateDescInPlace(state.bets);
         persist();
       }
-      saveDone(el, () => {
-        renderTabs();
-        showToast(edit ? "Entrada salva" : "Entrada adicionada");
-      });
+      saveDone(el, () => renderTabs());
     };
     if (edit)
       el.querySelector("#f-del").onclick = () => {
@@ -3256,7 +3235,7 @@
     agAnim = null,
     agPrevView = null,
     agPrevDay = null;
-  const AG_VIEWS = ["semana", "dia", "lista", "jogos"];
+  const AG_VIEWS = ["semana", "dia", "lista"];
 
   function agGo(day, view) {
     const od = agDay;
@@ -3293,7 +3272,7 @@
   function agMotion(el) {
     const k = el.querySelector(".k3");
     if (k) {
-      const V = isDesk() ? AG_VIEWS : ["dia", "lista", "jogos"];
+      const V = isDesk() ? AG_VIEWS : ["dia", "lista"];
       const pi = Math.max(0, V.indexOf(agPrevView || agView)),
         ni = Math.max(0, V.indexOf(agView));
       k.style.transition = "none";
@@ -3462,7 +3441,7 @@
     return `<span class="crest cl" style="--s:${s}px">${c && c.logo ? `<img src="${lsrc(c.logo)}" alt="">` : `<b>${icon("trophy", Math.round(s * 0.62))}</b>`}</span>`;
   }
 
-  function titleSwitch(el, kind) {
+  function titleSwitch(el, kind, j) {
     const h = el.querySelector(".ftop .ttl");
     if (!h) return;
     h.innerHTML = `<button class="tsw" type="button" aria-haspopup="menu">${kind === "an" ? "Nova análise" : "Nova entrada"}${icon("down", 18)}</button>`;
@@ -3485,7 +3464,7 @@
         document.removeEventListener("pointerdown", off, true);
         if (b.dataset.sw === kind) return m.remove();
         swapOpen = true;
-        b.dataset.sw === "an" ? openAn(null) : openBet(null);
+        b.dataset.sw === "an" ? openAn(null, j) : openBet(null, j);
         swapOpen = false;
         el.remove();
       };
@@ -3616,39 +3595,28 @@
 
   function sofaA(r, cls, inner) {
     if (!r.home || !r.away) return "";
-    const href = sofaLink(r);
+    const href = sofaLink(r) || ((!r.date || r.date >= todayIso()) && sofaMatchUrl(r.home, r.away)) || sofaTeamUrl(r.home) || sofaTeamUrl(r.away);
     return `<a class="${cls}" href="${href || "#"}" target="_blank" rel="noopener" data-sfh="${escapeHtml(r.home)}" data-sfa="${escapeHtml(r.away)}" data-sfd="${escapeHtml(r.date || "")}"${href ? "" : ' data-sfr="1"'} aria-label="Abrir no Sofascore">${inner}</a>`;
   }
 
+  // Link ainda sem endereço: busca em segundo plano e deixa pronto pro próximo toque (sem abrir página em branco)
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("a[data-sfr]");
     if (!a) return;
     e.preventDefault();
-    const w = window.open("", "_blank");
+    if (a.dataset.busy) return;
+    a.dataset.busy = "1";
     const home = a.dataset.sfh,
-      away = a.dataset.sfa;
-    const fallback = () => sofaTeamUrl(home) || sofaTeamUrl(away);
-    let done = false;
-    const timer = setTimeout(() => {
-      if (done) return;
-      done = true;
-      const dd = a.dataset.sfd;
-      goUrl(w, (!dd || dd >= todayIso() ? sofaMatchUrl(home, away) : "") || fallback());
-    }, 8000);
-    const day = a.dataset.sfd;
-    const det = () => (!day || day >= todayIso() ? sofaMatchUrl(home, away) : "");
+      away = a.dataset.sfa,
+      day = a.dataset.sfd;
     resolveSofa(home, away, day).then(u => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      if (!u) return goUrl(w, det() || fallback());
-      if (u) {
-        state.analyses.forEach(r => r.home === home && r.away === away && (r.date || "") === (day || "") && !/#id:/.test(r.sofa || "") && (r.sofa = u));
-        state.bets.forEach(r => r.home === home && r.away === away && (r.date || "") === (day || "") && !/#id:/.test(r.sofa || "") && (r.sofa = u));
-        persist();
-        return goUrl(w, u);
-      }
-      goUrl(w, fallback());
+      delete a.dataset.busy;
+      if (!u) return;
+      state.analyses.forEach(r => r.home === home && r.away === away && (r.date || "") === (day || "") && !/#id:/.test(r.sofa || "") && (r.sofa = u));
+      state.bets.forEach(r => r.home === home && r.away === away && (r.date || "") === (day || "") && !/#id:/.test(r.sofa || "") && (r.sofa = u));
+      persist();
+      a.href = u;
+      a.removeAttribute("data-sfr");
     });
   });
 
@@ -3823,14 +3791,21 @@
       try {
         localStorage.setItem("ctrl.jogos", JSON.stringify({ jogos: JOGOS, ligas: LIGAS }));
       } catch (e) {}
+      const div2 = sl => /\.2$/.test(sl);
       if (!state.favInit && LIGAS.length) {
-        state.favComps = LIGAS.map(l => l.slug);
+        state.favComps = LIGAS.map(l => l.slug).filter(sl => !div2(sl));
         state.favTeams = state.favTeams || [];
         state.favInit = true;
+        state.favInit2 = true;
+        persist();
+      } else if (state.favInit && !state.favInit2) {
+        state.favComps = (state.favComps || []).filter(sl => !div2(sl));
+        state.favInit2 = true;
         persist();
       }
       syncStarred();
       if (currentTab === "analises") renderAnalises();
+      if (currentTab === "jogos") renderJogos();
     } catch (e) {
     } finally {
       jogosLoading = false;
@@ -3853,7 +3828,9 @@
     const c = (state.comps || []).find(x => x.slug === sl);
     if (c) return c.name;
     const l = LIGAS.find(x => x.slug === sl);
-    return l ? l.nome : sl;
+    if (l) return l.nome;
+    const e = ESPN_LEAGUES.find(x => x[0] === sl);
+    return e ? e[1] : sl;
   }
 
   function starredOf(id) {
@@ -3862,16 +3839,27 @@
 
   function syncStarred() {
     let ch = false;
-    state.analyses.forEach(r => {
-      if (!r.jogo || r.horaManual) return;
+    [...state.analyses, ...state.bets].forEach(r => {
+      if (!r.jogo) return;
       const j = JOGOS.find(x => x.id === r.jogo);
-      if (j && (j.data !== r.date || j.hora !== r.hora)) {
+      if (j && (j.data !== r.date || (j.hora && j.hora !== r.hora))) {
         r.date = j.data;
-        r.hora = j.hora;
+        if (j.hora) r.hora = j.hora;
         ch = true;
       }
     });
     if (ch) persist();
+  }
+
+  function jogoBase(j) {
+    const home = jogoTeam(j.mandante, j.mandante_id, j.mandante_logo),
+      away = jogoTeam(j.visitante, j.visitante_id, j.visitante_logo);
+    return { jogo: String(j.id), date: j.data, hora: j.hora || "", champ: ligaNome(j.slug), home, away };
+  }
+
+  function rerenderGames() {
+    if (currentTab === "jogos") renderJogos();
+    if (currentTab === "analises") renderAnalises();
   }
 
   function toggleJogo(id) {
@@ -3882,17 +3870,15 @@
       if (ex.linkedBetId) return;
       state.analyses = state.analyses.filter(r => r !== ex);
       persist();
-      renderAnalises();
+      rerenderGames();
       return;
     }
-    const home = jogoTeam(j.mandante, j.mandante_id, j.mandante_logo),
-      away = jogoTeam(j.visitante, j.visitante_id, j.visitante_logo);
-    persist();
-    const r = { id: uid(), jogo: String(j.id), date: j.data, hora: j.hora, champ: ligaNome(j.slug), home, away, sup: "", tags: [], sofa: "", checked: false, linkedBetId: null };
+    const r = { id: uid(), ...jogoBase(j), sup: "", tags: [], sofa: "", checked: false, linkedBetId: null };
+    const { home, away } = r;
     state.analyses.unshift(r);
     sortByDateDescInPlace(state.analyses, true);
     persist();
-    renderAnalises();
+    rerenderGames();
     sofaEvent(home, away, j.data).then(ev => {
       if (!ev) return;
       r.sofa = ev.url;
@@ -3915,9 +3901,10 @@
 
   const STAR = on => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
 
-  function jogosHtml(day) {
+  function jogosHtml(day, qq, rowFn) {
     loadJogos();
-    const q = normTeam(agSearch || "");
+    rowFn = rowFn || jogoRow;
+    const q = normTeam(qq || "");
     let list = JOGOS.filter(j => j.data === day && coveredSlugs().includes(j.slug));
     if (q) list = list.filter(j => [j.mandante, j.visitante, ligaNome(j.slug)].some(x => normTeam(x).includes(q)));
     if (!list.length) return `<div class="empty">${JOGOS.length ? "Nenhum jogo neste dia." : jogosLoading ? "Carregando jogos..." : "Nenhum jogo encontrado."}</div>`;
@@ -3937,9 +3924,109 @@
     return groups
       .map(([sl, nome, js]) => {
         const c = sl === "fav" ? null : (state.comps || []).find(x => x.slug === sl) || { logo: (LIGAS.find(l => l.slug === sl) || {}).logo ? leagueLogo((LIGAS.find(l => l.slug === sl) || {}).logo) : "" };
-        return `<div class="jgh">${sl === "fav" ? `<span class="jgfav">${STAR(true)}</span>` : compLogo(c, 22)}<b>${escapeHtml(nome)}</b>${sl !== "fav" && favC.includes(sl) ? `<span class="jgfs">${STAR(true)}</span>` : ""}<span class="mut num">${js.length}</span></div><div class="aglist jgl">${js.map(jogoRow).join("")}</div>`;
+        return `<div class="jgh">${sl === "fav" ? `<span class="jgfav">${STAR(true)}</span>` : compLogo(c, 22)}<b>${escapeHtml(nome)}</b>${sl !== "fav" && favC.includes(sl) ? `<span class="jgfs">${STAR(true)}</span>` : ""}<span class="mut num">${js.length}</span></div><div class="aglist jgl">${js.map(rowFn).join("")}</div>`;
       })
       .join("");
+  }
+
+  let jgDay = null,
+    jgSearch = "",
+    jgSearchOpen = false,
+    jgDeb = null;
+
+  function renderJogos() {
+    const el = byId("view-jogos");
+    if (!el) return;
+    if (!jgDay) jgDay = todayIso();
+    keepFocus(() => {
+      const ws = weekStart(jgDay),
+        days = [...Array(7)].map((_, i) => addDays(ws, i)),
+        sel = new Date(jgDay + "T12:00"),
+        cov = coveredSlugs();
+      const strip = days
+        .map(d => {
+          const x = new Date(d + "T12:00"),
+            n = JOGOS.some(j => j.data === d && cov.includes(j.slug));
+          return `<button class="agd${d === jgDay ? " on" : ""}${d === todayIso() ? " today" : ""}" type="button" data-day="${d}"><span class="w">${DOW[(x.getDay() + 6) % 7]}</span><b class="num">${x.getDate()}</b><i${n ? ' class="has"' : ""}></i></button>`;
+        })
+        .join("");
+      el.innerHTML = `
+ <div class="top"><h1 class="ttl">Jogos</h1><button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
+ ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
+ <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b><div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase()}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
+ <div class="agweek w-dia"><span class="agsel"></span>${strip}</div>
+ <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch)}</div>`;
+      byId("jg-s").onclick = () => {
+        jgSearchOpen = !jgSearchOpen;
+        if (!jgSearchOpen) jgSearch = "";
+        renderJogos();
+        if (jgSearchOpen) byId("jg-q").focus();
+      };
+      if (byId("jg-q"))
+        byId("jg-q").oninput = e => {
+          jgSearch = e.target.value;
+          clearTimeout(jgDeb);
+          jgDeb = setTimeout(renderJogos, 120);
+        };
+      el.onclick = e => {
+        const t = e.target;
+        const c = (q, f) => {
+          const x = t.closest(q);
+          if (x) f(x);
+          return !!x;
+        };
+        if (c("[data-day]", x => ((jgDay = x.dataset.day), renderJogos()))) return;
+        if (c("[data-wk]", x => ((jgDay = addDays(jgDay, Number(x.dataset.wk))), renderJogos()))) return;
+        if (c("[data-hoje]", () => pickDate(jgDay, v => ((jgDay = v), renderJogos()), "Ir para data"))) return;
+        c("[data-jg]", x => toggleJogo(x.dataset.jg));
+      };
+      requestAnimationFrame(() => agPlaceSel(el, jgDay, false));
+    });
+  }
+
+  // + : escolhe o jogo da lista coberta e abre a análise (ou entrada) já preenchida
+  function pickJogo(kind) {
+    loadJogos();
+    let day = todayIso(),
+      q = "";
+    const row = j => {
+      const st = starredOf(j.id);
+      return `<button class="jgr pkr" type="button" data-pj="${j.id}"><span class="agrt num">${escapeHtml(j.hora || "")}</span><span class="agst jgst"><span>${jogoCrest(j.mandante, j.mandante_logo)}<em>${escapeHtml(j.mandante)}</em></span><span>${jogoCrest(j.visitante, j.visitante_logo)}<em>${escapeHtml(j.visitante)}</em></span></span>${st ? `<span class="jgstar on">${STAR(true)}</span>` : ""}</button>`;
+    };
+    const sh = openSheet(kind === "bet" ? "Nova entrada" : "Nova análise", `<div class="srch">${icon("search", 18)}<input id="pj-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar"></div><div class="pjd"></div><div class="pjl"></div>`);
+    sh.classList.add("pjsh");
+    const draw = () => {
+      const days = [...Array(8)].map((_, i) => addDays(todayIso(), i - 1));
+      sh.querySelector(".pjd").innerHTML = days
+        .map(d => {
+          const x = new Date(d + "T12:00");
+          return `<button class="tf${d === day ? " on" : ""}" type="button" data-pd="${d}">${d === todayIso() ? "Hoje" : DOW[(x.getDay() + 6) % 7] + " " + x.getDate()}</button>`;
+        })
+        .join("");
+      sh.querySelector(".pjl").innerHTML = jogosHtml(day, q, row);
+    };
+    draw();
+    sh.querySelector("#pj-q").oninput = e => {
+      q = e.target.value;
+      draw();
+    };
+    sh.addEventListener("click", e => {
+      const d = e.target.closest("[data-pd]");
+      if (d) {
+        day = d.dataset.pd;
+        return draw();
+      }
+      const b = e.target.closest("[data-pj]");
+      if (!b) return;
+      const j = JOGOS.find(x => x.id === b.dataset.pj);
+      if (!j) return;
+      closeSheet(sh);
+      setTimeout(() => {
+        if (kind === "bet") return openBet(null, j);
+        const ex = starredOf(j.id);
+        ex ? openAn(ex) : openAn(null, j);
+      }, 120);
+    });
   }
 
   function renderAnalises() {
@@ -3947,7 +4034,7 @@
     if (!el) return;
     const D = isDesk();
     if (!agView) agView = "dia";
-    if (!D && agView === "semana") agView = "dia";
+    if ((!D && agView === "semana") || !AG_VIEWS.includes(agView)) agView = "dia";
     if (!agDay) agDay = todayIso();
     keepFocus(() => {
       const ws = weekStart(agDay),
@@ -3966,23 +4053,21 @@
         : "";
       const today = dayRows(all, agDay);
       let body;
-      if (agView === "jogos") body = jogosHtml(agDay);
-      else if (agView === "lista") {
+      if (agView === "lista") {
         const ds = days.filter(d => all.some(r => r.date === d));
         body = ds.length
           ? ds.map(d => `<div class="aglh"><b>${dayLabel(d)}</b><span>${dayRows(all, d).length}</span></div><div class="aglist">${dayRows(all, d).map(listRow).join("")}</div>`).join("")
           : `<div class="empty">Nenhuma partida nesta semana.</div>`;
       } else if (agView === "semana") body = gridHtml(days, all, D ? 72 : 56, { mode: "short", split: D ? 2 : 1, compact: !D, splitMini: true, small: true });
       else body = today.length ? gridHtml([agDay], all, 76, { mode: "full", split: 3, compact: false, big: D, groupH: D ? 150 : 0 }) : `<div class="empty">Nenhuma partida neste dia.</div>`;
-      const VW = D ? [["semana", "Semana"], ["dia", "Dia"], ["lista", "Lista"], ["jogos", "Jogos"]] : [["dia", "Dia"], ["lista", "Lista"], ["jogos", "Jogos"]];
-      const seg = `<div class="seg3${D ? " seg4" : ""}" role="tablist"><span class="k3"></span>${VW.map(v => `<button type="button" data-v="${v[0]}" class="${agView === v[0] ? "on" : ""}">${v[1]}</button>`).join("")}</div>`;
+      const VW = D ? [["semana", "Semana"], ["dia", "Dia"], ["lista", "Lista"]] : [["dia", "Dia"], ["lista", "Lista"]];
+      const seg = `<div class="seg3${D ? "" : " seg2"}" role="tablist"><span class="k3"></span>${VW.map(v => `<button type="button" data-v="${v[0]}" class="${agView === v[0] ? "on" : ""}">${v[1]}</button>`).join("")}</div>`;
       el.innerHTML = `
- <div class="top"><h1 class="ttl">Agenda</h1><button class="btn p dsk" id="an-new" type="button">${icon("plus", 18)}Nova análise</button><button class="ib" id="an-s" type="button" aria-label="Buscar"${agSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
+ <div class="top"><h1 class="ttl">Agenda</h1><button class="ib" id="an-s" type="button" aria-label="Buscar"${agSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${agSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="an-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(agSearch)}"></div>` : ""}
  <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${seg}<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${agDay === todayIso() ? "Hoje" : fmtDay(agDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase()}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
  <div class="agweek w-${agView}"><span class="agsel"></span>${strip}</div>
  <div class="agbody v-${agView}">${body}</div>`;
-      byId("an-new").onclick = () => openAn(null);
       byId("an-s").onclick = () => {
         agSearchOpen = !agSearchOpen;
         if (!agSearchOpen) agSearch = "";
@@ -4014,7 +4099,6 @@
           return;
         if (c("[data-tag]", x => ((agTag = agTag === x.dataset.tag ? "" : x.dataset.tag), renderAnalises()))) return;
         if (c("[data-send]", x => toggleSend(x.dataset.send))) return;
-        if (c("[data-jg]", x => toggleJogo(x.dataset.jg))) return;
         const pr = t.closest(".agk.grpk .pr[data-id]");
         if (pr && !t.closest(".agk.grpk.mini")) {
           const r = state.analyses.find(y => y.id === pr.dataset.id);
@@ -4036,17 +4120,15 @@
     const item = state.analyses.find(x => x.id === id);
     if (!item) return;
     if (!item.linkedBetId) {
-      const nb = { id: uid(), date: item.date || todayIso(), champ: item.champ || "", home: item.home || "", away: item.away || "", pick: "", stake: state.stakeUnit, retorno: "", oddManual: "" };
+      const nb = { id: uid(), jogo: item.jogo || "", date: item.date || todayIso(), hora: item.hora || "", champ: item.champ || "", home: item.home || "", away: item.away || "", pick: "", stake: state.stakeUnit, retorno: "", oddManual: "" };
       state.bets.unshift(nb);
       sortByDateDescInPlace(state.bets);
       item.linkedBetId = nb.id;
       item.checked = true;
-      showToast("Enviado para Entradas");
     } else {
       state.bets = state.bets.filter(b => b.id !== item.linkedBetId);
       item.linkedBetId = null;
       item.checked = false;
-      showToast("Removido de Entradas");
     }
     persist();
     renderAnalises();
@@ -4236,13 +4318,11 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const sofa = !ok ? "" : d.looking ? `<span class="ld"><i></i>Sofascore</span>` : sofaA({ home: d.home, away: d.away, date: d.date, sofa: d.sofa }, "sfl", `${exact ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`);
     return evHead({
       date: ok ? d.date : "",
-      time: d.hora ? `${d.hora} – ${d.fim || hhmm(minOf(d.hora) + DUR)}` : "",
+      time: d.hora || "",
       home: d.home,
       away: d.away,
       champ: d.champ,
       tag: tagOf(d),
-      pick: true,
-      timeK: d.hora ? "fim" : "",
       foot: sofa + (r ? `<button class="sendb${r.linkedBetId ? " on" : ""}" type="button" data-sendan>${icon(r.linkedBetId ? "check" : "send", 16)}${r.linkedBetId ? "Em Entradas" : "Enviar para Entradas"}</button>` : "")
     });
   }
@@ -4304,66 +4384,38 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     );
   }
 
-  function openAn(r) {
+  function openAn(r, j) {
     const edit = !!r;
-    const d = r ? { ...r } : { date: todayIso(), hora: "", champ: "", home: "", away: "", sup: "", tags: [], sofa: "" };
+    if (!r && !j) return pickJogo("an");
+    const d = r ? { ...r } : { ...jogoBase(j), sup: "", tags: [], sofa: "" };
     d.tags = tagIds(d).slice();
     delete d.tag;
-    let tried = false;
     const el = openFull(formShell(edit ? "Análise" : "Nova análise", edit ? "Salvar" : "Adicionar análise", edit, "Excluir análise"));
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
     el.classList.add("two");
-    if (!edit) titleSwitch(el, "an");
+    if (!edit) titleSwitch(el, "an", j);
     const cellI = (k, key, html, ph, full) => `<button class="fc${full ? " fw" : ""}" type="button" data-k="${key}"><span class="fk">${k}</span><span class="fv fvi${html ? "" : " ph"}">${html || ph}</span></button>`;
     const grid = () => {
       const g = el.querySelector("#f-grid");
-      const c = compOf(d.champ),
-        t = tagOf(d);
       g.innerHTML =
-        fcell("Data", "date", shortDate(d.date), "", true) +
-        finp("Início", "f-hora", d.hora, "00:00", "numeric") +
         cellI("Tags", "tag", tagIds(d).length ? `<span class="tgrow">${tagIcos(d, 22)}</span>` : "", "Nenhuma") +
-        fcell("Superioridade no jogo", "sup", d.sup ? superioridadeLabel(d.sup, d.home, d.away) : "", "Escolher", true);
+        fcell("Superioridade no jogo", "sup", d.sup ? superioridadeLabel(d.sup, d.home, d.away) : "", "Escolher");
       fixGrid(g);
       el.querySelector("#an-h").innerHTML = anHeader(d, r);
-      if (tried) markMiss(el, [!d.home && "home", !d.away && "away"].filter(Boolean));
-      const h = el.querySelector("#f-hora");
-      h.maxLength = 5;
-      h.oninput = () => {
-        let v = h.value.replace(/\D/g, "").slice(0, 4);
-        if (v.length > 2) v = v.slice(0, 2) + ":" + v.slice(2);
-        h.value = v;
-        d.hora = v;
-        d.horaManual = true;
-        if (/^\d{2}:\d{2}$/.test(v)) el.querySelector("#an-h").innerHTML = anHeader(d, r);
-      };
-    };
-    const lookup = () => {
-      d.found = false;
-      d.sofa = "";
-      if (!d.home || !d.away) return grid();
-      d.looking = true;
-      grid();
-      const key = d.home + "|" + d.away;
-      findGame(d)
-        .catch(() => null)
-        .then(f => {
-          if (key !== d.home + "|" + d.away) return;
-          d.looking = false;
-          if (f) {
-            d.found = true;
-            d.date = f.date;
-            d.hora = f.t;
-          }
-          if (el.isConnected) grid();
-          resolveSofa(d.home, d.away, d.date).then(u => {
-            if (!u || key !== d.home + "|" + d.away) return;
-            d.sofa = u;
-            if (el.isConnected) grid();
-          });
-        });
     };
     grid();
+    if (!/#id:\d+/.test(d.sofa || "") && d.home && d.away) {
+      const key = d.home + "|" + d.away;
+      resolveSofa(d.home, d.away, d.date).then(u => {
+        if (!u || key !== d.home + "|" + d.away) return;
+        d.sofa = u;
+        if (r && !r.sofa) {
+          r.sofa = u;
+          persist();
+        }
+        if (el.isConnected) grid();
+      });
+    }
     el.addEventListener("click", e => {
       if (e.target.closest("[data-sendan]") && r) {
         toggleSend(r.id);
@@ -4371,33 +4423,9 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         d.checked = r.checked;
         return grid();
       }
-      const x = e.target.closest("#f-grid [data-k], #an-h [data-k]");
+      const x = e.target.closest("#f-grid [data-k]");
       if (!x) return;
       const k = x.dataset.k;
-      if (k === "date")
-        pickDate(d.date, v => {
-          d.date = v;
-          grid();
-        });
-      if (k === "champ" || k === "home" || k === "away") pickEvent(k, d, () => lookup(), () => markMiss(el, ["champ"]));
-      if (k === "fim") {
-        const sh = openSheet("Horário do jogo", `<div class="fg tmf">${finp("Início", "t-ini", d.hora || "", "00:00", "numeric")}${finp("Término", "t-fim", d.fim || "", d.hora ? hhmm(minOf(d.hora) + DUR) : "00:00", "numeric")}</div><p class="cs-h">O término vem com 2 horas a mais. Altere se o jogo atrasar.</p><div class="shf"><button class="btn p" type="button" id="t-ok">Pronto</button></div>`);
-        const mask = i => (i.oninput = () => {
-          let v = i.value.replace(/\D/g, "").slice(0, 4);
-          if (v.length > 2) v = v.slice(0, 2) + ":" + v.slice(2);
-          i.value = v;
-        });
-        mask(sh.querySelector("#t-ini"));
-        mask(sh.querySelector("#t-fim"));
-        sh.querySelector("#t-ok").onclick = () => {
-          const a = sh.querySelector("#t-ini").value,
-            b = sh.querySelector("#t-fim").value;
-          if (a) d.hora = formatHoraLivre(a);
-          d.fim = b ? formatHoraLivre(b) : "";
-          closeSheet(sh);
-          grid();
-        };
-      }
       if (k === "sup")
         pickList(
           "Superioridade no jogo",
@@ -4419,27 +4447,18 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       if (e.target.closest("[data-close]")) closeFull(el);
     });
     el.querySelector("#f-save").onclick = () => {
-      d.hora = formatHoraLivre(d.hora);
-      d.fim = d.fim ? formatHoraLivre(d.fim) : "";
-      if (!d.home || !d.away) {
-        tried = true;
-        markMiss(el, [!d.home && "home", !d.away && "away"].filter(Boolean));
-        shakeBtn(el.querySelector("#f-save"));
-        return;
-      }
       delete d.looking;
       delete d.found;
-      if (edit) {
+      delete d.horaManual;
+      const ex = !edit && d.jogo ? starredOf(d.jogo) : null;
+      if (edit || ex) {
         snapshotForUndo();
-        Object.assign(r, d);
+        Object.assign(r || ex, d);
       } else state.analyses.unshift({ id: uid(), ...d, checked: false, linkedBetId: null });
       sortByDateDescInPlace(state.analyses, true);
       persist();
       agDay = d.date;
-      saveDone(el, () => {
-        renderTabs();
-        showToast(edit ? "Análise salva" : "Análise adicionada");
-      });
+      saveDone(el, () => renderTabs());
     };
     if (edit)
       el.querySelector("#f-del").onclick = () => {
@@ -4718,33 +4737,41 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   function openTeamSofa(name) {
     const direct = sofaTeamUrl(name);
     if (direct) return window.open(direct, "_blank", "noopener");
-    const w = window.open("", "_blank");
-    teamSofa(teamOf(name) || { name }).then(u => goUrl(w, u));
+    teamSofa(teamOf(name) || { name }).then(u => u && window.open(u, "_blank", "noopener"));
   }
 
   function openFavs() {
-    let q = "";
+    let q = "",
+      tab = "c";
     const el = openFull(
-      `<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Favoritos</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><p class="cs-h" style="margin-top:0">Competições e times favoritos aparecem no topo da lista de jogos da Agenda.</p><div id="fv-l"></div></div></div>`
+      `<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Favoritos</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><p class="cs-h" style="margin-top:0">Competições e times favoritos aparecem no topo da aba Jogos.</p><div id="fv-l"></div></div></div>`
     );
     el.classList.add("cpf");
     const draw = () => {
       const fc = state.favComps || [],
         ft = state.favTeams || [];
-      const ligas = LIGAS.length ? LIGAS : coveredSlugs().map(sl => ({ slug: sl, nome: ligaNome(sl) }));
+      const ligas = LIGAS.length
+        ? LIGAS
+        : coveredSlugs().map(sl => {
+            const e = ESPN_LEAGUES.find(x => x[0] === sl);
+            return { slug: sl, nome: e ? e[1] : sl, logo: e ? e[3] : "" };
+          });
       const nq = normTeam(q);
       const res = nq ? state.teams.filter(t => !isTbd(t.name) && normTeam(t.name).includes(nq)).slice(0, 30) : [];
-      el.querySelector("#fv-l").innerHTML = `<p class="pkh">Competições</p><div class="ls">${ligas
+      const seg = `<div class="seg3 seg2 cpseg" style="--i:${tab === "t" ? 1 : 0}"><span class="k3" style="--i:${tab === "t" ? 1 : 0}"></span><button type="button" data-tab="c" class="${tab === "c" ? "on" : ""}">Competições</button><button type="button" data-tab="t" class="${tab === "t" ? "on" : ""}">Times</button></div>`;
+      const compsHtml = `<div class="ls">${ligas
         .map(l => {
           const c = (state.comps || []).find(x => x.slug === l.slug) || { logo: l.logo ? leagueLogo(l.logo) : "" };
           const on = fc.includes(l.slug);
           return `<button class="si fvr${on ? " on" : ""}" type="button" data-fc="${l.slug}">${compLogo(c, 28)}<span class="grow">${escapeHtml(c.name || l.nome)}</span><span class="jgstar">${STAR(on)}</span></button>`;
         })
-        .join("")}</div><p class="pkh">Times</p>${ft.length ? `<div class="fvchips">${ft.map(n => `<button type="button" class="fvchip" data-ft="${escapeHtml(n)}">${crest(n, 24)}<span>${escapeHtml(n)}</span>${icon("x", 14)}</button>`).join("")}</div>` : ""}<div class="srch">${icon("search", 18)}<input id="fv-q" placeholder="Buscar time para favoritar" autocomplete="off" value="${escapeHtml(q)}"></div><div class="ls">${res
+        .join("")}</div>`;
+      const teamsHtml = `${ft.length ? `<div class="fvchips">${ft.map(n => `<button type="button" class="fvchip" data-ft="${escapeHtml(n)}">${crest(n, 24)}<span>${escapeHtml(n)}</span>${icon("x", 14)}</button>`).join("")}</div>` : ""}<div class="srch">${icon("search", 18)}<input id="fv-q" placeholder="Buscar time para favoritar" autocomplete="off" value="${escapeHtml(q)}"></div><div class="ls">${res
         .map(t => `<button class="si fvr${ft.includes(t.name) ? " on" : ""}" type="button" data-ft="${escapeHtml(t.name)}">${crest(t.name, 28)}<span class="grow">${escapeHtml(t.name)}</span><span class="jgstar">${STAR(ft.includes(t.name))}</span></button>`)
         .join("")}</div>`;
+      el.querySelector("#fv-l").innerHTML = seg + (tab === "c" ? compsHtml : teamsHtml);
       const i = el.querySelector("#fv-q");
-      i.oninput = () => {
+      if (i) i.oninput = () => {
         q = i.value;
         const pos = i.selectionStart;
         draw();
@@ -4759,6 +4786,11 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         closeFull(el);
         renderTabs();
         return;
+      }
+      const tb = e.target.closest("[data-tab]");
+      if (tb) {
+        tab = tb.dataset.tab;
+        return draw();
       }
       const c = e.target.closest("[data-fc]");
       if (c) {
@@ -5411,8 +5443,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
  <div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Banca e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Banca inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>
  ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
  ${srow("cfg-met", "list", "Métodos de aposta", `${marketList().length} métodos`, "")}
- ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} competições · ${(state.favTeams || []).length} times`, "")}
- ${srow("cfg-comps", "trophy", "Competições e times", `${(state.comps || []).length} competições · ${(state.teams || []).length} times`, "")}</div>
+ ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} competições · ${(state.favTeams || []).length} times`, "")}</div>
  <div class="card grp" style="margin-top:24px">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
     byId("cfg-me").onclick = openProfile;
     el.querySelector(".thseg").onclick = e => {
@@ -5451,7 +5482,6 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     bk("cfg-bi", "bankrollInicial");
     bk("cfg-st", "stakeUnit");
     byId("cfg-tags").onclick = openTags;
-    byId("cfg-comps").onclick = openComps;
     byId("cfg-fav").onclick = openFavs;
     byId("cfg-met").onclick = openMethods;
     byId("cfg-out").onclick = signOut;
