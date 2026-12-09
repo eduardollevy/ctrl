@@ -6568,3 +6568,13 @@ a.tmc:hover * {
 .fvchip svg {
   color: var(--muted);
 }
+
+/* v10: aba Jogos + escolher jogo no + */
+.pjsh .pjd{display:flex;gap:6px;overflow-x:auto;margin:12px 0 4px;padding:0 20px;scrollbar-width:none}
+.pjsh .pjd::-webkit-scrollbar{display:none}
+.pjsh .pjd .tf{flex:none}
+.pjsh .pjl{max-height:62vh;overflow:auto;padding:0 20px 16px}
+.pjsh .pjl .aglist,.pjsh .pjl .jgh{margin-left:0;margin-right:0}
+.pjsh .jgh{position:sticky;top:0;background:var(--bg);z-index:1}
+.jgr.pkr .jgstar{color:#d9a400}
+#view-jogos .agweek{margin-bottom:6px}
