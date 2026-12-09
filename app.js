@@ -366,7 +366,7 @@
 
   try {
     var __lastTab = sessionStorage.getItem("lastTab");
-    if (__lastTab && ["dashboard", "entradas", "analises", "config"].indexOf(__lastTab) !== -1) currentTab = __lastTab;
+    void __lastTab;
   } catch (e) {}
 
   let calMonth = (function () {
@@ -2946,6 +2946,7 @@
           retorno: "",
           oddManual: ""
         };
+    if (!d.placar) d.placar = PLACAR_OPTIONS[0];
     let stakeTxt = moneyTxt(d.stake),
       retTxt = d.retorno === "" || d.retorno === null || d.retorno === undefined ? "" : moneyTxt(d.retorno),
       oddTxt =
@@ -3076,7 +3077,7 @@
         });
       if (k === "champ" || k === "home" || k === "away") pickEvent(k, d, () => grid());
       if (k === "placar")
-        pickList("Placar no momento da entrada", PLACAR_OPTIONS, d.placar, v => {
+        pickList("Placar na entrada", PLACAR_OPTIONS, d.placar, v => {
           d.placar = v;
           grid();
         });
@@ -3240,8 +3241,9 @@
   function agMotion(el) {
     const k = el.querySelector(".k3");
     if (k) {
-      const pi = AG_VIEWS.indexOf(agPrevView || agView),
-        ni = AG_VIEWS.indexOf(agView);
+      const V = isDesk() ? AG_VIEWS : ["dia", "lista"];
+      const pi = Math.max(0, V.indexOf(agPrevView || agView)),
+        ni = Math.max(0, V.indexOf(agView));
       k.style.transition = "none";
       k.style.setProperty("--i", pi);
       void k.offsetWidth;
@@ -3455,7 +3457,7 @@
   function fillSofaLinks() {
     const lo = addDays(todayIso(), -3),
       hi = addDays(todayIso(), 21);
-    const todo = state.analyses.filter(r => r.home && r.away && r.date >= lo && r.date <= hi && !/^https:\/\/www\.sofascore\.com\//.test(r.sofa || "") && !sofaTried.has(r.id)).slice(0, 6);
+    const todo = state.analyses.filter(r => r.home && r.away && r.date >= lo && r.date <= hi && !/^https:\/\/www\.sofascore\.com\//.test(r.sofa || "") && !sofaTried.has(r.id)).slice(0, 3);
     todo.forEach(r => {
       sofaTried.add(r.id);
       resolveSofa(r.home, r.away, r.date).then(u => {
@@ -3470,8 +3472,6 @@
   function sofaLink(r) {
     if (/^https:\/\/www\.sofascore\.com\//.test(r.sofa || "")) return r.sofa;
     if (r.sofa && !/^https?:/.test(r.sofa)) return sofaUrl(r.sofa);
-    const t = teamOf(r.home);
-    if (t && t.sofa) return t.sofa;
     return "";
   }
 
@@ -3489,21 +3489,17 @@
     showToast("Abrindo no Sofascore...");
     const home = a.dataset.sfh,
       away = a.dataset.sfa;
-    sofaCall({ action: "link", home, away, date: a.dataset.sfd })
-      .then(u => {
-        if (u) {
-          state.analyses.forEach(r => r.home === home && r.away === away && !r.sofa && (r.sofa = u));
-          persist();
-          return u;
-        }
-        const t = teamOf(home) || { name: home };
-        return teamSofa(t);
-      })
-      .then(u => {
-        const go = u || "https://www.sofascore.com/pt/";
-        if (w && !w.closed) w.location.href = go;
-        else window.open(go, "_blank", "noopener");
-      });
+    sofaCall({ action: "link", home, away, date: a.dataset.sfd }).then(u => {
+      if (u) {
+        state.analyses.forEach(r => r.home === home && r.away === away && !/\/match\//.test(r.sofa || "") && (r.sofa = u));
+        persist();
+        if (w && !w.closed) w.location.href = u;
+        else window.open(u, "_blank", "noopener");
+        return;
+      }
+      if (w && !w.closed) w.close();
+      showToast("Não achei esse jogo no Sofascore agora. Tente de novo mais tarde.");
+    });
   });
 
   const EXT = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
@@ -3643,7 +3639,8 @@
     const el = byId("view-analises");
     if (!el) return;
     const D = isDesk();
-    if (!agView) agView = D ? "semana" : "dia";
+    if (!agView) agView = "dia";
+    if (!D && agView === "semana") agView = "dia";
     if (!agDay) agDay = todayIso();
     keepFocus(() => {
       const ws = weekStart(agDay),
@@ -3669,7 +3666,8 @@
           : `<div class="empty">Nenhuma partida nesta semana.</div>`;
       } else if (agView === "semana") body = gridHtml(days, all, D ? 72 : 56, { mode: "short", split: D ? 2 : 1, compact: !D, splitMini: true, small: true });
       else body = today.length ? gridHtml([agDay], all, 76, { mode: "full", split: 3, compact: false, big: D, groupH: D ? 150 : 0 }) : `<div class="empty">Nenhuma partida neste dia.</div>`;
-      const seg = `<div class="seg3" role="tablist"><span class="k3"></span>${[["semana", "Semana"], ["dia", "Dia"], ["lista", "Lista"]].map(v => `<button type="button" data-v="${v[0]}" class="${agView === v[0] ? "on" : ""}">${v[1]}</button>`).join("")}</div>`;
+      const VW = D ? [["semana", "Semana"], ["dia", "Dia"], ["lista", "Lista"]] : [["dia", "Dia"], ["lista", "Lista"]];
+      const seg = `<div class="seg3${D ? "" : " seg2"}" role="tablist"><span class="k3"></span>${VW.map(v => `<button type="button" data-v="${v[0]}" class="${agView === v[0] ? "on" : ""}">${v[1]}</button>`).join("")}</div>`;
       el.innerHTML = `
  <div class="top"><h1 class="ttl">Agenda</h1><button class="btn p dsk" id="an-new" type="button">${icon("plus", 18)}Nova análise</button><button class="ib" id="an-s" type="button" aria-label="Buscar"${agSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${agSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="an-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(agSearch)}"></div>` : ""}
@@ -4339,10 +4337,10 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
   }
 
   async function teamSofa(t) {
-    if (t.sofa) return t.sofa;
+    if (t.sf) return t.sf;
     const u = await sofaCall({ action: "team", name: t.name });
-    if (u) {
-      t.sofa = u;
+    if (u && teamOf(t.name)) {
+      teamOf(t.name).sf = u;
       persist();
     }
     return u;
@@ -4350,13 +4348,17 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
 
   function openTeamSofa(name) {
     const t = teamOf(name) || { name };
-    if (t.sofa) return window.open(t.sofa, "_blank", "noopener");
+    if (t.sf) return window.open(t.sf, "_blank", "noopener");
     const w = window.open("", "_blank");
     showToast("Abrindo no Sofascore...");
     teamSofa(t).then(u => {
-      const go = u || "https://www.sofascore.com/pt/";
-      if (w && !w.closed) w.location.href = go;
-      else window.open(go, "_blank", "noopener");
+      if (u) {
+        if (w && !w.closed) w.location.href = u;
+        else window.open(u, "_blank", "noopener");
+        return;
+      }
+      if (w && !w.closed) w.close();
+      showToast("Não achei esse time no Sofascore agora. Tente de novo mais tarde.");
     });
   }
 
@@ -4371,8 +4373,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const prefetch = names => {
       names
         .map(n => teamOf(n))
-        .filter(t => t && !t.sofa)
-        .slice(0, 12)
+        .filter(t => t && !t.sf)
+        .slice(0, 4)
         .forEach(t => teamSofa(t));
     };
     const teamCard = n => `<button class="tmc" type="button" data-tm="${escapeHtml(n)}">${crest(n, 44)}<small>${escapeHtml(n)}</small></button>`;
@@ -4451,7 +4453,9 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       if (e.target.closest("[data-close]")) return closeFull(el);
       if (e.target.closest("[data-back]")) {
         open = null;
-        return draw();
+        draw();
+        el.querySelector(".body").scrollTop = 0;
+        return;
       }
       const tb = e.target.closest("[data-tab]");
       if (tb) {
@@ -4463,7 +4467,9 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       const c = e.target.closest("[data-c]");
       if (c) {
         open = c.dataset.c;
-        return draw();
+        draw();
+        el.querySelector(".body").scrollTop = 0;
+        return;
       }
       if (e.target.closest("#cp-add")) openCompSearch(draw);
       if (e.target.closest("#cp-team")) addTeam();
@@ -4976,29 +4982,48 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       `<button class="row" type="button" id="${id}"${red ? ' style="color:var(--neg)"' : ""}><span class="sic">${icon(ic, 22)}</span><span class="grow"><span class="rt">${t}</span>${sub ? `<span class="rs" style="margin-top:3px">${sub}</span>` : ""}</span>${val !== "" && val !== undefined ? `<span class="mut" style="font-weight:500">${val}</span>` : ""}${red ? "" : `<span class="chev">${icon("right", 20)}</span>`}</button>`;
     el.innerHTML = `
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
- <div class="card grp">${srow("cfg-theme", "moon", "Tema", "", THEME_LBL[mode])}
- ${srow("cfg-bank", "wallet", "Banca e stake", `Banca atual ${fmtBRL(computeStats().atual)} · stake ${fmtBRL(state.stakeUnit)}`, "")}
+ <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
+ <div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Banca e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Banca inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>
  ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
  ${srow("cfg-met", "list", "Métodos de aposta", `${marketList().length} métodos`, "")}
  ${srow("cfg-comps", "trophy", "Competições e times", `${(state.comps || []).length} competições · ${(state.teams || []).length} times`, "")}</div>
  <div class="card grp" style="margin-top:24px">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
     byId("cfg-me").onclick = openProfile;
-    byId("cfg-theme").onclick = () =>
-      pickList(
-        "Tema",
-        ["system", "light", "dark"],
-        mode,
-        v => {
-          setThemeMode(v);
-          renderConfig();
-        },
-        { label: x => THEME_LBL[x] }
-      );
-    byId("cfg-bank").onclick = openBank;
+    el.querySelector(".thseg").onclick = e => {
+      const b = e.target.closest("[data-th]");
+      if (!b) return;
+      const i = ["system", "light", "dark"].indexOf(b.dataset.th);
+      el.querySelector(".thseg .k3").style.setProperty("--i", i);
+      el.querySelectorAll(".thseg button").forEach(x => x.classList.toggle("on", x === b));
+      setTimeout(() => setThemeMode(b.dataset.th), 180);
+    };
+    const bk = (id, key, label) => {
+      const i = byId(id);
+      const save = () => {
+        const v = parseBRL(i.value);
+        if (v === state[key]) return;
+        state[key] = v;
+        i.value = moneyTxt(v);
+        persist();
+        byId("cfg-bk-sub").innerHTML = bankLine();
+        renderTabs();
+        showToast(label + " salva");
+      };
+      i.onblur = save;
+      i.onkeydown = e => e.key === "Enter" && i.blur();
+    };
+    bk("cfg-bi", "bankrollInicial", "Banca inicial");
+    bk("cfg-st", "stakeUnit", "Stake");
     byId("cfg-tags").onclick = openTags;
     byId("cfg-comps").onclick = openComps;
     byId("cfg-met").onclick = openMethods;
     byId("cfg-out").onclick = signOut;
+  }
+
+  function bankLine() {
+    const st = computeStats();
+    const pct = st.atual > 0 && state.stakeUnit > 0 ? ((state.stakeUnit / st.atual) * 100).toFixed(1).replace(".", ",") + "% da banca" : "";
+    return `Banca atual <b class="num">${fmtBRL(st.atual)}</b>${pct ? ` · 1 unidade = ${pct}` : ""}`;
   }
 
   function bankSummary() {
