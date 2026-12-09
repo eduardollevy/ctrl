@@ -6361,3 +6361,58 @@ html {
   width: auto !important;
   max-width: 360px;
 }
+/* v8: ajustes inline */
+.cfrow {
+  cursor: default;
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+.thseg {
+  width: 270px;
+  max-width: 100%;
+}
+.bkin {
+  display: flex;
+  gap: 10px;
+}
+.bkin label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.bkin input {
+  width: 130px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line2);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+}
+.bkin input:focus {
+  outline: none;
+  border-color: var(--acc);
+}
+.rs b.num {
+  color: var(--text);
+  font-weight: 600;
+}
+@media (max-width: 899px) {
+  .cfrow .thseg,
+  .cfrow .bkin {
+    width: 100%;
+    margin-left: 40px;
+  }
+  .bkin label {
+    flex: 1;
+  }
+  .bkin input {
+    width: 100%;
+  }
+}
