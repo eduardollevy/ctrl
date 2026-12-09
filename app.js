@@ -399,6 +399,53 @@
   let undoStack = [];
   let applyingRemote = false;
 
+  function ovList(k) {
+    const o = window.CTRL_OVERRIDES || {};
+    return Array.isArray(o[k]) ? o[k].filter(x => x && x.match) : [];
+  }
+
+  function compOverride(slug, name) {
+    return ovList("comps").find(o => o.match === slug || o.match === name || (o.name && o.name === name)) || null;
+  }
+
+  function renameTeamIn(s, from, to) {
+    if (!from || !to || from === to) return;
+    const dup = s.teams.find(t => t.name === to);
+    const cur = s.teams.find(t => t.name === from);
+    if (cur && dup && cur !== dup) {
+      if (!dup.eid) dup.eid = cur.eid;
+      s.teams = s.teams.filter(t => t !== cur);
+    } else if (cur) cur.name = to;
+    s.comps.forEach(c => Array.isArray(c.teams) && (c.teams = [...new Set(c.teams.map(n => (n === from ? to : n)))]));
+    (s.analyses || []).concat(s.bets || []).forEach(r => {
+      if (r.home === from) r.home = to;
+      if (r.away === from) r.away = to;
+    });
+    if (Array.isArray(s.clubs)) s.clubs = s.clubs.map(n => (n === from ? to : n));
+  }
+
+  function applyOverrides(s) {
+    ovList("teams").forEach(o => {
+      const m = String(o.match);
+      const t = s.teams.find(x => x.eid === m || x.name === m) || (o.name ? s.teams.find(x => x.name === o.name) : null);
+      if (!t) return;
+      if (o.name && t.name !== o.name) renameTeamIn(s, t.name, o.name);
+      const t2 = s.teams.find(x => x.name === (o.name || t.name));
+      if (t2 && o.logo) t2.logo = o.logo;
+    });
+    ovList("comps").forEach(o => {
+      const c = s.comps.find(x => x.slug === o.match || x.name === o.match) || (o.name ? s.comps.find(x => x.name === o.name) : null);
+      if (!c) return;
+      if (o.name && c.name !== o.name) {
+        const from = c.name;
+        c.name = o.name;
+        (s.analyses || []).concat(s.bets || []).forEach(r => r.champ === from && (r.champ = o.name));
+      }
+      if (o.logo) c.logo = o.logo;
+    });
+    return s;
+  }
+
   function migrateV2(s) {
     ["tags", "comps", "teams", "methods"].forEach(k => {
       if (!Array.isArray(s[k])) s[k] = [];
@@ -427,6 +474,7 @@
       if (!Array.isArray(r.tags)) r.tags = r.tag ? [r.tag] : [];
       delete r.tag;
     });
+    applyOverrides(s);
     return s;
   }
 
@@ -3391,7 +3439,7 @@
   }
 
   function lsrc(l) {
-    return /^https?:/.test(l) ? l : "img/" + l;
+    return /^https?:|^logos\//.test(l) ? l : "img/" + l;
   }
 
   function compLogo(c, s) {
@@ -3851,6 +3899,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         changed = true;
       }
       if (stale) state.compSync = Date.now();
+      if (changed) applyOverrides(state);
     } finally {
       syncing = false;
     }
@@ -4501,8 +4550,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       box = sh.querySelector(".cs-r");
     const norm = x => String(x).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     const has = l => (state.comps || []).some(c => c.slug === l[0] || c.name === l[1]);
-    const lg = l => ({ logo: leagueLogo(l[3]) });
-    const row = l => `<button class="si" type="button" data-r="${l[0]}"${has(l) ? " disabled" : ""}>${compLogo(lg(l), 28)}<span class="grow">${escapeHtml(l[1])}<small>${escapeHtml(l[2])}</small></span>${has(l) ? `<span class="agb">já no Ctrl</span>` : icon("right", 18)}</button>`;
+    const lg = l => ({ logo: (compOverride(l[0], l[1]) || {}).logo || leagueLogo(l[3]) });
+    const row = l => `<button class="si" type="button" data-r="${l[0]}"${has(l) ? " disabled" : ""}>${compLogo(lg(l), 28)}<span class="grow">${escapeHtml((compOverride(l[0], l[1]) || {}).name || l[1])}<small>${escapeHtml(l[2])}</small></span>${has(l) ? `<span class="agb">já no Ctrl</span>` : icon("right", 18)}</button>`;
     const crestRaw = t => `<span class="crest" style="--s:${CREST_L}px">${t.logo ? `<img src="${t.logo}" alt="" loading="lazy">` : `<b>${escapeHtml(initialsOf(t.name))}</b>`}</span>`;
     const draw = () => {
       if (pick) {
@@ -4570,6 +4619,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         });
         state.comps.push({ name: pick[1], country: pick[2], slug: pick[0], logo: leagueLogo(pick[3]), teams: names });
         state.compsRemoved = (state.compsRemoved || []).filter(x => x !== pick[0]);
+        applyOverrides(state);
         persist();
         closeSheet(sh);
         after && after();
@@ -4997,23 +5047,33 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       el.querySelectorAll(".thseg button").forEach(x => x.classList.toggle("on", x === b));
       setTimeout(() => setThemeMode(b.dataset.th), 180);
     };
-    const bk = (id, key, label) => {
+    const bk = (id, key) => {
       const i = byId(id);
+      let t = 0;
       const save = () => {
+        clearTimeout(t);
         const v = parseBRL(i.value);
-        if (v === state[key]) return;
+        if (!(v >= 0) || v === state[key]) return;
         state[key] = v;
-        i.value = moneyTxt(v);
         persist();
-        byId("cfg-bk-sub").innerHTML = bankLine();
-        renderTabs();
-        showToast(label + " salva");
+        const sub = byId("cfg-bk-sub");
+        if (sub) sub.innerHTML = bankLine();
       };
-      i.onblur = save;
-      i.onkeydown = e => e.key === "Enter" && i.blur();
+      i.addEventListener("focus", () => setTimeout(() => i.select(), 0));
+      i.addEventListener("input", () => {
+        clearTimeout(t);
+        t = setTimeout(save, 500);
+      });
+      i.addEventListener("blur", () => {
+        save();
+        i.value = moneyTxt(state[key]);
+      });
+      i.addEventListener("keydown", e => {
+        if (e.key === "Enter") i.blur();
+      });
     };
-    bk("cfg-bi", "bankrollInicial", "Banca inicial");
-    bk("cfg-st", "stakeUnit", "Stake");
+    bk("cfg-bi", "bankrollInicial");
+    bk("cfg-st", "stakeUnit");
     byId("cfg-tags").onclick = openTags;
     byId("cfg-comps").onclick = openComps;
     byId("cfg-met").onclick = openMethods;

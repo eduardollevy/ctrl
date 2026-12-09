@@ -1,0 +1,1 @@
+Logos personalizadas de competições. Usadas pelo overrides.js.
