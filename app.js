@@ -1766,6 +1766,7 @@
 
   const ICN = {
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
+    swap: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/>',
     bola: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.6 2.6-1.4 4.3H9.8l-1.4-4.3z"/><path d="M12 3v4.6M15.6 10.2l4.8-1.5M14.2 14.5l2.9 4M9.8 14.5l-2.9 4M8.4 10.2 3.6 8.7"/>',
     star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
@@ -1835,6 +1836,15 @@
     ["config", "Ajustes", "sliders"]
   ];
 
+  // Modo apostador: Entradas, Painel, banca e métodos só aparecem com ele ligado
+  function apostOn() {
+    return state && state.modoAposta === undefined ? !!(state.bets || []).length : !!(state && state.modoAposta);
+  }
+
+  function tabsNow() {
+    return TABS.filter(t => apostOn() || (t[0] !== "entradas" && t[0] !== "dashboard"));
+  }
+
   function sBRL(n) {
     return (n > 0 ? "+" : "") + fmtBRL(n);
   }
@@ -1891,7 +1901,7 @@
   function renderShell() {
     const app = byId("app");
     app.innerHTML = `
- <header class="dtop" id="dtop"><div class="lg"><span class="ball" style="width:24px;height:24px"></span>Ctrl</div><div id="topTabs"><span class="ind" id="topInd"></span>${TABS.map(t => `<button class="it" data-t="${t[0]}" type="button">${t[1]}</button>`).join("")}</div><div class="dtop-r">${isMobileDevice() ? "" : `<button class="ib flat" id="fs-btn" type="button" title="Tela cheia" aria-label="Tela cheia">${icon("expand", 20)}</button>`}</div></header>
+ <header class="dtop" id="dtop"><div class="lg"><span class="ball" style="width:24px;height:24px"></span>Ctrl</div><div id="topTabs"><span class="ind" id="topInd"></span>${tabsNow().map(t => `<button class="it" data-t="${t[0]}" type="button">${t[1]}</button>`).join("")}</div><div class="dtop-r">${isMobileDevice() ? "" : `<button class="ib flat" id="fs-btn" type="button" title="Tela cheia" aria-label="Tela cheia">${icon("expand", 20)}</button>`}</div></header>
  ${sideHtml()}
  <div class="shell">
   <section class="view" id="view-dashboard"></section>
@@ -1901,7 +1911,7 @@
   <section class="view" id="view-config"></section>
  </div>
  <div class="fadeb"></div>
- <nav class="nav" id="nav" aria-label="Navegação principal"><span class="nav-ind" id="navInd"></span>${TABS.map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}</nav>
+ <nav class="nav" id="nav" aria-label="Navegação principal"><span class="nav-ind" id="navInd"></span>${tabsNow().map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}</nav>
  <div id="layer"></div>`;
     indReady = false;
     lastAnimTab = null;
@@ -1935,7 +1945,7 @@
 
   function sideHtml() {
     const d = new Date().getDate();
-    return `<aside class="sb${sideCollapsed ? " col" : ""}" id="sb" aria-label="barra lateral"><span class="sb-ind" id="sbInd"></span><div class="sb-lg"><span class="sb-mk" id="sb-open" data-tip="abrir"><span class="ball sb-ball"></span><span class="sb-ex">${icon("panel", 20)}</span></span><span class="t">Ctrl</span><button class="sb-tg" id="sb-tg" data-tip="toggle" type="button" aria-label="recolher barra lateral">${icon("panel", 20)}</button></div><nav class="sb-nav">${TABS.map(t => `<button class="it sbb" data-t="${t[0]}" data-tip="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 22)}<span class="t">${t[1]}</span></button>`).join("")}</nav></aside>`;
+    return `<aside class="sb${sideCollapsed ? " col" : ""}" id="sb" aria-label="barra lateral"><span class="sb-ind" id="sbInd"></span><div class="sb-lg"><span class="sb-mk" id="sb-open" data-tip="abrir"><span class="ball sb-ball"></span><span class="sb-ex">${icon("panel", 20)}</span></span><span class="t">Ctrl</span><button class="sb-tg" id="sb-tg" data-tip="toggle" type="button" aria-label="recolher barra lateral">${icon("panel", 20)}</button></div><nav class="sb-nav">${tabsNow().map(t => `<button class="it sbb" data-t="${t[0]}" data-tip="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 22)}<span class="t">${t[1]}</span></button>`).join("")}</nav></aside>`;
   }
 
   function sidePill() {
@@ -2102,6 +2112,7 @@
   });
 
   function goTab(t) {
+    if (!tabsNow().some(x => x[0] === t)) return;
     if (t === currentTab) return;
     currentTab = t;
     renderTabs();
@@ -2110,6 +2121,7 @@
 
   function renderTabs() {
     if (!byId("nav")) return;
+    if (!tabsNow().some(x => x[0] === currentTab)) currentTab = "analises";
     try {
       sessionStorage.setItem("lastTab", currentTab);
     } catch (e) {}
@@ -3009,6 +3021,7 @@
     if (!edit) titleSwitch(el, "bet", j);
     el.classList.add("two");
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
+    inBlock(el);
     const an = edit ? state.analyses.find(r => r.linkedBetId === b.id) : null;
     const head = () => {
       el.querySelector("#an-h").innerHTML = evHead({
@@ -3019,9 +3032,9 @@
         placar: "",
         champ: d.champ,
         tag: an ? tagOf(an) : null,
-        foot: (an ? tagsFull(an, 18) : "") + (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/#id:\d+/.test((an && an.sofa) || d.sofa || "") ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : ""),
         extra: ""
       });
+      el.querySelector("#an-f").innerHTML = (an ? tagsFull(an, 18) : "") + (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/#id:\d+/.test((an && an.sofa) || d.sofa || "") ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : "");
     };
     head();
     el.querySelector("#an-h").addEventListener("click", ev => {
@@ -3750,7 +3763,7 @@
 
   function listRow(r) {
     const sent = !!r.linkedBetId;
-    return `<div class="agr" data-id="${r.id}"><span class="agrt num">${escapeHtml(r.hora || "00:00")}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b><span>${escapeHtml(r.champ || "")}${r.sup ? " · " + escapeHtml(superioridadeLabel(r.sup, r.home, r.away)) : ""}</span></span><span class="agrg">${tagIcos(r, 16)}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Remover de Entradas" : "Enviar para Entradas"}">${icon(sent ? "check" : "send", 17)}</button></span></div>`;
+    return `<div class="agr" data-id="${r.id}"><span class="agrt num">${escapeHtml(r.hora || "00:00")}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b><span>${escapeHtml(r.champ || "")}${r.sup ? " · " + escapeHtml(superioridadeLabel(r.sup, r.home, r.away)) : ""}</span></span><span class="agrg">${tagIcos(r, 16)}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Remover de Entradas" : "Enviar para Entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
   }
 
   // ===== Jogos (tabela jogos no Supabase, atualizada todo dia às 4h) =====
@@ -3892,22 +3905,111 @@
     return `<span class="crest" style="--s:${CREST_S}px">${logo ? `<img src="${logo}" alt="" loading="lazy">` : `<b>${escapeHtml(initialsOf(name))}</b>`}</span>`;
   }
 
-  function jogoRow(j) {
+  // ===== Placar ao vivo e resultados (scoreboard da ESPN, direto do aparelho) =====
+  let LIVE = {};
+  const liveAt = {};
+  try {
+    LIVE = JSON.parse(localStorage.getItem("ctrl.live") || "{}") || {};
+  } catch (e) {}
+
+  function jst(j) {
+    const L = LIVE[j.id];
+    if (L) return L;
+    const s = j.status || "";
+    return { state: /IN_PROGRESS|HALFTIME|FIRST_HALF|SECOND_HALF/i.test(s) ? "in" : /FINAL|FULL_TIME/i.test(s) ? "post" : "pre" };
+  }
+
+  async function fetchScores(day, force) {
+    if (!day || day > todayIso()) return;
+    const ttl = day === todayIso() ? 45000 : day === addDays(todayIso(), -1) ? 300000 : 6 * 3600000;
+    if (!force && liveAt[day] && Date.now() - liveAt[day] < ttl) return;
+    liveAt[day] = Date.now();
+    const ds = day.replace(/-/g, "");
+    const res = await Promise.all(coveredSlugs().map(sl => espnJson(ESPN_SITE + sl + "/scoreboard?dates=" + ds).catch(() => null)));
+    let ch = false;
+    res.forEach(sb =>
+      ((sb && sb.events) || []).forEach(e => {
+        const c = (e.competitions || [])[0];
+        if (!c) return;
+        const h = c.competitors.find(x => x.homeAway === "home"),
+          a = c.competitors.find(x => x.homeAway === "away");
+        const t = (e.status && e.status.type) || {};
+        const v = { state: t.state || "pre", clock: (e.status && e.status.displayClock) || "", det: t.shortDetail || "", ht: /HALFTIME/i.test(t.name || ""), hs: h ? h.score : "", as: a ? a.score : "" };
+        const o = LIVE[e.id];
+        if (!o || o.state !== v.state || o.hs !== v.hs || o.as !== v.as || o.clock !== v.clock) {
+          LIVE[e.id] = v;
+          ch = true;
+        }
+      })
+    );
+    if (!ch) return;
+    const keep = {};
+    Object.keys(LIVE)
+      .slice(-1500)
+      .forEach(k => (keep[k] = LIVE[k]));
+    LIVE = keep;
+    try {
+      localStorage.setItem("ctrl.live", JSON.stringify(LIVE));
+    } catch (e) {}
+    let pc = false;
+    state.analyses.forEach(r => {
+      const L = r.jogo && LIVE[r.jogo];
+      if (L && L.state === "post" && L.hs !== "" && r.final !== L.hs + " x " + L.as) {
+        r.final = L.hs + " x " + L.as;
+        pc = true;
+      }
+    });
+    if (pc) persist();
+    if (currentTab === "jogos") renderJogos();
+    if (currentTab === "analises") renderAnalises();
+  }
+
+  setInterval(() => {
+    if (document.hidden) return;
+    if (currentTab === "jogos" && (jgDay === todayIso() || jgMode === "live")) fetchScores(todayIso(), true).catch(() => {});
+  }, 60000);
+
+  function jogoTime(j) {
+    const L = jst(j);
+    if (L.state === "post") return `<span class="jgfim">Fim</span>`;
+    if (L.state === "in") return `<em class="live">${L.ht ? "Intervalo" : escapeHtml(L.clock || "Ao vivo")}</em>`;
+    return escapeHtml(j.hora || "");
+  }
+
+  function jogoRow(j, liga) {
     const st = !!starredOf(j.id);
-    const live = /IN_PROGRESS|HALFTIME|FIRST_HALF|SECOND_HALF/i.test(j.status || ""),
-      fim = /FINAL|FULL_TIME/i.test(j.status || "");
-    return `<button class="jgr${st ? " on" : ""}" type="button" data-jg="${j.id}"><span class="agrt num">${fim ? "Fim" : live ? `<em class="live">Ao vivo</em>` : escapeHtml(j.hora || "")}</span><span class="agst jgst"><span>${jogoCrest(j.mandante, j.mandante_logo)}<em>${escapeHtml(j.mandante)}</em></span><span>${jogoCrest(j.visitante, j.visitante_logo)}<em>${escapeHtml(j.visitante)}</em></span></span><span class="jgstar" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</span></button>`;
+    const L = jst(j);
+    const sc = L.state !== "pre" && L.hs !== undefined && L.hs !== "";
+    const win = sc && L.state === "post" ? (Number(L.hs) > Number(L.as) ? "h" : Number(L.as) > Number(L.hs) ? "a" : "") : "";
+    const lg = liga ? `<span class="jglg">${compLogo(compRowOf(j.slug), 14)}<span>${escapeHtml(ligaNome(j.slug))}</span></span>` : "";
+    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"><span class="agrt num">${jogoTime(j)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, j.mandante_logo)}<em>${escapeHtml(j.mandante)}</em></span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, j.visitante_logo)}<em>${escapeHtml(j.visitante)}</em></span></span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
+  }
+
+  function compRowOf(sl) {
+    const c = (state.comps || []).find(x => x.slug === sl);
+    if (c) return c;
+    const l = LIGAS.find(x => x.slug === sl),
+      e = ESPN_LEAGUES.find(x => x[0] === sl);
+    const id = (l && l.logo) || (e && e[3]) || "";
+    return { logo: id ? leagueLogo(id) : "" };
   }
 
   const STAR = on => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
 
-  function jogosHtml(day, qq, rowFn) {
+  function jogosHtml(day, qq, rowFn, mode) {
     loadJogos();
     rowFn = rowFn || jogoRow;
     const q = normTeam(qq || "");
-    let list = JOGOS.filter(j => j.data === day && coveredSlugs().includes(j.slug));
+    const cov = coveredSlugs();
+    let list = mode === "live" ? JOGOS.filter(j => cov.includes(j.slug) && jst(j).state === "in") : JOGOS.filter(j => j.data === day && cov.includes(j.slug));
     if (q) list = list.filter(j => [j.mandante, j.visitante, ligaNome(j.slug)].some(x => normTeam(x).includes(q)));
-    if (!list.length) return `<div class="empty">${JOGOS.length ? "Nenhum jogo neste dia." : jogosLoading ? "Carregando jogos..." : "Nenhum jogo encontrado."}</div>`;
+    if (!list.length) return `<div class="empty">${mode === "live" ? "Nenhum jogo ao vivo agora." : JOGOS.length ? "Nenhum jogo neste dia." : jogosLoading ? "Carregando jogos..." : "Nenhum jogo encontrado."}</div>`;
+    if (mode === "hora")
+      return `<div class="aglist jgl">${list
+        .slice()
+        .sort((a, b) => (a.inicio || a.hora || "").localeCompare(b.inicio || b.hora || ""))
+        .map(j => rowFn(j, true))
+        .join("")}</div>`;
     const favC = state.favComps || [],
       favT = (state.favTeams || []).map(normTeam);
     const isFavT = j => favT.includes(normTeam(j.mandante)) || favT.includes(normTeam(j.visitante)) || favT.includes(normTeam(teamOf(j.mandante) ? teamOf(j.mandante).name : "")) || favT.includes(normTeam(teamOf(j.visitante) ? teamOf(j.visitante).name : ""));
@@ -3924,11 +4026,330 @@
     return groups
       .map(([sl, nome, js]) => {
         const c = sl === "fav" ? null : (state.comps || []).find(x => x.slug === sl) || { logo: (LIGAS.find(l => l.slug === sl) || {}).logo ? leagueLogo((LIGAS.find(l => l.slug === sl) || {}).logo) : "" };
-        return `<div class="jgh">${sl === "fav" ? `<span class="jgfav">${STAR(true)}</span>` : compLogo(c, 22)}<b>${escapeHtml(nome)}</b>${sl !== "fav" && favC.includes(sl) ? `<span class="jgfs">${STAR(true)}</span>` : ""}<span class="mut num">${js.length}</span></div><div class="aglist jgl">${js.map(rowFn).join("")}</div>`;
+        return `<div class="jgh">${sl === "fav" ? `<span class="jgfav">${STAR(true)}</span>` : compLogo(c, 22)}<b>${escapeHtml(nome)}</b>${sl !== "fav" && favC.includes(sl) ? `<span class="jgfs">${STAR(true)}</span>` : ""}<span class="mut num">${js.length}</span></div><div class="aglist jgl">${js.map(x => rowFn(x)).join("")}</div>`;
       })
       .join("");
   }
 
+  // ===== Tela da partida (dados do summary da ESPN, atualiza sozinha ao vivo) =====
+  const EV_PT = { goal: "Gol", "own-goal": "Gol contra", "penalty---scored": "Gol de pênalti", "yellow-card": "Cartão amarelo", "red-card": "Cartão vermelho", "yellow-red-card": "Segundo amarelo", substitution: "Substituição" };
+  const ST_PT = [
+    ["possessionPct", "Posse de bola", "%"],
+    ["totalShots", "Finalizações"],
+    ["shotsOnTarget", "No alvo"],
+    ["blockedShots", "Bloqueadas"],
+    ["wonCorners", "Escanteios"],
+    ["foulsCommitted", "Faltas"],
+    ["offsides", "Impedimentos"],
+    ["saves", "Defesas"],
+    ["yellowCards", "Cartões amarelos"],
+    ["redCards", "Cartões vermelhos"],
+    ["accuratePasses", "Passes certos"],
+    ["totalPasses", "Passes"],
+    ["totalTackles", "Desarmes"],
+    ["interceptions", "Interceptações"]
+  ];
+
+  function openJogo(id) {
+    const j = JOGOS.find(x => x.id === id);
+    if (!j) return;
+    let S = null,
+      tab = "resumo",
+      timer = 0,
+      err = false;
+    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl jdttl">${compLogo(compRowOf(j.slug), 22)}<span>${escapeHtml(ligaNome(j.slug))}</span></h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div id="jd"></div></div></div>`);
+    el.classList.add("jdf");
+    const comp = () => (S && S.header && S.header.competitions && S.header.competitions[0]) || null;
+    const side = ha => {
+      const c = comp();
+      return c ? c.competitors.find(x => x.homeAway === ha) : null;
+    };
+    const stateNow = () => {
+      const c = comp();
+      if (c && c.status && c.status.type) return { state: c.status.type.state, clock: c.status.displayClock, ht: /HALFTIME/i.test(c.status.type.name || ""), det: c.status.type.shortDetail };
+      return jst(j);
+    };
+    const hero = () => {
+      const L = stateNow();
+      const h = side("home"),
+        a = side("away");
+      const hs = h ? h.score : LIVE[j.id] && LIVE[j.id].hs,
+        as = a ? a.score : LIVE[j.id] && LIVE[j.id].as;
+      const x = new Date(j.data + "T12:00");
+      const mid =
+        L.state === "pre"
+          ? `<b class="jdhr num">${escapeHtml(j.hora || "")}</b><small>${escapeHtml(dayLabel(j.data))}</small>`
+          : `<b class="jdsc num">${escapeHtml(hs || "0")}<i>-</i>${escapeHtml(as || "0")}</b><small class="${L.state === "in" ? "live" : ""}">${L.state === "in" ? (L.ht ? "Intervalo" : escapeHtml(L.clock || "Ao vivo")) : "Encerrado"}</small>`;
+      const st = !!starredOf(j.id);
+      const sofa = sofaA({ home: j.mandante, away: j.visitante, date: j.data, sofa: (starredOf(j.id) || {}).sofa }, "sfl", `Sofascore${EXT}`);
+      return `<div class="jdh"><div class="jdt">${jogoCrestL(j.mandante, j.mandante_logo)}<b>${escapeHtml(j.mandante)}</b></div><div class="jdm">${mid}</div><div class="jdt">${jogoCrestL(j.visitante, j.visitante_logo)}<b>${escapeHtml(j.visitante)}</b></div></div>
+ <div class="jdact"><button class="jdstar${st ? " on" : ""}" type="button" data-jds>${STAR(st)}${st ? "Na Agenda" : "Colocar na Agenda"}</button>${sofa}</div>`;
+    };
+    const tabs = () => {
+      const T = [["resumo", "Resumo"], ["stats", "Estatísticas"], ["esc", "Escalações"], ["tab", "Classificação"], ["info", "Info"]];
+      return `<div class="jdtabs">${T.map(t => `<button class="tf${tab === t[0] ? " on" : ""}" type="button" data-jt="${t[0]}">${t[1]}</button>`).join("")}</div>`;
+    };
+    const none = t => `<div class="empty jde">${t}</div>`;
+    const resumo = () => {
+      const L = stateNow();
+      const ke = ((S && S.keyEvents) || []).filter(k => k.type && (k.scoringPlay || /card/.test(k.type.type || "") || k.type.type === "substitution"));
+      const hid = side("home") && side("home").team.id;
+      const evs = ke
+        .map(k => {
+          const tp = k.type.type || "";
+          const goal = k.scoringPlay || /goal|scored/.test(tp);
+          const ps = (k.participants || []).map(p => p.athlete && p.athlete.displayName).filter(Boolean);
+          const home = k.team && k.team.id === hid;
+          const ic = goal ? `<span class="jdi g">${BALL}</span>` : tp === "substitution" ? `<span class="jdi s">${icon("swap", 15)}</span>` : `<span class="jdi c ${/red/.test(tp) ? "r" : "y"}"></span>`;
+          const main = goal ? `<b>${escapeHtml(ps[0] || "Gol")}</b>${ps[1] ? `<small>${tp.includes("own") ? "contra" : "assistência de " + escapeHtml(ps[1])}</small>` : /penalty/.test(tp) ? "<small>pênalti</small>" : ""}` : tp === "substitution" ? `<b>${escapeHtml(ps[0] || "")}</b><small>sai ${escapeHtml(ps[1] || "")}</small>` : `<b>${escapeHtml(ps[0] || "")}</b><small>${EV_PT[tp] || ""}</small>`;
+          return `<div class="jdev ${home ? "h" : "a"}${goal ? " gl" : ""}"><span class="jdmin num">${escapeHtml((k.clock && k.clock.displayValue) || "")}</span>${ic}<span class="jdtx">${main}</span></div>`;
+        })
+        .join("");
+      return `${pressure()}${evs ? `<p class="pkh">Lances</p><div class="jdevs">${evs}</div>` : L.state === "pre" ? none("A partida ainda não começou.") : none("Nenhum lance importante ainda.")}`;
+    };
+    const pressure = () => {
+      const com = (S && S.commentary) || [];
+      if (!com.length) return "";
+      const hn = side("home") && side("home").team.displayName;
+      const W = { goal: 5, "shot-on-target": 3, "shot-off-target": 2, "shot-blocked": 1.5, "corner-awarded": 1.5, offside: 0.5 };
+      let maxMin = 90;
+      const pts = [];
+      com.forEach(c => {
+        if (!c.play || !c.play.type || !c.time) return;
+        const tp = c.play.type.type || "";
+        const w = W[tp] || (/goal/.test(tp) ? 5 : 0);
+        if (!w) return;
+        const m = (c.time.value || 0) / 60;
+        maxMin = Math.max(maxMin, Math.ceil(m));
+        pts.push({ m, w, h: c.play.team && c.play.team.displayName === hn, g: /goal/.test(tp) });
+      });
+      if (!pts.length) return "";
+      const B = Math.ceil(maxMin / 2),
+        hv = new Array(B).fill(0),
+        av = new Array(B).fill(0);
+      pts.forEach(p => {
+        const b = Math.min(B - 1, Math.floor(p.m / 2));
+        for (let d = -2; d <= 2; d++) {
+          const i = b + d;
+          if (i < 0 || i >= B) continue;
+          const f = [0.25, 0.6, 1, 0.6, 0.25][d + 2];
+          (p.h ? hv : av)[i] += p.w * f;
+        }
+      });
+      const mx = Math.max(4, ...hv, ...av);
+      const bw = 300 / B;
+      const bar = (v, i, up) => {
+        const hgt = (v / mx) * 46;
+        return hgt > 0.4 ? `<rect x="${(i * bw + 0.4).toFixed(2)}" y="${up ? 50 - hgt : 50}" width="${(bw - 0.8).toFixed(2)}" height="${hgt.toFixed(2)}" rx="0.8" class="${up ? "ph" : "pa"}"/>` : "";
+      };
+      const gx = pts.filter(p => p.g).map(p => `<circle cx="${((p.m / 2) * bw).toFixed(1)}" cy="${p.h ? 4 : 96}" r="2.6" class="${p.h ? "ph" : "pa"}"/>`).join("");
+      const ht = (45 / 2) * bw;
+      return `<p class="pkh">Pressão no jogo</p><div class="jdpr"><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="Gráfico de pressão">${hv.map((v, i) => bar(v, i, true)).join("")}${av.map((v, i) => bar(v, i, false)).join("")}<line x1="0" y1="50" x2="300" y2="50" class="pz"/><line x1="${ht.toFixed(1)}" y1="0" x2="${ht.toFixed(1)}" y2="100" class="pht"/>${gx}</svg><div class="jdprl"><span><i class="ph"></i>${escapeHtml(j.mandante)}</span><span><i class="pa"></i>${escapeHtml(j.visitante)}</span></div><small class="mut">Calculado pelas finalizações, escanteios e gols de cada time.</small></div>`;
+    };
+    const stats = () => {
+      const T = (S && S.boxscore && S.boxscore.teams) || [];
+      const hid = side("home") && side("home").team.id;
+      const h = T.find(t => t.team.id === hid) || T[0],
+        a = T.find(t => t !== h);
+      if (!h || !a || stateNow().state === "pre") return none("As estatísticas aparecem quando a partida começar.");
+      const val = (t, k) => {
+        const x = (t.statistics || []).find(s => s.name === k);
+        return x ? Number(x.displayValue) : null;
+      };
+      return `<div class="jdst">${ST_PT.map(([k, lbl, u]) => {
+        const x = val(h, k),
+          y = val(a, k);
+        if (x === null || y === null) return "";
+        const tot = x + y || 1;
+        const f = n => (u === "%" ? Math.round(n) + "%" : String(n));
+        return `<div class="jdsr"><div class="jdsl"><b class="num${x > y ? " hi" : ""}">${f(x)}</b><span>${lbl}</span><b class="num${y > x ? " hi" : ""}">${f(y)}</b></div><div class="jdsb"><i class="ph" style="width:${((x / tot) * 100).toFixed(1)}%"></i><i class="pa" style="width:${((y / tot) * 100).toFixed(1)}%"></i></div></div>`;
+      }).join("")}</div>`;
+    };
+    const escal = () => {
+      const R = (S && S.rosters) || [];
+      if (!R.length || !R.some(r => (r.roster || []).some(p => p.starter))) return none("As escalações saem perto do início da partida.");
+      const col = r => {
+        const ro = r.roster || [];
+        const st = ro.filter(p => p.starter).sort((a, b) => Number(a.formationPlace) - Number(b.formationPlace));
+        const sb = ro.filter(p => !p.starter);
+        const pl = p => `<li><span class="num">${escapeHtml(p.jersey || "")}</span><em>${escapeHtml((p.athlete && (p.athlete.shortName || p.athlete.displayName)) || "")}</em>${p.subbedOut ? `<i class="so">${icon("down", 12)}</i>` : ""}${p.subbedIn ? `<i class="si2">${icon("down", 12)}</i>` : ""}</li>`;
+        return `<div class="jdl"><div class="jdlh">${jogoCrest(r.team.displayName, "")}<b>${escapeHtml(r.formation || "")}</b></div><ul>${st.map(pl).join("")}</ul>${sb.length ? `<p class="jdls">Reservas</p><ul class="sub">${sb.map(pl).join("")}</ul>` : ""}</div>`;
+      };
+      const h = R.find(r => r.homeAway === "home") || R[0],
+        a = R.find(r => r !== h);
+      return `<div class="jdls2">${col(h)}${a ? col(a) : ""}</div>`;
+    };
+    const tabela = () => {
+      const G = (S && S.standings && S.standings.groups) || [];
+      if (!G.length) return none("Classificação indisponível para esta competição.");
+      const hn = normTeam(j.mandante),
+        an = normTeam(j.visitante);
+      return G.map(g => {
+        const E = (g.standings && g.standings.entries) || [];
+        const sv = (e, k) => {
+          const x = (e.stats || []).find(s => s.name === k);
+          return x ? x.displayValue : "";
+        };
+        return `${G.length > 1 ? `<p class="pkh">${escapeHtml(g.header || "")}</p>` : ""}<table class="jdtb"><thead><tr><th>#</th><th class="tm">Time</th><th>J</th><th>SG</th><th>Pts</th></tr></thead><tbody>${E.map(e => {
+          const nm = typeof e.team === "string" ? e.team : (e.team && e.team.displayName) || "";
+          const me = [hn, an].includes(normTeam(nm));
+          return `<tr class="${me ? "me" : ""}"><td class="num">${escapeHtml(sv(e, "rank"))}</td><td class="tm"><span>${crest(nm, 18)}<em>${escapeHtml(nm)}</em></span></td><td class="num">${escapeHtml(sv(e, "gamesPlayed"))}</td><td class="num">${escapeHtml(sv(e, "pointDifferential"))}</td><td class="num"><b>${escapeHtml(sv(e, "points"))}</b></td></tr>`;
+        }).join("")}</tbody></table>`;
+      }).join("");
+    };
+    const info = () => {
+      const v = S && S.gameInfo && S.gameInfo.venue;
+      const lf = (S && S.lastFiveGames) || [];
+      const RES = { W: ["V", "w"], D: ["E", "d"], L: ["D", "l"] };
+      const forma = lf
+        .map(t => `<div class="jdfm"><span class="jdfmt">${jogoCrest(t.team.displayName, "")}<em>${escapeHtml(t.team.displayName)}</em></span><span class="jdfmc">${(t.events || []).map(e => `<i class="${(RES[e.gameResult] || ["-", ""])[1]}" title="${escapeHtml((e.atVs === "@" ? "fora, " : "casa, ") + ((e.opponent && e.opponent.displayName) || "") + " " + (e.score || ""))}">${(RES[e.gameResult] || ["-"])[0]}</i>`).join("")}</span></div>`)
+        .join("");
+      const x = new Date(j.data + "T12:00");
+      return `<div class="jdinfo">${v ? `<div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName || "")}</b>${v.address ? `<small>${escapeHtml([v.address.city, v.address.country].filter(Boolean).join(", "))}</small>` : ""}</div>` : ""}<div class="jdir"><span>Data</span><b>${escapeHtml(WDAY[x.getDay()] + ", " + fmtDay(j.data))} às ${escapeHtml(j.hora || "")}</b></div>${forma ? `<p class="pkh">Últimos jogos</p>${forma}` : ""}</div>`;
+    };
+    const draw = () => {
+      if (!el.isConnected) return;
+      const body = !S ? (err ? none("Não consegui carregar os detalhes agora. Use o Sofascore.") : `<div class="empty jde">Carregando...</div>`) : tab === "resumo" ? resumo() : tab === "stats" ? stats() : tab === "esc" ? escal() : tab === "tab" ? tabela() : info();
+      const sc = el.querySelector(".body").scrollTop;
+      el.querySelector("#jd").innerHTML = hero() + tabs() + `<div class="jdb">${body}</div>`;
+      el.querySelector(".body").scrollTop = sc;
+      applySlide(el.querySelector(".jdb"));
+      const on = el.querySelector(".jdtabs .on");
+      if (on) on.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    };
+    const load = async () => {
+      try {
+        S = await espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id);
+        err = false;
+        const c = comp();
+        if (c) {
+          const h = side("home"),
+            a = side("away"),
+            t = c.status.type;
+          LIVE[j.id] = { state: t.state, clock: c.status.displayClock || "", det: t.shortDetail || "", ht: /HALFTIME/i.test(t.name || ""), hs: h ? h.score : "", as: a ? a.score : "" };
+        }
+      } catch (e) {
+        err = !S;
+      }
+      draw();
+      clearTimeout(timer);
+      if (el.isConnected && stateNow().state === "in") timer = setTimeout(load, 30000);
+    };
+    draw();
+    load();
+    const TB = ["resumo", "stats", "esc", "tab", "info"];
+    swipeNav(
+      el,
+      ".jdb",
+      dir => TB[TB.indexOf(tab) + dir] !== undefined,
+      dir => {
+        tab = TB[TB.indexOf(tab) + dir];
+        draw();
+      }
+    );
+    el.addEventListener("click", e => {
+      const tt = e.target.closest("[data-jt]");
+      if (tt && tt.dataset.jt !== tab) slideDir = TB.indexOf(tt.dataset.jt) > TB.indexOf(tab) ? "r" : "l";
+      if (e.target.closest("[data-close]")) {
+        clearTimeout(timer);
+        closeFull(el);
+        if (currentTab === "jogos") renderJogos();
+        return;
+      }
+      const t = e.target.closest("[data-jt]");
+      if (t) {
+        tab = t.dataset.jt;
+        return draw();
+      }
+      if (e.target.closest("[data-jds]")) {
+        toggleJogo(j.id);
+        draw();
+      }
+    });
+  }
+
+  const BALL = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.6 2.6-1.4 4.3H9.8l-1.4-4.3z"/></svg>`;
+
+  function jogoCrestL(name, logo) {
+    const t = teamOf(name);
+    if (t && t.logo) return crest(name, 56);
+    return `<span class="crest" style="--s:56px">${logo ? `<img src="${logo}" alt="" loading="lazy">` : `<b>${escapeHtml(initialsOf(name))}</b>`}</span>`;
+  }
+
+  // ===== Deslizar para os lados (dias na Agenda/Jogos, abas da partida) =====
+  let slideDir = "";
+
+  function applySlide(t) {
+    if (!t || !slideDir) return;
+    t.classList.add("sin-" + slideDir);
+    slideDir = "";
+  }
+
+  function swipeNav(root, sel, can, act) {
+    let x0 = 0,
+      y0 = 0,
+      t = null,
+      lock = null,
+      dx = 0;
+    root.addEventListener(
+      "touchstart",
+      e => {
+        t = null;
+        if (e.touches.length > 1 || e.target.closest(".jdtabs,.agtags,.pjd,input,textarea,.seg3")) return;
+        const x = e.target.closest(sel);
+        if (!x || !root.contains(x)) return;
+        t = x;
+        x0 = e.touches[0].clientX;
+        y0 = e.touches[0].clientY;
+        lock = null;
+        dx = 0;
+      },
+      { passive: true }
+    );
+    root.addEventListener(
+      "touchmove",
+      e => {
+        if (!t) return;
+        dx = e.touches[0].clientX - x0;
+        const dy = e.touches[0].clientY - y0;
+        if (lock === null && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "y";
+        if (lock !== "x") return;
+        const dir = dx < 0 ? 1 : -1;
+        const k = can(dir) ? 0.9 : 0.25;
+        t.style.transition = "none";
+        t.style.transform = `translateX(${dx * k}px)`;
+        t.style.opacity = String(1 - Math.min(0.35, Math.abs(dx * k) / 700));
+      },
+      { passive: true }
+    );
+    const end = () => {
+      if (!t) return;
+      const el = t;
+      t = null;
+      if (lock !== "x") return;
+      const dir = dx < 0 ? 1 : -1;
+      if (Math.abs(dx) > 60 && can(dir)) {
+        el.style.transition = "transform .16s cubic-bezier(.4,0,1,1), opacity .16s";
+        el.style.transform = `translateX(${dir > 0 ? -45 : 45}%)`;
+        el.style.opacity = "0";
+        setTimeout(() => {
+          slideDir = dir > 0 ? "r" : "l";
+          act(dir);
+        }, 140);
+      } else {
+        el.style.transition = "transform .3s cubic-bezier(.2,1.3,.4,1), opacity .2s";
+        el.style.transform = "";
+        el.style.opacity = "";
+      }
+    };
+    root.addEventListener("touchend", end);
+    root.addEventListener("touchcancel", end);
+  }
+
+  let jgMode = "liga";
+  try {
+    jgMode = localStorage.getItem("ctrl.jgmode") || "liga";
+  } catch (e) {}
   let jgDay = null,
     jgSearch = "",
     jgSearchOpen = false,
@@ -3950,12 +4371,30 @@
           return `<button class="agd${d === jgDay ? " on" : ""}${d === todayIso() ? " today" : ""}" type="button" data-day="${d}"><span class="w">${DOW[(x.getDay() + 6) % 7]}</span><b class="num">${x.getDate()}</b><i${n ? ' class="has"' : ""}></i></button>`;
         })
         .join("");
+      const MO = [["liga", "Liga"], ["hora", "Horário"], ["live", "Ao vivo"]];
+      const mi = Math.max(0, MO.findIndex(m => m[0] === jgMode));
+      const jgSeg = `<div class="seg3 jgseg" role="tablist" style="--i:${mi}"><span class="k3" style="--i:${mi}"></span>${MO.map(m => `<button type="button" data-jm="${m[0]}" class="${jgMode === m[0] ? "on" : ""}">${m[1]}</button>`).join("")}</div>`;
+      fetchScores(jgDay).catch(() => {});
+      if (jgMode === "live") fetchScores(todayIso()).catch(() => {});
       el.innerHTML = `
  <div class="top"><h1 class="ttl">Jogos</h1><button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
- <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b><div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase()}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
- <div class="agweek w-dia"><span class="agsel"></span>${strip}</div>
- <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch)}</div>`;
+ <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase()}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
+ ${jgMode === "live" ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
+ <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
+      applySlide(el.querySelector(".agbody"));
+      if (!el.dataset.sw) {
+        el.dataset.sw = "1";
+        swipeNav(
+          el,
+          ".agbody",
+          () => jgMode !== "live",
+          dir => {
+            jgDay = addDays(jgDay, dir);
+            renderJogos();
+          }
+        );
+      }
       byId("jg-s").onclick = () => {
         jgSearchOpen = !jgSearchOpen;
         if (!jgSearchOpen) jgSearch = "";
@@ -3975,10 +4414,21 @@
           if (x) f(x);
           return !!x;
         };
-        if (c("[data-day]", x => ((jgDay = x.dataset.day), renderJogos()))) return;
-        if (c("[data-wk]", x => ((jgDay = addDays(jgDay, Number(x.dataset.wk))), renderJogos()))) return;
+        if (
+          c("[data-jm]", x => {
+            jgMode = x.dataset.jm;
+            try {
+              localStorage.setItem("ctrl.jgmode", jgMode);
+            } catch (e) {}
+            renderJogos();
+          })
+        )
+          return;
+        if (c("[data-jg]", x => toggleJogo(x.dataset.jg))) return;
+        if (c("[data-jd]", x => openJogo(x.dataset.jd))) return;
+        if (c("[data-day]", x => ((slideDir = x.dataset.day > jgDay ? "r" : x.dataset.day < jgDay ? "l" : ""), (jgDay = x.dataset.day), renderJogos()))) return;
+        if (c("[data-wk]", x => ((slideDir = Number(x.dataset.wk) > 0 ? "r" : "l"), (jgDay = addDays(jgDay, Number(x.dataset.wk))), renderJogos()))) return;
         if (c("[data-hoje]", () => pickDate(jgDay, v => ((jgDay = v), renderJogos()), "Ir para data"))) return;
-        c("[data-jg]", x => toggleJogo(x.dataset.jg));
       };
       requestAnimationFrame(() => agPlaceSel(el, jgDay, false));
     });
@@ -4112,6 +4562,19 @@
         });
       };
       agMotion(el);
+      applySlide(el.querySelector(".agbody"));
+      if (!el.dataset.sw) {
+        el.dataset.sw = "1";
+        swipeNav(
+          el,
+          ".agbody",
+          () => true,
+          dir => {
+            slideDir = "";
+            agGo(addDays(agDay, dir * (agView === "dia" ? 1 : 7)));
+          }
+        );
+      }
     });
     fillSofaLinks();
   }
@@ -4322,9 +4785,26 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       home: d.home,
       away: d.away,
       champ: d.champ,
-      tag: tagOf(d),
-      foot: sofa + (r ? `<button class="sendb${r.linkedBetId ? " on" : ""}" type="button" data-sendan>${icon(r.linkedBetId ? "check" : "send", 16)}${r.linkedBetId ? "Em Entradas" : "Enviar para Entradas"}</button>` : "")
+      tag: tagOf(d)
     });
+  }
+
+  function anFoot(d, r) {
+    if (!d.home || !d.away) return "";
+    const exact = /#id:\d+/.test(d.sofa || "");
+    return sofaA({ home: d.home, away: d.away, date: d.date, sofa: d.sofa }, "sfl", `${exact ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) + (r && apostOn() ? `<button class="sendb${r.linkedBetId ? " on" : ""}" type="button" data-sendan>${icon(r.linkedBetId ? "check" : "send", 16)}${r.linkedBetId ? "Em Entradas" : "Enviar para Entradas"}</button>` : "");
+  }
+
+  // Análise e entrada: cabeçalho, campos e ações num bloco só, ocupando a tela
+  function inBlock(el) {
+    el.classList.add("inb");
+    const h = el.querySelector("#an-h"),
+      g = el.querySelector("#f-grid");
+    const b = document.createElement("div");
+    b.className = "blk";
+    h.before(b);
+    b.append(h, g);
+    g.insertAdjacentHTML("afterend", `<div class="anh anfx"><div class="ans anf" id="an-f"></div></div>`);
   }
 
   function pickEvent(k, d, done, miss) {
@@ -4392,16 +4872,18 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     delete d.tag;
     const el = openFull(formShell(edit ? "Análise" : "Nova análise", edit ? "Salvar" : "Adicionar análise", edit, "Excluir análise"));
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
+    inBlock(el);
     el.classList.add("two");
     if (!edit) titleSwitch(el, "an", j);
     const cellI = (k, key, html, ph, full) => `<button class="fc${full ? " fw" : ""}" type="button" data-k="${key}"><span class="fk">${k}</span><span class="fv fvi${html ? "" : " ph"}">${html || ph}</span></button>`;
     const grid = () => {
       const g = el.querySelector("#f-grid");
       g.innerHTML =
-        cellI("Tags", "tag", tagIds(d).length ? `<span class="tgrow">${tagIcos(d, 22)}</span>` : "", "Nenhuma") +
-        fcell("Superioridade no jogo", "sup", d.sup ? superioridadeLabel(d.sup, d.home, d.away) : "", "Escolher");
+        cellI("Tags", "tag", tagIds(d).length ? `<span class="tgrow">${tagIcos(d, 22)}</span>` : "", "Nenhuma", true) +
+        fcell("Superioridade no jogo", "sup", d.sup ? superioridadeLabel(d.sup, d.home, d.away) : "", "Escolher", true);
       fixGrid(g);
       el.querySelector("#an-h").innerHTML = anHeader(d, r);
+      el.querySelector("#an-f").innerHTML = anFoot(d, r);
     };
     grid();
     if (!/#id:\d+/.test(d.sofa || "") && d.home && d.away) {
@@ -5440,10 +5922,11 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     el.innerHTML = `
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
  <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
- <div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Banca e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Banca inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>
  ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
- ${srow("cfg-met", "list", "Métodos de aposta", `${marketList().length} métodos`, "")}
  ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} competições · ${(state.favTeams || []).length} times`, "")}</div>
+ <div class="card grp" style="margin-top:24px"><button class="row" type="button" id="cfg-ap" role="switch" aria-checked="${apostOn()}"><span class="sic">${icon("trophy", 22)}</span><span class="grow"><span class="rt">Modo apostador</span><span class="rs" style="margin-top:3px">Entradas, Painel, banca e métodos de aposta</span></span><span class="tgsw${apostOn() ? " on" : ""}"><i></i></span></button>${apostOn() ? `
+ <div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Banca e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Banca inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>
+ ${srow("cfg-met", "list", "Métodos de aposta", `${marketList().length} métodos`, "")}` : ""}</div>
  <div class="card grp" style="margin-top:24px">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
     byId("cfg-me").onclick = openProfile;
     el.querySelector(".thseg").onclick = e => {
@@ -5479,11 +5962,18 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         if (e.key === "Enter") i.blur();
       });
     };
-    bk("cfg-bi", "bankrollInicial");
-    bk("cfg-st", "stakeUnit");
+    if (byId("cfg-bi")) {
+      bk("cfg-bi", "bankrollInicial");
+      bk("cfg-st", "stakeUnit");
+      byId("cfg-met").onclick = openMethods;
+    }
     byId("cfg-tags").onclick = openTags;
     byId("cfg-fav").onclick = openFavs;
-    byId("cfg-met").onclick = openMethods;
+    byId("cfg-ap").onclick = () => {
+      state.modoAposta = !apostOn();
+      persist();
+      renderShell();
+    };
     byId("cfg-out").onclick = signOut;
   }
 
