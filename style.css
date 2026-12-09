@@ -5901,3 +5901,86 @@ html {
     color: var(--text);
   }
 }
+
+/* v5: cabeçalho com seleção direta, várias tags */
+.anm.pk,
+.anc.pk {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border-radius: 10px;
+  margin: 0 -8px;
+  padding-left: 8px;
+  padding-right: 8px;
+  width: calc(100% + 16px);
+  transition: background-color 0.15s;
+}
+.anc.pk {
+  margin-top: 6px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.anc.pk.ph span.grow,
+.anm.pk.ph b {
+  color: var(--acc);
+  font-weight: 600;
+}
+.anm.pk .chev,
+.anc.pk .chev {
+  display: inline-flex;
+  color: var(--muted);
+  flex: none;
+}
+@media (hover: hover) {
+  .anm.pk:hover,
+  .anc.pk:hover {
+    background: var(--s2);
+  }
+}
+.anm.pk:active,
+.anc.pk:active {
+  background: var(--s2);
+}
+.anh [data-k].miss b,
+.anh [data-k].miss span.grow {
+  color: var(--neg) !important;
+}
+.tgs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  min-width: 0;
+}
+.agrg .tgi + .tgi,
+.agt .tgi + .tgi {
+  margin-left: 2px;
+}
+.tgpick .ckb {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1.5px var(--line2);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex: none;
+}
+.tgpick .si.on .ckb {
+  background: var(--acc);
+  box-shadow: none;
+}
+.tgpick .si.on {
+  background: none;
+}
+
+/* v6: segmentos iguais */
+.seg3 {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  position: relative;
+}
+.seg3 button {
+  padding: 0 14px;
+}
