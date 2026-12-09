@@ -362,7 +362,7 @@
   }
 
   let state = null;
-  let currentTab = "dashboard";
+  let currentTab = "analises";
 
   try {
     var __lastTab = sessionStorage.getItem("lastTab");
@@ -1742,6 +1742,7 @@
       '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>',
     cam: '<path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/>',
     lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    chart: '<path d="M4 20h16"/><rect x="5" y="11" width="3.4" height="6" rx="1"/><rect x="10.3" y="6" width="3.4" height="11" rx="1"/><rect x="15.6" y="13" width="3.4" height="4" rx="1"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
     tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
@@ -1778,9 +1779,9 @@
   const LEIT_TAG = { "Leitura pró favorito": "t-blue", "Favorito sob risco": "t-red", "Leitura dinâmica": "t-yel" };
 
   const TABS = [
-    ["dashboard", "Painel", "home"],
     ["analises", "Agenda", "cal"],
     ["entradas", "Entradas", "star"],
+    ["dashboard", "Painel", "chart"],
     ["config", "Ajustes", "sliders"]
   ];
 
@@ -1868,6 +1869,7 @@
     setupNavDrag();
     bindSide();
     renderTabs();
+    setTimeout(() => syncComps().catch(() => (syncing = false)), 3000);
   }
 
   let sideCollapsed = true;
@@ -2729,9 +2731,11 @@
     notifyUndoable(k === "w" ? "Entrada ganha" : k === "v" ? "Entrada devolvida" : "Entrada perdida");
   }
 
+  let swapOpen = false;
+
   function openFull(html) {
     const el = document.createElement("div");
-    el.className = "full";
+    el.className = "full" + (swapOpen ? " swap" : "");
     el.innerHTML = `<div class="fbox">${html}</div>`;
     byId("layer").appendChild(el);
     document.documentElement.classList.add("ov-open", "fopen");
@@ -2822,7 +2826,8 @@
       h += items
         .map(
           (x, i) =>
-            (o.divider && i === o.divider && !q ? `<div class="si dis"></div>` : "") +
+            (o.head && i === 0 && !q ? `<div class="pkh">${escapeHtml(o.head)}</div>` : "") +
+            (o.divider && i === o.divider && !q ? (o.dividerLabel ? `<div class="pkh">${escapeHtml(o.dividerLabel)}</div>` : `<div class="si dis"></div>`) : "") +
             `<button class="si${x === cur ? " on" : ""}" type="button" data-v="${escapeHtml(x)}">${o.icon ? o.icon(x) : ""}<span class="grow">${escapeHtml(o.label ? o.label(x) : x)}</span>${x === cur ? icon("check", 20) : ""}</button>`
         )
         .join("");
@@ -2963,7 +2968,7 @@
         time: an && an.hora ? an.hora : "",
         home: d.home,
         away: d.away,
-        placar: edit ? d.placar : "",
+        placar: "",
         champ: d.champ,
         tag: an ? tagOf(an) : null,
         pick: true,
@@ -3001,7 +3006,7 @@
       const g = el.querySelector("#f-grid");
       g.innerHTML =
         fcell("Data", "date", shortDate(d.date)) +
-        fcell("Placar", "placar", d.placar) +
+        fcell("Placar na entrada", "placar", d.placar) +
         fcell("Aposta", "pick", d.pick ? apostaLabel(d.pick, d.home, d.away) : "", "Escolher", true) +
         finp("Stake", "f-stake", stakeTxt, "R$ 0,00", "decimal") +
         finp("Retorno", "f-ret", retTxt, "R$ 0,00", "decimal") +
@@ -3071,21 +3076,26 @@
         });
       if (k === "champ" || k === "home" || k === "away") pickEvent(k, d, () => grid());
       if (k === "placar")
-        pickList("Placar", PLACAR_OPTIONS, d.placar, v => {
+        pickList("Placar no momento da entrada", PLACAR_OPTIONS, d.placar, v => {
           d.placar = v;
           grid();
         });
       if (k === "pick")
-        pickList(
-          "Aposta",
-          methods(),
-          d.pick,
-          v => {
-            d.pick = v;
-            grid();
-          },
-          { label: x => apostaLabel(x, d.home, d.away) }
-        );
+        {
+          const all = methods(),
+            ft = all.filter(m => !isHT(m)),
+            ht = all.filter(m => isHT(m));
+          pickList(
+            "Aposta",
+            ft.concat(ht),
+            d.pick,
+            v => {
+              d.pick = v;
+              grid();
+            },
+            { label: x => apostaLabel(x, d.home, d.away).replace(/\s*\(1º Tempo\)\s*$/, ""), head: ft.length ? "Jogo todo" : "1º tempo", divider: ft.length && ht.length ? ft.length : 0, dividerLabel: "1º tempo" }
+          );
+        }
     });
     el.addEventListener("click", e => {
       if (e.target.closest("[data-close]")) closeFull(el);
@@ -3148,15 +3158,33 @@
 
   const TAG_COLORS = [
     ["azul", "#2457e6"],
+    ["azul-escuro", "#1e3a8a"],
+    ["anil", "#4f46e5"],
     ["celeste", "#2f95d6"],
-    ["roxo", "#7c4ddb"],
-    ["rosa", "#d6457f"],
+    ["ciano", "#0891b2"],
+    ["céu", "#38bdf8"],
+    ["violeta", "#7c3aed"],
+    ["roxo", "#9333ea"],
+    ["lilás", "#a78bfa"],
+    ["magenta", "#c026d3"],
+    ["rosa", "#db2777"],
+    ["rosa-claro", "#f472b6"],
     ["vermelho", "#d63b3b"],
-    ["laranja", "#e0701f"],
+    ["vinho", "#9f1239"],
+    ["coral", "#f87171"],
+    ["laranja", "#ea580c"],
+    ["tangerina", "#fb923c"],
+    ["âmbar", "#d97706"],
     ["amarelo", "#c8930c"],
+    ["ouro", "#eab308"],
+    ["areia", "#d6b98c"],
     ["marrom", "#8a5a3c"],
-    ["grafite", "#4b5563"],
-    ["cinza", "#9aa0ab"]
+    ["café", "#5b3a29"],
+    ["grafite", "#374151"],
+    ["chumbo", "#4b5563"],
+    ["cinza", "#9aa0ab"],
+    ["prata", "#cbd5e1"],
+    ["preto", "#111827"]
   ];
   const DUR = 120;
 
@@ -3391,8 +3419,10 @@
         if (!b) return;
         document.removeEventListener("pointerdown", off, true);
         if (b.dataset.sw === kind) return m.remove();
+        swapOpen = true;
+        b.dataset.sw === "an" ? openAn(null) : openBet(null);
+        swapOpen = false;
         el.remove();
-        const n = b.dataset.sw === "an" ? openAn(null) : openBet(null);
       };
     };
   }
@@ -3414,9 +3444,7 @@
   async function resolveSofa(home, away, date) {
     try {
       if (!supabase || !supabase.functions) return "";
-      const { data, error } = await supabase.functions.invoke("sofa-link", { body: { home, away, date } });
-      if (error) return "";
-      return data && /^https:\/\/www\.sofascore\.com\//.test(data.url || "") ? data.url : "";
+      return await sofaCall({ action: "link", home, away, date });
     } catch (e) {
       return "";
     }
@@ -3442,9 +3470,41 @@
   function sofaLink(r) {
     if (/^https:\/\/www\.sofascore\.com\//.test(r.sofa || "")) return r.sofa;
     if (r.sofa && !/^https?:/.test(r.sofa)) return sofaUrl(r.sofa);
-    if (!r.home || !r.away) return "";
-    return "https://duckduckgo.com/?q=" + encodeURIComponent("\\site:sofascore.com/pt/football/match " + r.home + " " + r.away);
+    const t = teamOf(r.home);
+    if (t && t.sofa) return t.sofa;
+    return "";
   }
+
+  function sofaA(r, cls, inner) {
+    if (!r.home || !r.away) return "";
+    const href = sofaLink(r);
+    return `<a class="${cls}" href="${href || "#"}" target="_blank" rel="noopener" data-sfh="${escapeHtml(r.home)}" data-sfa="${escapeHtml(r.away)}" data-sfd="${escapeHtml(r.date || "")}"${href ? "" : ' data-sfr="1"'} aria-label="Abrir no Sofascore">${inner}</a>`;
+  }
+
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a[data-sfr]");
+    if (!a) return;
+    e.preventDefault();
+    const w = window.open("", "_blank");
+    showToast("Abrindo no Sofascore...");
+    const home = a.dataset.sfh,
+      away = a.dataset.sfa;
+    sofaCall({ action: "link", home, away, date: a.dataset.sfd })
+      .then(u => {
+        if (u) {
+          state.analyses.forEach(r => r.home === home && r.away === away && !r.sofa && (r.sofa = u));
+          persist();
+          return u;
+        }
+        const t = teamOf(home) || { name: home };
+        return teamSofa(t);
+      })
+      .then(u => {
+        const go = u || "https://www.sofascore.com/pt/";
+        if (w && !w.closed) w.location.href = go;
+        else window.open(go, "_blank", "noopener");
+      });
+  });
 
   const EXT = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
 
@@ -3576,7 +3636,7 @@
 
   function listRow(r) {
     const sent = !!r.linkedBetId;
-    return `<div class="agr" data-id="${r.id}"><span class="agrt num">${escapeHtml(r.hora || "00:00")}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b><span>${escapeHtml(r.champ || "")}${r.sup ? " · " + escapeHtml(superioridadeLabel(r.sup, r.home, r.away)) : ""}</span></span><span class="agrg">${tagIcos(r, 16)}${agResult(r)}</span><span class="agra">${sofaLink(r) ? `<a class="ib flat sofa" href="${sofaLink(r)}" target="_blank" rel="noopener" aria-label="Abrir no Sofascore">${EXT}</a>` : ""}<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Remover de Entradas" : "Enviar para Entradas"}">${icon(sent ? "check" : "send", 17)}</button></span></div>`;
+    return `<div class="agr" data-id="${r.id}"><span class="agrt num">${escapeHtml(r.hora || "00:00")}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b><span>${escapeHtml(r.champ || "")}${r.sup ? " · " + escapeHtml(superioridadeLabel(r.sup, r.home, r.away)) : ""}</span></span><span class="agrg">${tagIcos(r, 16)}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Remover de Entradas" : "Enviar para Entradas"}">${icon(sent ? "check" : "send", 17)}</button></span></div>`;
   }
 
   function renderAnalises() {
@@ -3750,6 +3810,58 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     return out.sort((a, b) => a.name.localeCompare(b.name, "pt"));
   }
 
+  const DEFAULT_COMPS = ["eng.1", "eng.2", "esp.1", "esp.2", "ita.1", "ita.2", "ger.1", "ger.2", "fra.1", "fra.2", "bra.1", "bra.2", "conmebol.libertadores", "conmebol.sudamericana", "uefa.champions", "uefa.europa", "uefa.europa.conf"];
+  let syncing = false;
+
+  async function syncComps() {
+    if (syncing || !state || !navigator.onLine) return;
+    const week = 7 * 864e5;
+    const missing = DEFAULT_COMPS.filter(sl => !(state.comps || []).some(c => c.slug === sl) && !(state.compsRemoved || []).includes(sl));
+    const stale = !state.compSync || Date.now() - state.compSync > week;
+    if (!missing.length && !stale) return;
+    syncing = true;
+    let changed = false;
+    try {
+      const slugs = stale ? [...new Set([...missing, ...(state.comps || []).filter(c => c.slug).map(c => c.slug)])] : missing;
+      for (const sl of slugs) {
+        const L = ESPN_LEAGUES.find(l => l[0] === sl);
+        let list = [];
+        try {
+          list = await espnTeams(sl);
+        } catch (e) {
+          continue;
+        }
+        if (!list.length) continue;
+        const names = [];
+        list.forEach(t => {
+          const ex = findTeam(t);
+          if (ex) {
+            if (!ex.eid) ex.eid = t.eid;
+            if (!ex.logo && t.logo) ex.logo = t.logo;
+            names.push(ex.name);
+          } else {
+            state.teams.push({ name: t.name, logo: t.logo, eid: t.eid });
+            names.push(t.name);
+          }
+        });
+        let c = (state.comps || []).find(x => x.slug === sl);
+        if (!c && L) {
+          c = { name: L[1], country: L[2], slug: sl, logo: leagueLogo(L[3]), teams: [] };
+          state.comps.push(c);
+        }
+        if (c) c.teams = names;
+        changed = true;
+      }
+      if (stale) state.compSync = Date.now();
+    } finally {
+      syncing = false;
+    }
+    if (changed) {
+      persist();
+      if (currentTab === "config") renderConfig();
+    }
+  }
+
   function findTeam(t) {
     return (state.teams || []).find(x => (t.eid && x.eid === t.eid) || normTeam(x.name) === normTeam(t.name)) || null;
   }
@@ -3790,16 +3902,16 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       `<${tg} class="anm${n ? "" : " ph"}${P ? " pk" : ""}"${P ? ` type="button" data-k="${k}"` : ""}>${n ? crest(n, 44) : `<span class="crest" style="--s:${CREST_L}px"><b></b></span>`}<b class="grow">${escapeHtml(n || ph)}</b>${g !== undefined && g !== "" ? `<span class="ang num">${escapeHtml(g)}</span>` : ""}${P ? `<span class="chev">${icon("down", 16)}</span>` : ""}</${tg}>`;
     const c = compOf(o.champ);
     return `<div class="anh${o.home && o.away ? "" : " ph"}"${kst(o.tag)}>
- <div class="ant"><span>${escapeHtml(when || "Data a definir")}</span><b class="num">${o.time ? escapeHtml(o.time) : "--:--"}</b></div>
- <div class="anl">${team(o.home, "Escolher mandante", o.placar ? sc[0] : undefined, "home")}${team(o.away, "Escolher visitante", o.placar ? sc[1] : undefined, "away")}</div>
+ <div class="ant"><span>${escapeHtml(when || "Data a definir")}</span>${o.timeK ? `<button class="antb num" type="button" data-k="${o.timeK}">${o.time ? escapeHtml(o.time) : "--:--"}</button>` : `<b class="num">${o.time ? escapeHtml(o.time) : "--:--"}</b>`}</div>
  ${P ? `<button class="anc pk${o.champ ? "" : " ph"}" type="button" data-k="champ">${compLogo(c, 20)}<span class="grow">${escapeHtml(o.champ || "Escolher campeonato")}</span><span class="chev">${icon("down", 16)}</span></button>` : o.champ ? `<div class="anc">${compLogo(c, 20)}<span>${escapeHtml(o.champ)}</span></div>` : ""}
+ <div class="anl">${team(o.home, "Escolher mandante", o.placar ? sc[0] : undefined, "home")}${team(o.away, "Escolher visitante", o.placar ? sc[1] : undefined, "away")}</div>
  ${o.foot ? `<div class="ans">${o.foot}</div>` : ""}${o.extra || ""}</div>`;
   }
 
-  function anHeader(d) {
+  function anHeader(d, r) {
     const ok = d.home && d.away;
-    const link = ok ? sofaLink({ home: d.home, away: d.away, sofa: d.sofa }) : "";
-    const sofa = !ok ? "" : d.looking ? `<span class="ld"><i></i>Sofascore</span>` : `<a class="sfl" href="${link}" target="_blank" rel="noopener">${d.found || /sofascore\.com/.test(link) ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}</a>`;
+    const exact = /\/match\//.test(d.sofa || "");
+    const sofa = !ok ? "" : d.looking ? `<span class="ld"><i></i>Sofascore</span>` : sofaA({ home: d.home, away: d.away, date: d.date, sofa: d.sofa }, "sfl", `${exact ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`);
     return evHead({
       date: ok ? d.date : "",
       time: d.hora ? `${d.hora} – ${d.fim || hhmm(minOf(d.hora) + DUR)}` : "",
@@ -3808,7 +3920,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       champ: d.champ,
       tag: tagOf(d),
       pick: true,
-      foot: tagsFull(d, 18) + sofa
+      timeK: d.hora ? "fim" : "",
+      foot: sofa + (r ? `<button class="sendb${r.linkedBetId ? " on" : ""}" type="button" data-sendan>${icon(r.linkedBetId ? "check" : "send", 16)}${r.linkedBetId ? "Em Entradas" : "Enviar para Entradas"}</button>` : "")
     });
   }
 
@@ -3888,11 +4001,10 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       g.innerHTML =
         fcell("Data", "date", shortDate(d.date), "", true) +
         finp("Início", "f-hora", d.hora, "00:00", "numeric") +
-        finp("Término", "f-fim", d.fim || "", d.hora ? hhmm(minOf(d.hora) + DUR) : "00:00", "numeric") +
-        fcell("Superioridade no jogo", "sup", d.sup ? superioridadeLabel(d.sup, d.home, d.away) : "", "Escolher", true) +
-        cellI("Tags", "tag", tagsFull(d, 18), "Sem tag", true);
+        cellI("Tags", "tag", tagIds(d).length ? `<span class="tgrow">${tagIcos(d, 22)}</span>` : "", "Nenhuma") +
+        fcell("Superioridade no jogo", "sup", d.sup ? superioridadeLabel(d.sup, d.home, d.away) : "", "Escolher", true);
       fixGrid(g);
-      el.querySelector("#an-h").innerHTML = anHeader(d);
+      el.querySelector("#an-h").innerHTML = anHeader(d, r);
       if (tried) markMiss(el, [!d.home && "home", !d.away && "away"].filter(Boolean));
       const h = el.querySelector("#f-hora");
       h.maxLength = 5;
@@ -3901,16 +4013,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         if (v.length > 2) v = v.slice(0, 2) + ":" + v.slice(2);
         h.value = v;
         d.hora = v;
-        const f = el.querySelector("#f-fim");
-        if (f) f.placeholder = /^\d{2}:\d{2}$/.test(v) ? hhmm(minOf(v) + DUR) : "00:00";
-      };
-      const fm = el.querySelector("#f-fim");
-      fm.maxLength = 5;
-      fm.oninput = () => {
-        let v = fm.value.replace(/\D/g, "").slice(0, 4);
-        if (v.length > 2) v = v.slice(0, 2) + ":" + v.slice(2);
-        fm.value = v;
-        d.fim = v;
+        if (/^\d{2}:\d{2}$/.test(v)) el.querySelector("#an-h").innerHTML = anHeader(d, r);
       };
     };
     const lookup = () => {
@@ -3940,6 +4043,12 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     };
     grid();
     el.addEventListener("click", e => {
+      if (e.target.closest("[data-sendan]") && r) {
+        toggleSend(r.id);
+        d.linkedBetId = r.linkedBetId;
+        d.checked = r.checked;
+        return grid();
+      }
       const x = e.target.closest("#f-grid [data-k], #an-h [data-k]");
       if (!x) return;
       const k = x.dataset.k;
@@ -3949,6 +4058,24 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
           grid();
         });
       if (k === "champ" || k === "home" || k === "away") pickEvent(k, d, () => lookup());
+      if (k === "fim") {
+        const sh = openSheet("Horário do jogo", `<div class="fg tmf">${finp("Início", "t-ini", d.hora || "", "00:00", "numeric")}${finp("Término", "t-fim", d.fim || "", d.hora ? hhmm(minOf(d.hora) + DUR) : "00:00", "numeric")}</div><p class="cs-h">O término vem com 2 horas a mais. Altere se o jogo atrasar.</p><div class="shf"><button class="btn p" type="button" id="t-ok">Pronto</button></div>`);
+        const mask = i => (i.oninput = () => {
+          let v = i.value.replace(/\D/g, "").slice(0, 4);
+          if (v.length > 2) v = v.slice(0, 2) + ":" + v.slice(2);
+          i.value = v;
+        });
+        mask(sh.querySelector("#t-ini"));
+        mask(sh.querySelector("#t-fim"));
+        sh.querySelector("#t-ok").onclick = () => {
+          const a = sh.querySelector("#t-ini").value,
+            b = sh.querySelector("#t-fim").value;
+          if (a) d.hora = formatHoraLivre(a);
+          d.fim = b ? formatHoraLivre(b) : "";
+          closeSheet(sh);
+          grid();
+        };
+      }
       if (k === "sup")
         pickList(
           "Superioridade no jogo",
@@ -4004,12 +4131,12 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
   }
 
   function openTags() {
-    const sh = openSheet("Tags", `<div class="ls tgl"></div><div class="shf"><button class="btn o" type="button" data-new>${icon("plus", 18)}Nova tag</button></div>`);
+    const sh = openSheet("Tags", `<div class="tgl"></div>`);
     const draw = () => {
       const used = id => state.analyses.filter(r => tagIds(r).includes(id)).length;
       sh.querySelector(".tgl").innerHTML = (state.tags || []).length
-        ? state.tags.map(t => `<button class="si" type="button" data-id="${t.id}"><span class="tgi"${kst(t)}>${TAG_SVG(20)}</span><span class="grow">${escapeHtml(t.name)}</span><span class="mut num" style="font-size:14px">${used(t.id)}</span>${icon("right", 18)}</button>`).join("")
-        : `<div class="empty">Nenhuma tag.</div>`;
+        ? `<div class="tgcards">${state.tags.map(t => `<button class="tgc" type="button" data-id="${t.id}"${kst(t)}><span class="tgbig">${TAG_SVG(40)}</span><b>${escapeHtml(t.name)}</b><small>${used(t.id)} ${used(t.id) === 1 ? "jogo" : "jogos"}</small></button>`).join("")}<button class="tgc add" type="button" data-new><span class="tgbig">${icon("plus", 28)}</span><b>Nova tag</b><small>&nbsp;</small></button></div>`
+        : `<div class="tgcards"><button class="tgc add" type="button" data-new><span class="tgbig">${icon("plus", 28)}</span><b>Nova tag</b><small>&nbsp;</small></button></div>`;
     };
     draw();
     sh.addEventListener("click", e => {
@@ -4024,10 +4151,21 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const d = t ? { ...t } : { id: uid(), name: "", color: TAG_COLORS[0][1] };
     const sh = openSheet(
       isNew ? "Nova tag" : "Editar tag",
-      `<div class="tge"><label class="tgn"><span class="fk">Nome</span><input id="tg-n" maxlength="28" autocomplete="off" value="${escapeHtml(d.name)}" placeholder="Exemplo: valor no empate"></label><p class="fk" style="margin:18px 0 10px">Cor</p><div class="sw">${TAG_COLORS.map(c => `<button type="button" data-c="${c[1]}" class="${c[1] === d.color ? "on" : ""}" style="--k:${c[1]}" aria-label="${c[0]}"></button>`).join("")}</div><div class="tgp" id="tg-p"></div></div><div class="shf"><button class="btn p" type="button" id="tg-s">${isNew ? "Criar tag" : "Salvar"}</button>${isNew ? "" : `<button class="btn r" type="button" id="tg-d">${icon("trash", 18)}Excluir tag</button>`}</div>`
+      `<div class="tge"><div class="tgstage" id="tg-p"></div><label class="tgn"><span class="fk">Nome</span><input id="tg-n" maxlength="28" autocomplete="off" value="${escapeHtml(d.name)}" placeholder="Exemplo: valor no empate"></label><p class="fk" style="margin:18px 0 10px">Cor</p><div class="sw">${TAG_COLORS.map(c => `<button type="button" data-c="${c[1]}" class="${c[1] === d.color ? "on" : ""}" style="--k:${c[1]}" aria-label="${c[0]}"></button>`).join("")}<label class="swc" aria-label="Outra cor" style="--k:${d.color}">${icon("plus", 18)}<input type="color" id="tg-cc" value="${d.color}"></label></div></div><div class="shf"><button class="btn p" type="button" id="tg-s">${isNew ? "Criar tag" : "Salvar"}</button>${isNew ? "" : `<button class="btn r" type="button" id="tg-d">${icon("trash", 18)}Excluir tag</button>`}</div>`
     );
     const inp = sh.querySelector("#tg-n");
-    const prev = () => (sh.querySelector("#tg-p").innerHTML = tagFull({ name: d.name || "prévia", color: d.color }, 18));
+    const prev = () => {
+      const st = sh.querySelector("#tg-p");
+      st.style.setProperty("--k", d.color);
+      st.innerHTML = `<span class="tgbig">${TAG_SVG(84)}</span><b>${escapeHtml(d.name || "Nome da tag")}</b>`;
+    };
+    sh.querySelector("#tg-cc").oninput = e => {
+      d.color = e.target.value;
+      sh.querySelectorAll(".sw button").forEach(x => x.classList.remove("on"));
+      e.target.parentNode.style.setProperty("--k", d.color);
+      e.target.parentNode.classList.add("on");
+      prev();
+    };
     prev();
     inp.oninput = () => {
       d.name = inp.value;
@@ -4039,6 +4177,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       if (!b) return;
       d.color = b.dataset.c;
       sh.querySelectorAll(".sw button").forEach(x => x.classList.toggle("on", x === b));
+      sh.querySelector(".swc").classList.remove("on");
       prev();
     });
     sh.querySelector("#tg-s").onclick = () => {
@@ -4084,6 +4223,14 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     return `${p.side ? `<span class="mside ${p.side === "Mandante" ? "h" : "a"}">${p.side}</span>` : `<span class="mside n">Jogo</span>`}<span class="grow">${escapeHtml(p.mk)}</span>`;
   }
 
+  function isHT(m) {
+    return /\(1º Tempo\)\s*$/i.test(String(m || ""));
+  }
+
+  function baseMk(mk) {
+    return String(mk || "").replace(/\s*\(1º Tempo\)\s*$/i, "");
+  }
+
   function marketList() {
     const out = [];
     methods().forEach(m => {
@@ -4096,9 +4243,11 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
   function openMethods() {
     const sh = openSheet("Métodos de aposta", `<div class="ls mtl"></div><div class="shf"><button class="btn o" type="button" data-new>${icon("plus", 18)}Novo método</button></div>`);
     const draw = () => {
-      sh.querySelector(".mtl").innerHTML = marketList()
-        .map(mk => `<button class="si" type="button" data-m="${escapeHtml(mk)}"><span class="grow">${escapeHtml(mk)}</span>${icon("right", 18)}</button>`)
-        .join("");
+      const l = marketList(),
+        ft = l.filter(x => !isHT(x)),
+        ht = l.filter(x => isHT(x));
+      const row = mk => `<button class="si" type="button" data-m="${escapeHtml(mk)}"><span class="grow">${escapeHtml(baseMk(mk))}</span>${icon("right", 18)}</button>`;
+      sh.querySelector(".mtl").innerHTML = (ft.length ? `<div class="pkh">Jogo todo</div>${ft.map(row).join("")}` : "") + (ht.length ? `<div class="pkh">1º tempo</div>${ht.map(row).join("")}` : "") || `<div class="empty">Nenhum método.</div>`;
     };
     draw();
     sh.addEventListener("click", e => {
@@ -4110,18 +4259,33 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
 
   function editMethod(old, after) {
     const isNew = old === null;
-    let mk = old || "";
+    let mk = old ? baseMk(old) : "",
+      ht = old ? isHT(old) : false;
     const sh = openSheet(
       isNew ? "Novo método" : "Editar método",
-      `<div class="tge"><label class="tgn"><span class="fk">Mercado</span><input id="mt-n" maxlength="40" autocomplete="off" value="${escapeHtml(mk)}" placeholder="Exemplo: AH -0.5 (1º Tempo)"></label></div><div class="shf"><button class="btn p" type="button" id="mt-s">${isNew ? "Criar método" : "Salvar"}</button>${isNew ? "" : `<button class="btn r" type="button" id="mt-d">${icon("trash", 18)}Excluir método</button>`}</div>`
+      `<div class="tge"><label class="tgn"><span class="fk">Mercado</span><input id="mt-n" maxlength="40" autocomplete="off" value="${escapeHtml(mk)}" placeholder="Exemplo: AH -0.5"></label><p class="fk" style="margin:18px 0 10px">Período</p><div class="seg3 seg2 mseg" role="tablist"><span class="k3"></span><button type="button" data-p="0">Jogo todo</button><button type="button" data-p="1">1º tempo</button></div></div><div class="shf"><button class="btn p" type="button" id="mt-s">${isNew ? "Criar método" : "Salvar"}</button>${isNew ? "" : `<button class="btn r" type="button" id="mt-d">${icon("trash", 18)}Excluir método</button>`}</div>`
     );
-    const inp = sh.querySelector("#mt-n");
+    const inp = sh.querySelector("#mt-n"),
+      seg = sh.querySelector(".mseg");
+    const paint = () => {
+      seg.style.setProperty("--i", ht ? 1 : 0);
+      seg.querySelector(".k3").style.setProperty("--i", ht ? 1 : 0);
+      seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.p === "1") === ht));
+    };
+    paint();
+    seg.onclick = e => {
+      const b = e.target.closest("[data-p]");
+      if (!b) return;
+      ht = b.dataset.p === "1";
+      paint();
+    };
     inp.oninput = () => (mk = inp.value);
     if (isDesk()) setTimeout(() => inp.focus(), 60);
     const pair = x => ["Mandante | " + x, "Visitante | " + x];
     sh.querySelector("#mt-s").onclick = () => {
-      const v = mk.trim();
-      if (!v) return shakeBtn(sh.querySelector("#mt-s"));
+      const base = baseMk(mk.trim());
+      if (!base) return shakeBtn(sh.querySelector("#mt-s"));
+      const v = base + (ht ? " (1º Tempo)" : "");
       if (marketList().some(x => x !== old && x.toLowerCase() === v.toLowerCase())) return showToast("Esse método já existe");
       let list = methods().slice();
       if (isNew) list = list.concat(pair(v));
@@ -4145,7 +4309,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     };
     if (!isNew)
       sh.querySelector("#mt-d").onclick = () => {
-        const n = state.bets.filter(b => metParts(b.pick || "").mk === old && b.pick).length;
+        const n = state.bets.filter(b => b.pick && metParts(b.pick).mk === old).length;
         showConfirmModal({
           title: "Excluir método?",
           message: n ? `Ele continua nas ${n} entradas que já usam, mas some da lista de escolha.` : "Ele não está em nenhuma entrada.",
@@ -4163,29 +4327,160 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       };
   }
 
+  async function sofaCall(body) {
+    try {
+      if (!supabase || !supabase.functions) return "";
+      const { data, error } = await supabase.functions.invoke("sofa", { body });
+      if (error || !data) return "";
+      return /^https:\/\/www\.sofascore\.com\//.test(data.url || "") ? data.url : "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  async function teamSofa(t) {
+    if (t.sofa) return t.sofa;
+    const u = await sofaCall({ action: "team", name: t.name });
+    if (u) {
+      t.sofa = u;
+      persist();
+    }
+    return u;
+  }
+
+  function openTeamSofa(name) {
+    const t = teamOf(name) || { name };
+    if (t.sofa) return window.open(t.sofa, "_blank", "noopener");
+    const w = window.open("", "_blank");
+    showToast("Abrindo no Sofascore...");
+    teamSofa(t).then(u => {
+      const go = u || "https://www.sofascore.com/pt/";
+      if (w && !w.closed) w.location.href = go;
+      else window.open(go, "_blank", "noopener");
+    });
+  }
+
   function openComps() {
-    let open = null;
+    let tab = "c",
+      open = null,
+      q = "";
     const el = openFull(
-      `<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Competições e times</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div id="cp-l"></div></div></div><div class="foot"><button class="btn p" id="cp-add" type="button">${icon("plus", 18)}Adicionar competição</button></div>`
+      `<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Competições e times</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div id="cp-l"></div></div></div><div class="foot" id="cp-f"></div>`
     );
     el.classList.add("cpf");
+    const prefetch = names => {
+      names
+        .map(n => teamOf(n))
+        .filter(t => t && !t.sofa)
+        .slice(0, 12)
+        .forEach(t => teamSofa(t));
+    };
+    const teamCard = n => `<button class="tmc" type="button" data-tm="${escapeHtml(n)}">${crest(n, 44)}<small>${escapeHtml(n)}</small></button>`;
     const draw = () => {
-      el.querySelector("#cp-l").innerHTML = `<p class="cph">${state.comps.length} competições · ${state.teams.length} times</p><div class="cpl">${state.comps
-        .map(
-          c =>
-            `<button class="cpr${open === c.name ? " on" : ""}" type="button" data-c="${escapeHtml(c.name)}">${compLogo(c, 30)}<span class="grow"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} · ${c.teams.length} times</small></span>${icon(open === c.name ? "x" : "right", 18)}</button>${open === c.name ? `<div class="tgrid">${c.teams.map(n => `<span>${crest(n, 36)}<small>${escapeHtml(n)}</small></span>`).join("")}</div>` : ""}`
-        )
-        .join("")}</div>`;
+      const box = el.querySelector("#cp-l"),
+        foot = el.querySelector("#cp-f");
+      if (open) {
+        const c = compOf(open);
+        if (!c) {
+          open = null;
+          return draw();
+        }
+        box.innerHTML = `<div class="cpd"><button class="ib flat" type="button" data-back aria-label="Voltar">${icon("left", 20)}</button><span class="cpbig">${compLogo(c, 44)}</span><span class="grow"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} · ${c.teams.length} times</small></span></div><div class="tmgrid">${c.teams.filter(n => !isTbd(n)).map(teamCard).join("")}</div><p class="cs-h">Toque em um time para abrir o perfil dele no Sofascore.</p>`;
+        foot.innerHTML = `<button class="btn r" type="button" id="cp-rm">${icon("trash", 18)}Remover competição</button>`;
+        prefetch(c.teams);
+        return;
+      }
+      const seg = `<div class="seg3 seg2 cpseg" style="--i:${tab === "t" ? 1 : 0}"><span class="k3" style="--i:${tab === "t" ? 1 : 0}"></span><button type="button" data-tab="c" class="${tab === "c" ? "on" : ""}">Competições</button><button type="button" data-tab="t" class="${tab === "t" ? "on" : ""}">Times</button></div>`;
+      if (tab === "c") {
+        box.innerHTML = `${seg}<div class="cpcards">${state.comps
+          .map(c => `<button class="cpc" type="button" data-c="${escapeHtml(c.name)}"><span class="cpbig">${compLogo(c, 44)}</span><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} · ${c.teams.length} times</small></button>`)
+          .join("")}</div>`;
+        foot.innerHTML = `<button class="btn p" id="cp-add" type="button">${icon("plus", 18)}Adicionar competição</button>`;
+      } else {
+        const nq = normTeam(q);
+        const list = state.teams
+          .filter(t => !isTbd(t.name) && (!nq || normTeam(t.name).includes(nq)))
+          .map(t => t.name)
+          .sort((x, y) => x.localeCompare(y, "pt"));
+        box.innerHTML = `${seg}<div class="srch">${icon("search", 18)}<input id="cp-q" placeholder="Buscar time" autocomplete="off" value="${escapeHtml(q)}"></div><p class="cph">${list.length} times</p><div class="tmgrid">${list.slice(0, 300).map(teamCard).join("")}</div>`;
+        foot.innerHTML = `<button class="btn p" id="cp-team" type="button">${icon("plus", 18)}Cadastrar time</button>`;
+        const i = el.querySelector("#cp-q");
+        i.oninput = () => {
+          q = i.value;
+          const pos = i.selectionStart;
+          draw();
+          const n = el.querySelector("#cp-q");
+          n.focus();
+          n.setSelectionRange(pos, pos);
+        };
+      }
+    };
+    const addTeam = () => {
+      const comps = state.comps.map(c => c.name);
+      let comp = "";
+      const sh = openSheet("Cadastrar time", `<div class="tge"><label class="tgn"><span class="fk">Nome do time</span><input id="nt-n" maxlength="40" autocomplete="off" placeholder="Exemplo: Ponte Preta"></label><button class="fc fw ntc" type="button" style="margin-top:14px"><span class="fk">Competição</span><span class="fv ph">Nenhuma</span></button></div><div class="shf"><button class="btn p" type="button" id="nt-s">Cadastrar time</button></div>`);
+      const inp = sh.querySelector("#nt-n");
+      if (isDesk()) setTimeout(() => inp.focus(), 60);
+      sh.querySelector(".ntc").onclick = () =>
+        pickList(
+          "Competição",
+          ["", ...comps],
+          comp,
+          v => {
+            comp = v;
+            const f = sh.querySelector(".ntc .fv");
+            f.textContent = v || "Nenhuma";
+            f.classList.toggle("ph", !v);
+          },
+          { label: x => x || "Nenhuma", icon: n => (n ? compLogo(compOf(n), 24) : "") }
+        );
+      sh.querySelector("#nt-s").onclick = () => {
+        const name = inp.value.trim();
+        if (!name) return shakeBtn(sh.querySelector("#nt-s"));
+        if (!findTeam({ name })) state.teams.push({ name, logo: "" });
+        const c = compOf(comp);
+        if (c && !c.teams.includes(name)) c.teams.push(name);
+        persist();
+        closeSheet(sh);
+        draw();
+        showToast("Time cadastrado");
+      };
     };
     draw();
     el.addEventListener("click", e => {
       if (e.target.closest("[data-close]")) return closeFull(el);
+      if (e.target.closest("[data-back]")) {
+        open = null;
+        return draw();
+      }
+      const tb = e.target.closest("[data-tab]");
+      if (tb) {
+        tab = tb.dataset.tab;
+        return draw();
+      }
+      const tm = e.target.closest("[data-tm]");
+      if (tm) return openTeamSofa(tm.dataset.tm);
       const c = e.target.closest("[data-c]");
       if (c) {
-        open = open === c.dataset.c ? null : c.dataset.c;
-        draw();
+        open = c.dataset.c;
+        return draw();
       }
       if (e.target.closest("#cp-add")) openCompSearch(draw);
+      if (e.target.closest("#cp-team")) addTeam();
+      if (e.target.closest("#cp-rm"))
+        showConfirmModal({
+          title: "Remover competição?",
+          message: "Os times continuam salvos no Ctrl.",
+          confirmLabel: "Remover",
+          onConfirm: () => {
+            const rc = compOf(open);
+            if (rc && rc.slug) state.compsRemoved = [...new Set([...(state.compsRemoved || []), rc.slug])];
+            state.comps = state.comps.filter(x => x.name !== open);
+            open = null;
+            persist();
+            draw();
+          }
+        });
     });
   }
 
@@ -4268,6 +4563,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
           }
         });
         state.comps.push({ name: pick[1], country: pick[2], slug: pick[0], logo: leagueLogo(pick[3]), teams: names });
+        state.compsRemoved = (state.compsRemoved || []).filter(x => x !== pick[0]);
         persist();
         closeSheet(sh);
         after && after();
@@ -4681,7 +4977,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     el.innerHTML = `
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
  <div class="card grp">${srow("cfg-theme", "moon", "Tema", "", THEME_LBL[mode])}
- ${srow("cfg-bank", "wallet", "Banca e stake", `Banca inicial ${fmtBRL(state.bankrollInicial)} · stake ${fmtBRL(state.stakeUnit)}`, "")}
+ ${srow("cfg-bank", "wallet", "Banca e stake", `Banca atual ${fmtBRL(computeStats().atual)} · stake ${fmtBRL(state.stakeUnit)}`, "")}
  ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
  ${srow("cfg-met", "list", "Métodos de aposta", `${marketList().length} métodos`, "")}
  ${srow("cfg-comps", "trophy", "Competições e times", `${(state.comps || []).length} competições · ${(state.teams || []).length} times`, "")}</div>
@@ -4705,10 +5001,21 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     byId("cfg-out").onclick = signOut;
   }
 
+  function bankSummary() {
+    const st = computeStats();
+    const pct = st.atual > 0 && state.stakeUnit > 0 ? (state.stakeUnit / st.atual) * 100 : 0;
+    const cell = (k, v, cls) => `<div class="bkc"><span>${k}</span><b class="num ${cls || ""}">${v}</b></div>`;
+    return `<div class="bkhero"><span>Banca atual</span><b class="num">${fmtBRL(st.atual)}</b><small class="num ${st.lucroReais > 0 ? "up" : st.lucroReais < 0 ? "dn" : ""}">${sBRL(st.lucroReais)} desde o início</small></div>
+  <div class="bkgrid">${cell("Lucro em unidades", (st.lucroUnidades > 0 ? "+" : "") + st.lucroUnidades.toFixed(2).replace(".", ",") + " u", st.lucroUnidades > 0 ? "up" : st.lucroUnidades < 0 ? "dn" : "")}${cell("ROI", (st.roi * 100).toFixed(1).replace(".", ",") + "%", st.roi > 0 ? "up" : st.roi < 0 ? "dn" : "")}${cell("Taxa de acerto", (st.taxaAcerto * 100).toFixed(0) + "%")}${cell("Odd média", st.oddMedia ? fmtOdd(st.oddMedia) : "-")}${cell("Total apostado", fmtBRL(st.apostado))}${cell("Em jogo agora", fmtBRL(st.emJogo))}${cell("Entradas", String(st.wins + st.losses + st.pushes))}${cell("Stake atual", pct ? pct.toFixed(1).replace(".", ",") + "% da banca" : "-")}</div>`;
+  }
+
   function openBank() {
     const el =
       openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 20)}</button><h1 class="ttl">Banca e stake</h1></div>
-  <div class="fg">${finp("Banca inicial", "b-ini", moneyTxt(state.bankrollInicial), "R$ 0,00", "decimal", true)}${finp("Stake (unidade)", "b-stk", moneyTxt(state.stakeUnit), "R$ 0,00", "decimal", true)}</div>
+  ${bankSummary()}
+  <p class="bkh">Configuração</p>
+  <div class="fg">${finp("Banca inicial", "b-ini", moneyTxt(state.bankrollInicial), "R$ 0,00", "decimal")}${finp("Stake (1 unidade)", "b-stk", moneyTxt(state.stakeUnit), "R$ 0,00", "decimal")}</div>
+  <p class="cs-h" id="b-pct"></p>
   <div id="mv-list" hidden></div><div hidden><button id="mv-dep" type="button"></button><button id="mv-saq" type="button"></button></div></div></div>
   <div class="foot"><button class="btn p" id="b-save" type="button">Salvar</button></div>`);
     el.classList.add("tall");
@@ -4783,6 +5090,13 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     };
     el.querySelector("#mv-dep").onclick = () => addMov("dep");
     el.querySelector("#mv-saq").onclick = () => addMov("saq");
+    const pctTxt = () => {
+      const st = computeStats(),
+        stk = parseBRL(el.querySelector("#b-stk").value);
+      el.querySelector("#b-pct").textContent = st.atual > 0 && stk > 0 ? `1 unidade equivale a ${((stk / st.atual) * 100).toFixed(1).replace(".", ",")}% da banca atual.` : "";
+    };
+    pctTxt();
+    el.querySelector("#b-stk").addEventListener("input", pctTxt);
     el.querySelector("#b-save").onclick = () => {
       state.bankrollInicial = parseBRL(el.querySelector("#b-ini").value);
       state.stakeUnit = parseBRL(el.querySelector("#b-stk").value);
