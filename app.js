@@ -4074,21 +4074,12 @@
           if (p) p.m.push(min);
           else arr.push({ n: nm, m: [min] });
         });
-      const curto = n => {
-        const w = String(n).trim().split(/\s+/);
-        if (w.length < 2) return n;
-        return /^(j[uú]nior|jr\.?|filho|neto|sobrinho)$/i.test(w[w.length - 1]) ? w.slice(-2).join(" ") : w[w.length - 1];
-      };
-      const golsLine = l => (l.length ? `<div class="jdgs"><div>${l.map(x => `<span><b>${escapeHtml(curto(x.n))}</b> ${escapeHtml(x.m.join(", "))}</span>`).join("")}</div></div>` : "");
+      const golsLine = l => (l.length ? `<div class="jdgs"><div>${l.map(x => `<span><b>${escapeHtml(x.n)}</b> ${escapeHtml(x.m.join(", "))}</span>`).join("")}</div></div>` : "");
       const v = S && S.gameInfo && S.gameInfo.venue;
-      const RES = { W: ["V", "w"], D: ["E", "d"], L: ["D", "l"] };
-      const forma = ((S && S.lastFiveGames) || [])
-        .map(t => `<div class="jdfm"><span class="jdfmt">${jogoCrest(t.team.displayName, "")}<em>${escapeHtml(t.team.displayName)}</em></span><span class="jdfmc">${(t.events || []).map(e => `<i class="${(RES[e.gameResult] || ["-", ""])[1]}" title="${escapeHtml((e.atVs === "@" ? "fora, " : "casa, ") + ((e.opponent && e.opponent.displayName) || "") + " " + (e.score || ""))}">${(RES[e.gameResult] || ["-"])[0]}</i>`).join("")}</span></div>`)
-        .join("");
       const st = !!starredOf(j.id);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, date: j.data, sofa: (starredOf(j.id) || {}).sofa }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${L.state === "in" ? "jdlive" : ""}">${head}</div>
- ${v || forma ? `<div class="jdinfo">${v ? `<div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName || "")}</b>${v.address ? `<small>${escapeHtml([v.address.city, v.address.country].filter(Boolean).join(", "))}</small>` : ""}</div>` : ""}${forma ? `<p class="pkh">Últimos jogos</p>${forma}` : ""}</div>` : ""}
+ ${v ? `<div class="jdinfo">${v ? `<div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName || "")}</b>${v.address ? `<small>${escapeHtml([ptLugar(v.address.city), ptLugar(v.address.country)].filter(Boolean).join(", "))}</small>` : ""}</div>` : ""}</div>` : ""}
  <div class="anh anfx"><div class="ans anf"><button class="jdstar${st ? " on" : ""}" type="button" data-jds>${STAR(st)}${st ? "Na Agenda" : "Colocar na Agenda"}</button>${sofa}</div></div>`;
       el.querySelector("#jd").innerHTML = html;
       const rows = el.querySelectorAll("#an-h .anl .anm");
@@ -4124,6 +4115,17 @@
         draw();
       }
     });
+  }
+
+  // Cidades e países dos estádios em português (o que não estiver aqui fica como vem da ESPN)
+  const LUGAR_PT = {
+    England: "Inglaterra", Spain: "Espanha", Italy: "Itália", Germany: "Alemanha", France: "França", Brazil: "Brasil", Netherlands: "Holanda", Holland: "Holanda", Belgium: "Bélgica", Scotland: "Escócia", Wales: "País de Gales", Ireland: "Irlanda", "Northern Ireland": "Irlanda do Norte", "Republic of Ireland": "Irlanda", Switzerland: "Suíça", Austria: "Áustria", "Czech Republic": "República Tcheca", Czechia: "República Tcheca", Slovakia: "Eslováquia", Poland: "Polônia", Ukraine: "Ucrânia", Russia: "Rússia", Turkey: "Turquia", "Türkiye": "Turquia", Turkiye: "Turquia", Greece: "Grécia", Croatia: "Croácia", Serbia: "Sérvia", Romania: "Romênia", Hungary: "Hungria", Denmark: "Dinamarca", Norway: "Noruega", Sweden: "Suécia", Finland: "Finlândia", Iceland: "Islândia", Cyprus: "Chipre", Azerbaijan: "Azerbaijão", Kazakhstan: "Cazaquistão", Bulgaria: "Bulgária", Slovenia: "Eslovênia", "Bosnia and Herzegovina": "Bósnia e Herzegovina", Albania: "Albânia", Moldova: "Moldávia", Georgia: "Geórgia", Armenia: "Armênia", Belarus: "Bielorrússia", Monaco: "Mônaco", "North Macedonia": "Macedônia do Norte", Montenegro: "Montenegro", Kosovo: "Kosovo", Luxembourg: "Luxemburgo", Malta: "Malta", Lithuania: "Lituânia", Latvia: "Letônia", Estonia: "Estônia", Uruguay: "Uruguai", Paraguay: "Paraguai", Colombia: "Colômbia", Ecuador: "Equador", Bolivia: "Bolívia", Mexico: "México", USA: "Estados Unidos", "United States": "Estados Unidos", Canada: "Canadá", "Saudi Arabia": "Arábia Saudita", Qatar: "Catar", "United Arab Emirates": "Emirados Árabes Unidos", Japan: "Japão", "South Korea": "Coreia do Sul", Morocco: "Marrocos", Egypt: "Egito", "South Africa": "África do Sul", Algeria: "Argélia", Tunisia: "Tunísia",
+    London: "Londres", Seville: "Sevilha", Sevilla: "Sevilha", Munich: "Munique", "München": "Munique", Milan: "Milão", Milano: "Milão", Turin: "Turim", Torino: "Turim", Rome: "Roma", Naples: "Nápoles", Napoli: "Nápoles", Florence: "Florença", Firenze: "Florença", Genoa: "Gênova", Genova: "Gênova", Venice: "Veneza", Venezia: "Veneza", Bologna: "Bolonha", Bergamo: "Bérgamo", Lisbon: "Lisboa", Cologne: "Colônia", "Köln": "Colônia", Hamburg: "Hamburgo", Hanover: "Hanôver", Hannover: "Hanôver", Nuremberg: "Nuremberg", "Nürnberg": "Nuremberg", Moscow: "Moscou", "Saint Petersburg": "São Petersburgo", "St. Petersburg": "São Petersburgo", Athens: "Atenas", Piraeus: "Pireu", Brussels: "Bruxelas", Antwerp: "Antuérpia", Ghent: "Gante", Bruges: "Bruges", Prague: "Praga", Vienna: "Viena", Warsaw: "Varsóvia", Copenhagen: "Copenhague", Stockholm: "Estocolmo", Bucharest: "Bucareste", Belgrade: "Belgrado", Istanbul: "Istambul", Marseille: "Marselha", Strasbourg: "Estrasburgo", Edinburgh: "Edimburgo", Geneva: "Genebra", Zurich: "Zurique", "Zürich": "Zurique", Basel: "Basileia", Bern: "Berna", Kyiv: "Kiev", Kiev: "Kiev", Kharkiv: "Carcóvia", Amsterdam: "Amsterdã", Rotterdam: "Roterdã", "The Hague": "Haia", "A Coruña": "Corunha", "La Coruña": "Corunha", Valencia: "Valência", Cadiz: "Cádiz", Malaga: "Málaga", Mallorca: "Maiorca", "Palma de Mallorca": "Palma de Maiorca", Pamplona: "Pamplona", Vitoria: "Vitória", "Vitoria-Gasteiz": "Vitória", "San Sebastian": "San Sebastián", Leganes: "Leganés", "Mexico City": "Cidade do México", Montevideo: "Montevidéu", Asuncion: "Assunção", "Asunción": "Assunção", Bogota: "Bogotá", "Sao Paulo": "São Paulo", Brasilia: "Brasília", Cuiaba: "Cuiabá", Goiania: "Goiânia", Florianopolis: "Florianópolis", Belem: "Belém", Maceio: "Maceió", "Sao Luis": "São Luís", Riyadh: "Riade", Jeddah: "Jidá", Doha: "Doha", Cairo: "Cairo", Tokyo: "Tóquio", Seoul: "Seul", Baku: "Baku", Tbilisi: "Tbilisi", Yerevan: "Erevã", Minsk: "Minsk", Sofia: "Sófia", Budapest: "Budapeste", Zagreb: "Zagreb", Ljubljana: "Liubliana", Nicosia: "Nicósia", Limassol: "Limassol", Thessaloniki: "Salônica", Lyon: "Lyon", Lille: "Lille", Bordeaux: "Bordeaux", Toulouse: "Toulouse", Nice: "Nice", Dusseldorf: "Düsseldorf", Frankfurt: "Frankfurt", "Mönchengladbach": "Mönchengladbach", Wolfsburg: "Wolfsburg", Leverkusen: "Leverkusen", Freiburg: "Friburgo"
+  };
+
+  function ptLugar(x) {
+    const k = String(x || "").trim();
+    return LUGAR_PT[k] || k;
   }
 
   const BALL = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.6 2.6-1.4 4.3H9.8l-1.4-4.3z"/></svg>`;
