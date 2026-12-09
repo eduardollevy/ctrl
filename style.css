@@ -6578,3 +6578,160 @@ a.tmc:hover * {
 .pjsh .jgh{position:sticky;top:0;background:var(--bg);z-index:1}
 .jgr.pkr .jgstar{color:#d9a400}
 #view-jogos .agweek{margin-bottom:6px}
+
+/* v11: análise e entrada num bloco só, sem contorno, ocupando a tela */
+.full.two.inb .body{overflow-y:auto;display:flex;flex-direction:column}
+.full.two.inb .wrap{display:flex;flex-direction:column;flex:1;width:100%;max-width:640px;margin:0 auto}
+.full.two.inb .blk{flex:1;display:flex;flex-direction:column;padding:4px var(--px) 8px}
+.full.two.inb .anh{margin:0;padding:0;box-shadow:none;border:0;background:none;border-radius:0}
+.full.two.inb .ant{padding-bottom:14px;margin-bottom:6px;font-size:14px}
+.full.two.inb .ant b{font-size:17px}
+.full.two.inb .anc{padding:12px 0 6px;font-size:14px}
+.full.two.inb .anm{padding:10px 0;gap:14px}
+.full.two.inb .anm .crest{--s:46px !important}
+.full.two.inb .anm b{font-size:19px;font-weight:650}
+.full.two.inb #f-grid{margin:18px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;overflow:visible;column-gap:20px}
+.full.two.inb .fc{padding:15px 0;min-height:0;border-right:0;border-bottom:1px solid var(--line);gap:6px}
+.full.two.inb .fc .fk{font-size:13px}
+.full.two.inb .fc .fv{font-size:18px}
+.full.two.inb .fc .tgrow{gap:8px}
+.full.two.inb .anfx{margin-top:auto;padding-top:22px}
+.full.two.inb .anf{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0;padding:0 0 4px;border:0}
+.full.two.inb .anf:empty{display:none}
+.full.two.inb .anf .sfl{margin-left:auto}
+.full.two.inb .anf .sendb{margin-left:0}
+.full.two.inb .anf .sfl + .sendb{margin-left:0}
+@media (min-width:900px){
+  .full.two.inb .fbox{width:min(720px,calc(100% - 48px))}
+  .full.two.inb .wrap{display:flex;grid-template-columns:none;align-items:stretch}
+  .full.two.inb .wrap > .ftop{padding-left:var(--px);padding-right:var(--px)}
+  .full.two.inb .blk{padding:4px 28px 8px}
+  .full.two.inb .wrap > #f-grid,.full.two.inb #f-grid{margin:18px 0 0;border:0;border-top:1px solid var(--line);border-radius:0}
+  .full.two.inb .fc{padding-left:0;padding-right:0}
+}
+/* interruptor (Modo apostador) */
+.tgsw{flex:none;position:relative;width:46px;height:28px;border-radius:99px;background:var(--line2);transition:background-color .2s}
+.tgsw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .25s var(--spring)}
+.tgsw.on{background:var(--acc)}
+.tgsw.on i{transform:translateX(18px)}
+.full.two.inb .wrap > .ftop{display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box}
+
+/* v12: Jogos (modos, placar ao vivo) e tela da partida */
+.jgseg{flex:none;width:250px;margin-left:auto;margin-right:12px}
+@media (max-width:899px){
+  #view-jogos .agbar{flex-wrap:wrap;row-gap:12px}
+  .jgseg{order:3;width:100%;margin:0}
+}
+.jgr{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.jgr .agrt .live{font-size:12.5px}
+.jgr .jgfim{font-size:12.5px;font-weight:600;color:var(--muted)}
+.jgr.lv{background:color-mix(in srgb,var(--neg) 5%,transparent)}
+.jgsc{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none;min-width:22px}
+.jgsc b{font-size:15.5px;font-weight:700;line-height:24px}
+.jgr.lv .jgsc b{color:var(--neg)}
+.jgsc b.lo,.agst.jgst > span.lo em{color:var(--muted);font-weight:500}
+.jglg{display:flex !important;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.jglg .crest,.jglg img{width:14px;height:14px}
+.jglg span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jgr .jgstar{background:none;border:0;cursor:pointer}
+.jgr.on .jgstar{color:#d9a400}
+
+.jdf .wrap{max-width:720px}
+.jdttl{display:flex;align-items:center;gap:10px;font-size:17px !important;min-width:0}
+.jdttl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jdh{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:8px;padding:10px var(--px) 4px}
+.jdt{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;min-width:0}
+.jdt .crest{--s:56px !important}
+.jdt b{font-size:15px;font-weight:650;line-height:1.25}
+.jdm{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:10px;min-width:96px}
+.jdsc{font-size:36px;font-weight:750;letter-spacing:-.02em;display:flex;gap:10px;align-items:center}
+.jdsc i{font-style:normal;color:var(--muted);font-weight:400}
+.jdhr{font-size:28px;font-weight:700}
+.jdm small{font-size:13px;color:var(--muted);text-align:center}
+.jdm small.live{color:var(--neg);font-weight:700}
+.jdact{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px var(--px) 6px}
+.jdstar{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:99px;background:var(--s2);font:inherit;font-size:14px;font-weight:600;color:var(--text);border:0;cursor:pointer}
+.jdstar svg{width:18px;height:18px}
+.jdstar.on{color:#b58900;background:color-mix(in srgb,#d9a400 14%,transparent)}
+.jdact .sfl{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:99px;background:var(--s2);font-size:14px;font-weight:600;color:var(--text);text-decoration:none}
+.jdtabs{display:flex;gap:6px;overflow-x:auto;padding:14px var(--px) 8px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.jdtabs::-webkit-scrollbar{display:none}
+.jdtabs .tf{flex:none}
+.jdb{padding:8px var(--px) 28px}
+.jdb .pkh{margin:18px 0 10px;padding:0}
+.jde{padding:40px 0}
+.jdevs{display:flex;flex-direction:column}
+.jdev{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.jdev.a{flex-direction:row-reverse;text-align:right}
+.jdev .jdtx{display:flex;flex-direction:column;min-width:0}
+.jdev .jdtx b{font-size:14.5px;font-weight:600}
+.jdev .jdtx small{font-size:12.5px;color:var(--muted)}
+.jdev.gl .jdtx b{font-weight:700}
+.jdmin{width:38px;flex:none;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
+.jdi{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px}
+.jdi.c{width:12px;height:16px;border-radius:2px;margin:0 5px}
+.jdi.c.y{background:#f4c20d}
+.jdi.c.r{background:var(--neg)}
+.jdi.s{color:var(--muted)}
+.jdpr{padding:4px 0 6px}
+.jdpr svg{display:block;width:100%;height:120px;background:var(--s2);border-radius:12px}
+.jdpr .ph{fill:var(--acc)}
+.jdpr .pa{fill:#e0822b}
+.jdpr .pz{stroke:var(--line2);stroke-width:.6}
+.jdpr .pht{stroke:var(--line2);stroke-width:.6;stroke-dasharray:2 2}
+.jdprl{display:flex;justify-content:space-between;gap:12px;margin:10px 0 6px;font-size:13px;font-weight:600}
+.jdprl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.jdprl i.ph,.jdsb i.ph{background:var(--acc)}
+.jdprl i.pa,.jdsb i.pa{background:#e0822b}
+.jdpr small{font-size:12px}
+.jdst{display:flex;flex-direction:column;gap:16px;padding-top:12px}
+.jdsl{display:flex;align-items:center;justify-content:space-between;font-size:14px}
+.jdsl span{color:var(--muted);font-size:13.5px}
+.jdsl b{font-weight:600;min-width:36px}
+.jdsl b:last-child{text-align:right}
+.jdsl b.hi{font-weight:800}
+.jdsb{display:flex;gap:4px;margin-top:7px;height:6px}
+.jdsb i{display:block;border-radius:3px;min-width:3px}
+.jdls2{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding-top:12px}
+.jdlh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.jdlh b{font-size:15px}
+.jdl ul{list-style:none;margin:0;padding:0}
+.jdl li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;min-width:0}
+.jdl li span{width:22px;flex:none;color:var(--muted);font-size:12.5px;text-align:right}
+.jdl li em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jdl li .so{color:var(--neg);display:inline-flex}
+.jdl li .si2{color:var(--acc);display:inline-flex;transform:rotate(180deg)}
+.jdl ul.sub li{color:var(--muted)}
+.jdls{margin:14px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.jdtb{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.jdtb th{font-size:12px;font-weight:600;color:var(--muted);text-align:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+.jdtb td{text-align:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+.jdtb .tm{text-align:left;width:100%}
+.jdtb .tm span{display:flex;align-items:center;gap:8px;min-width:0}
+.jdtb .tm em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.jdtb tr.me td{background:color-mix(in srgb,var(--acc) 9%,transparent);font-weight:700}
+.jdinfo{padding-top:8px}
+.jdir{display:flex;flex-direction:column;gap:3px;padding:14px 0;border-bottom:1px solid var(--line)}
+.jdir span{font-size:12.5px;color:var(--muted)}
+.jdir b{font-size:15.5px;font-weight:600}
+.jdir small{font-size:13px;color:var(--muted)}
+.jdfm{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.jdfmt{display:flex;align-items:center;gap:8px;min-width:0}
+.jdfmt em{font-style:normal;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jdfmc{display:flex;gap:5px;flex:none}
+.jdfmc i{font-style:normal;width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;background:var(--muted)}
+.jdfmc i.w{background:var(--acc)}
+.jdfmc i.l{background:var(--neg)}
+.jdfmc i.d{background:#9a9aa3}
+@media (min-width:900px){
+  .jdf .jdb,.jdf .jdtabs,.jdf .jdh,.jdf .jdact{padding-left:24px;padding-right:24px}
+}
+/* deslizar entre dias e abas */
+.agbody,.jdb{touch-action:pan-y;will-change:transform}
+.sin-r{animation:sinr .28s cubic-bezier(.2,.9,.3,1)}
+.sin-l{animation:sinl .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes sinr{from{opacity:0;transform:translateX(40px)}}
+@keyframes sinl{from{opacity:0;transform:translateX(-40px)}}
+@media (prefers-reduced-motion:reduce){.sin-r,.sin-l{animation:none}}
+#view-jogos .agbody,#view-analises .agbody.v-dia,#view-analises .agbody.v-lista{min-height:58vh}
+.jdf .jdb{min-height:50vh}
