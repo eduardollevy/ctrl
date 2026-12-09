@@ -6735,3 +6735,16 @@ a.tmc:hover * {
 @media (prefers-reduced-motion:reduce){.sin-r,.sin-l{animation:none}}
 #view-jogos .agbody,#view-analises .agbody.v-dia,#view-analises .agbody.v-lista{min-height:58vh}
 .jdf .jdb{min-height:50vh}
+/* card da partida */
+.jdf .jdlive .ant b{color:var(--neg)}
+.jdf .jdgl{margin-top:16px;border-top:1px solid var(--line)}
+.jdf .jdng{padding:14px 0;margin:0;font-size:14px}
+.jdf .jdinfo{margin-top:8px}
+.jdf .jdinfo .pkh{margin:20px 0 4px;padding:0}
+.jdf .anf{justify-content:flex-start}
+.jdf .anf .sfl{margin-left:auto}
+.jdf .ang{color:var(--text)}
+.jdf .jdgs{padding:0 0 8px;margin:-6px 0 0 60px;font-size:13.5px;color:var(--muted)}
+.jdf .jdgs > div{display:flex;flex-direction:column;gap:3px}
+.jdf .jdgs span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jdf .jdgs b{font-weight:600;color:var(--text)}

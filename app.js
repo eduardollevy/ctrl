@@ -1838,7 +1838,7 @@
 
   // Modo apostador: Entradas, Painel, banca e métodos só aparecem com ele ligado
   function apostOn() {
-    return state && state.modoAposta === undefined ? !!(state.bets || []).length : !!(state && state.modoAposta);
+    return true;
   }
 
   function tabsNow() {
@@ -4031,196 +4031,73 @@
       .join("");
   }
 
-  // ===== Tela da partida (dados do summary da ESPN, atualiza sozinha ao vivo) =====
-  const EV_PT = { goal: "Gol", "own-goal": "Gol contra", "penalty---scored": "Gol de pênalti", "yellow-card": "Cartão amarelo", "red-card": "Cartão vermelho", "yellow-red-card": "Segundo amarelo", substitution: "Substituição" };
-  const ST_PT = [
-    ["possessionPct", "Posse de bola", "%"],
-    ["totalShots", "Finalizações"],
-    ["shotsOnTarget", "No alvo"],
-    ["blockedShots", "Bloqueadas"],
-    ["wonCorners", "Escanteios"],
-    ["foulsCommitted", "Faltas"],
-    ["offsides", "Impedimentos"],
-    ["saves", "Defesas"],
-    ["yellowCards", "Cartões amarelos"],
-    ["redCards", "Cartões vermelhos"],
-    ["accuratePasses", "Passes certos"],
-    ["totalPasses", "Passes"],
-    ["totalTackles", "Desarmes"],
-    ["interceptions", "Interceptações"]
-  ];
-
+  // ===== Card da partida: placar, gols, estádio e últimos jogos (ESPN) =====
   function openJogo(id) {
     const j = JOGOS.find(x => x.id === id);
     if (!j) return;
     let S = null,
-      tab = "resumo",
-      timer = 0,
-      err = false;
-    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl jdttl">${compLogo(compRowOf(j.slug), 22)}<span>${escapeHtml(ligaNome(j.slug))}</span></h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div id="jd"></div></div></div>`);
-    el.classList.add("jdf");
+      timer = 0;
+    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Partida</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="blk" id="jd"></div></div></div>`);
+    el.classList.add("two", "inb", "jdf");
     const comp = () => (S && S.header && S.header.competitions && S.header.competitions[0]) || null;
     const side = ha => {
       const c = comp();
       return c ? c.competitors.find(x => x.homeAway === ha) : null;
     };
-    const stateNow = () => {
+    const stNow = () => {
       const c = comp();
-      if (c && c.status && c.status.type) return { state: c.status.type.state, clock: c.status.displayClock, ht: /HALFTIME/i.test(c.status.type.name || ""), det: c.status.type.shortDetail };
+      if (c && c.status && c.status.type) return { state: c.status.type.state, clock: c.status.displayClock, ht: /HALFTIME/i.test(c.status.type.name || "") };
       return jst(j);
-    };
-    const hero = () => {
-      const L = stateNow();
-      const h = side("home"),
-        a = side("away");
-      const hs = h ? h.score : LIVE[j.id] && LIVE[j.id].hs,
-        as = a ? a.score : LIVE[j.id] && LIVE[j.id].as;
-      const x = new Date(j.data + "T12:00");
-      const mid =
-        L.state === "pre"
-          ? `<b class="jdhr num">${escapeHtml(j.hora || "")}</b><small>${escapeHtml(dayLabel(j.data))}</small>`
-          : `<b class="jdsc num">${escapeHtml(hs || "0")}<i>-</i>${escapeHtml(as || "0")}</b><small class="${L.state === "in" ? "live" : ""}">${L.state === "in" ? (L.ht ? "Intervalo" : escapeHtml(L.clock || "Ao vivo")) : "Encerrado"}</small>`;
-      const st = !!starredOf(j.id);
-      const sofa = sofaA({ home: j.mandante, away: j.visitante, date: j.data, sofa: (starredOf(j.id) || {}).sofa }, "sfl", `Sofascore${EXT}`);
-      return `<div class="jdh"><div class="jdt">${jogoCrestL(j.mandante, j.mandante_logo)}<b>${escapeHtml(j.mandante)}</b></div><div class="jdm">${mid}</div><div class="jdt">${jogoCrestL(j.visitante, j.visitante_logo)}<b>${escapeHtml(j.visitante)}</b></div></div>
- <div class="jdact"><button class="jdstar${st ? " on" : ""}" type="button" data-jds>${STAR(st)}${st ? "Na Agenda" : "Colocar na Agenda"}</button>${sofa}</div>`;
-    };
-    const tabs = () => {
-      const T = [["resumo", "Resumo"], ["stats", "Estatísticas"], ["esc", "Escalações"], ["tab", "Classificação"], ["info", "Info"]];
-      return `<div class="jdtabs">${T.map(t => `<button class="tf${tab === t[0] ? " on" : ""}" type="button" data-jt="${t[0]}">${t[1]}</button>`).join("")}</div>`;
-    };
-    const none = t => `<div class="empty jde">${t}</div>`;
-    const resumo = () => {
-      const L = stateNow();
-      const ke = ((S && S.keyEvents) || []).filter(k => k.type && (k.scoringPlay || /card/.test(k.type.type || "") || k.type.type === "substitution"));
-      const hid = side("home") && side("home").team.id;
-      const evs = ke
-        .map(k => {
-          const tp = k.type.type || "";
-          const goal = k.scoringPlay || /goal|scored/.test(tp);
-          const ps = (k.participants || []).map(p => p.athlete && p.athlete.displayName).filter(Boolean);
-          const home = k.team && k.team.id === hid;
-          const ic = goal ? `<span class="jdi g">${BALL}</span>` : tp === "substitution" ? `<span class="jdi s">${icon("swap", 15)}</span>` : `<span class="jdi c ${/red/.test(tp) ? "r" : "y"}"></span>`;
-          const main = goal ? `<b>${escapeHtml(ps[0] || "Gol")}</b>${ps[1] ? `<small>${tp.includes("own") ? "contra" : "assistência de " + escapeHtml(ps[1])}</small>` : /penalty/.test(tp) ? "<small>pênalti</small>" : ""}` : tp === "substitution" ? `<b>${escapeHtml(ps[0] || "")}</b><small>sai ${escapeHtml(ps[1] || "")}</small>` : `<b>${escapeHtml(ps[0] || "")}</b><small>${EV_PT[tp] || ""}</small>`;
-          return `<div class="jdev ${home ? "h" : "a"}${goal ? " gl" : ""}"><span class="jdmin num">${escapeHtml((k.clock && k.clock.displayValue) || "")}</span>${ic}<span class="jdtx">${main}</span></div>`;
-        })
-        .join("");
-      return `${pressure()}${evs ? `<p class="pkh">Lances</p><div class="jdevs">${evs}</div>` : L.state === "pre" ? none("A partida ainda não começou.") : none("Nenhum lance importante ainda.")}`;
-    };
-    const pressure = () => {
-      const com = (S && S.commentary) || [];
-      if (!com.length) return "";
-      const hn = side("home") && side("home").team.displayName;
-      const W = { goal: 5, "shot-on-target": 3, "shot-off-target": 2, "shot-blocked": 1.5, "corner-awarded": 1.5, offside: 0.5 };
-      let maxMin = 90;
-      const pts = [];
-      com.forEach(c => {
-        if (!c.play || !c.play.type || !c.time) return;
-        const tp = c.play.type.type || "";
-        const w = W[tp] || (/goal/.test(tp) ? 5 : 0);
-        if (!w) return;
-        const m = (c.time.value || 0) / 60;
-        maxMin = Math.max(maxMin, Math.ceil(m));
-        pts.push({ m, w, h: c.play.team && c.play.team.displayName === hn, g: /goal/.test(tp) });
-      });
-      if (!pts.length) return "";
-      const B = Math.ceil(maxMin / 2),
-        hv = new Array(B).fill(0),
-        av = new Array(B).fill(0);
-      pts.forEach(p => {
-        const b = Math.min(B - 1, Math.floor(p.m / 2));
-        for (let d = -2; d <= 2; d++) {
-          const i = b + d;
-          if (i < 0 || i >= B) continue;
-          const f = [0.25, 0.6, 1, 0.6, 0.25][d + 2];
-          (p.h ? hv : av)[i] += p.w * f;
-        }
-      });
-      const mx = Math.max(4, ...hv, ...av);
-      const bw = 300 / B;
-      const bar = (v, i, up) => {
-        const hgt = (v / mx) * 46;
-        return hgt > 0.4 ? `<rect x="${(i * bw + 0.4).toFixed(2)}" y="${up ? 50 - hgt : 50}" width="${(bw - 0.8).toFixed(2)}" height="${hgt.toFixed(2)}" rx="0.8" class="${up ? "ph" : "pa"}"/>` : "";
-      };
-      const gx = pts.filter(p => p.g).map(p => `<circle cx="${((p.m / 2) * bw).toFixed(1)}" cy="${p.h ? 4 : 96}" r="2.6" class="${p.h ? "ph" : "pa"}"/>`).join("");
-      const ht = (45 / 2) * bw;
-      return `<p class="pkh">Pressão no jogo</p><div class="jdpr"><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="Gráfico de pressão">${hv.map((v, i) => bar(v, i, true)).join("")}${av.map((v, i) => bar(v, i, false)).join("")}<line x1="0" y1="50" x2="300" y2="50" class="pz"/><line x1="${ht.toFixed(1)}" y1="0" x2="${ht.toFixed(1)}" y2="100" class="pht"/>${gx}</svg><div class="jdprl"><span><i class="ph"></i>${escapeHtml(j.mandante)}</span><span><i class="pa"></i>${escapeHtml(j.visitante)}</span></div><small class="mut">Calculado pelas finalizações, escanteios e gols de cada time.</small></div>`;
-    };
-    const stats = () => {
-      const T = (S && S.boxscore && S.boxscore.teams) || [];
-      const hid = side("home") && side("home").team.id;
-      const h = T.find(t => t.team.id === hid) || T[0],
-        a = T.find(t => t !== h);
-      if (!h || !a || stateNow().state === "pre") return none("As estatísticas aparecem quando a partida começar.");
-      const val = (t, k) => {
-        const x = (t.statistics || []).find(s => s.name === k);
-        return x ? Number(x.displayValue) : null;
-      };
-      return `<div class="jdst">${ST_PT.map(([k, lbl, u]) => {
-        const x = val(h, k),
-          y = val(a, k);
-        if (x === null || y === null) return "";
-        const tot = x + y || 1;
-        const f = n => (u === "%" ? Math.round(n) + "%" : String(n));
-        return `<div class="jdsr"><div class="jdsl"><b class="num${x > y ? " hi" : ""}">${f(x)}</b><span>${lbl}</span><b class="num${y > x ? " hi" : ""}">${f(y)}</b></div><div class="jdsb"><i class="ph" style="width:${((x / tot) * 100).toFixed(1)}%"></i><i class="pa" style="width:${((y / tot) * 100).toFixed(1)}%"></i></div></div>`;
-      }).join("")}</div>`;
-    };
-    const escal = () => {
-      const R = (S && S.rosters) || [];
-      if (!R.length || !R.some(r => (r.roster || []).some(p => p.starter))) return none("As escalações saem perto do início da partida.");
-      const col = r => {
-        const ro = r.roster || [];
-        const st = ro.filter(p => p.starter).sort((a, b) => Number(a.formationPlace) - Number(b.formationPlace));
-        const sb = ro.filter(p => !p.starter);
-        const pl = p => `<li><span class="num">${escapeHtml(p.jersey || "")}</span><em>${escapeHtml((p.athlete && (p.athlete.shortName || p.athlete.displayName)) || "")}</em>${p.subbedOut ? `<i class="so">${icon("down", 12)}</i>` : ""}${p.subbedIn ? `<i class="si2">${icon("down", 12)}</i>` : ""}</li>`;
-        return `<div class="jdl"><div class="jdlh">${jogoCrest(r.team.displayName, "")}<b>${escapeHtml(r.formation || "")}</b></div><ul>${st.map(pl).join("")}</ul>${sb.length ? `<p class="jdls">Reservas</p><ul class="sub">${sb.map(pl).join("")}</ul>` : ""}</div>`;
-      };
-      const h = R.find(r => r.homeAway === "home") || R[0],
-        a = R.find(r => r !== h);
-      return `<div class="jdls2">${col(h)}${a ? col(a) : ""}</div>`;
-    };
-    const tabela = () => {
-      const G = (S && S.standings && S.standings.groups) || [];
-      if (!G.length) return none("Classificação indisponível para esta competição.");
-      const hn = normTeam(j.mandante),
-        an = normTeam(j.visitante);
-      return G.map(g => {
-        const E = (g.standings && g.standings.entries) || [];
-        const sv = (e, k) => {
-          const x = (e.stats || []).find(s => s.name === k);
-          return x ? x.displayValue : "";
-        };
-        return `${G.length > 1 ? `<p class="pkh">${escapeHtml(g.header || "")}</p>` : ""}<table class="jdtb"><thead><tr><th>#</th><th class="tm">Time</th><th>J</th><th>SG</th><th>Pts</th></tr></thead><tbody>${E.map(e => {
-          const nm = typeof e.team === "string" ? e.team : (e.team && e.team.displayName) || "";
-          const me = [hn, an].includes(normTeam(nm));
-          return `<tr class="${me ? "me" : ""}"><td class="num">${escapeHtml(sv(e, "rank"))}</td><td class="tm"><span>${crest(nm, 18)}<em>${escapeHtml(nm)}</em></span></td><td class="num">${escapeHtml(sv(e, "gamesPlayed"))}</td><td class="num">${escapeHtml(sv(e, "pointDifferential"))}</td><td class="num"><b>${escapeHtml(sv(e, "points"))}</b></td></tr>`;
-        }).join("")}</tbody></table>`;
-      }).join("");
-    };
-    const info = () => {
-      const v = S && S.gameInfo && S.gameInfo.venue;
-      const lf = (S && S.lastFiveGames) || [];
-      const RES = { W: ["V", "w"], D: ["E", "d"], L: ["D", "l"] };
-      const forma = lf
-        .map(t => `<div class="jdfm"><span class="jdfmt">${jogoCrest(t.team.displayName, "")}<em>${escapeHtml(t.team.displayName)}</em></span><span class="jdfmc">${(t.events || []).map(e => `<i class="${(RES[e.gameResult] || ["-", ""])[1]}" title="${escapeHtml((e.atVs === "@" ? "fora, " : "casa, ") + ((e.opponent && e.opponent.displayName) || "") + " " + (e.score || ""))}">${(RES[e.gameResult] || ["-"])[0]}</i>`).join("")}</span></div>`)
-        .join("");
-      const x = new Date(j.data + "T12:00");
-      return `<div class="jdinfo">${v ? `<div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName || "")}</b>${v.address ? `<small>${escapeHtml([v.address.city, v.address.country].filter(Boolean).join(", "))}</small>` : ""}</div>` : ""}<div class="jdir"><span>Data</span><b>${escapeHtml(WDAY[x.getDay()] + ", " + fmtDay(j.data))} às ${escapeHtml(j.hora || "")}</b></div>${forma ? `<p class="pkh">Últimos jogos</p>${forma}` : ""}</div>`;
     };
     const draw = () => {
       if (!el.isConnected) return;
-      const body = !S ? (err ? none("Não consegui carregar os detalhes agora. Use o Sofascore.") : `<div class="empty jde">Carregando...</div>`) : tab === "resumo" ? resumo() : tab === "stats" ? stats() : tab === "esc" ? escal() : tab === "tab" ? tabela() : info();
-      const sc = el.querySelector(".body").scrollTop;
-      el.querySelector("#jd").innerHTML = hero() + tabs() + `<div class="jdb">${body}</div>`;
-      el.querySelector(".body").scrollTop = sc;
-      applySlide(el.querySelector(".jdb"));
-      const on = el.querySelector(".jdtabs .on");
-      if (on) on.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      const L = stNow();
+      const h = side("home"),
+        a = side("away"),
+        lv = LIVE[j.id] || {};
+      const hs = h ? h.score : lv.hs,
+        as = a ? a.score : lv.as;
+      const started = L.state !== "pre";
+      const time = L.state === "post" ? "Encerrado" : L.state === "in" ? (L.ht ? "Intervalo" : L.clock || "Ao vivo") : j.hora || "";
+      const head = evHead({ date: j.data, time, home: j.mandante, away: j.visitante, champ: ligaNome(j.slug), placar: started ? (hs || "0") + " x " + (as || "0") : "" });
+      const hid = h && h.team.id;
+      const gl = { h: [], a: [] };
+      ((S && S.keyEvents) || [])
+        .filter(k => k.type && (k.scoringPlay || /goal|scored/.test(k.type.type || "")))
+        .forEach(k => {
+          const tp = k.type.type || "";
+          const nm = (((k.participants || [])[0] || {}).athlete || {}).displayName || "Gol";
+          const ex = /own/.test(tp) ? " (contra)" : /penalty/.test(tp) ? " (pên.)" : "";
+          const arr = gl[k.team && k.team.id === hid ? "h" : "a"];
+          const min = ((k.clock && k.clock.displayValue) || "") + ex;
+          const p = arr.find(x => x.n === nm);
+          if (p) p.m.push(min);
+          else arr.push({ n: nm, m: [min] });
+        });
+      const curto = n => {
+        const w = String(n).trim().split(/\s+/);
+        if (w.length < 2) return n;
+        return /^(j[uú]nior|jr\.?|filho|neto|sobrinho)$/i.test(w[w.length - 1]) ? w.slice(-2).join(" ") : w[w.length - 1];
+      };
+      const golsLine = l => (l.length ? `<div class="jdgs"><div>${l.map(x => `<span><b>${escapeHtml(curto(x.n))}</b> ${escapeHtml(x.m.join(", "))}</span>`).join("")}</div></div>` : "");
+      const v = S && S.gameInfo && S.gameInfo.venue;
+      const RES = { W: ["V", "w"], D: ["E", "d"], L: ["D", "l"] };
+      const forma = ((S && S.lastFiveGames) || [])
+        .map(t => `<div class="jdfm"><span class="jdfmt">${jogoCrest(t.team.displayName, "")}<em>${escapeHtml(t.team.displayName)}</em></span><span class="jdfmc">${(t.events || []).map(e => `<i class="${(RES[e.gameResult] || ["-", ""])[1]}" title="${escapeHtml((e.atVs === "@" ? "fora, " : "casa, ") + ((e.opponent && e.opponent.displayName) || "") + " " + (e.score || ""))}">${(RES[e.gameResult] || ["-"])[0]}</i>`).join("")}</span></div>`)
+        .join("");
+      const st = !!starredOf(j.id);
+      const sofa = sofaA({ home: j.mandante, away: j.visitante, date: j.data, sofa: (starredOf(j.id) || {}).sofa }, "sfl", `Sofascore${EXT}`);
+      const html = `<div id="an-h" class="${L.state === "in" ? "jdlive" : ""}">${head}</div>
+ ${v || forma ? `<div class="jdinfo">${v ? `<div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName || "")}</b>${v.address ? `<small>${escapeHtml([v.address.city, v.address.country].filter(Boolean).join(", "))}</small>` : ""}</div>` : ""}${forma ? `<p class="pkh">Últimos jogos</p>${forma}` : ""}</div>` : ""}
+ <div class="anh anfx"><div class="ans anf"><button class="jdstar${st ? " on" : ""}" type="button" data-jds>${STAR(st)}${st ? "Na Agenda" : "Colocar na Agenda"}</button>${sofa}</div></div>`;
+      el.querySelector("#jd").innerHTML = html;
+      const rows = el.querySelectorAll("#an-h .anl .anm");
+      if (rows[0]) rows[0].insertAdjacentHTML("afterend", golsLine(gl.h));
+      if (rows[1]) rows[1].insertAdjacentHTML("afterend", golsLine(gl.a));
     };
     const load = async () => {
       try {
         S = await espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id);
-        err = false;
         const c = comp();
         if (c) {
           const h = side("home"),
@@ -4228,38 +4105,19 @@
             t = c.status.type;
           LIVE[j.id] = { state: t.state, clock: c.status.displayClock || "", det: t.shortDetail || "", ht: /HALFTIME/i.test(t.name || ""), hs: h ? h.score : "", as: a ? a.score : "" };
         }
-      } catch (e) {
-        err = !S;
-      }
+      } catch (e) {}
       draw();
       clearTimeout(timer);
-      if (el.isConnected && stateNow().state === "in") timer = setTimeout(load, 30000);
+      if (el.isConnected && stNow().state === "in") timer = setTimeout(load, 30000);
     };
     draw();
     load();
-    const TB = ["resumo", "stats", "esc", "tab", "info"];
-    swipeNav(
-      el,
-      ".jdb",
-      dir => TB[TB.indexOf(tab) + dir] !== undefined,
-      dir => {
-        tab = TB[TB.indexOf(tab) + dir];
-        draw();
-      }
-    );
     el.addEventListener("click", e => {
-      const tt = e.target.closest("[data-jt]");
-      if (tt && tt.dataset.jt !== tab) slideDir = TB.indexOf(tt.dataset.jt) > TB.indexOf(tab) ? "r" : "l";
       if (e.target.closest("[data-close]")) {
         clearTimeout(timer);
         closeFull(el);
         if (currentTab === "jogos") renderJogos();
         return;
-      }
-      const t = e.target.closest("[data-jt]");
-      if (t) {
-        tab = t.dataset.jt;
-        return draw();
       }
       if (e.target.closest("[data-jds]")) {
         toggleJogo(j.id);
@@ -4270,11 +4128,6 @@
 
   const BALL = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.6 2.6-1.4 4.3H9.8l-1.4-4.3z"/></svg>`;
 
-  function jogoCrestL(name, logo) {
-    const t = teamOf(name);
-    if (t && t.logo) return crest(name, 56);
-    return `<span class="crest" style="--s:56px">${logo ? `<img src="${logo}" alt="" loading="lazy">` : `<b>${escapeHtml(initialsOf(name))}</b>`}</span>`;
-  }
 
   // ===== Deslizar para os lados (dias na Agenda/Jogos, abas da partida) =====
   let slideDir = "";
@@ -5922,11 +5775,11 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     el.innerHTML = `
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
  <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
- ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
- ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} competições · ${(state.favTeams || []).length} times`, "")}</div>
- <div class="card grp" style="margin-top:24px"><button class="row" type="button" id="cfg-ap" role="switch" aria-checked="${apostOn()}"><span class="sic">${icon("trophy", 22)}</span><span class="grow"><span class="rt">Modo apostador</span><span class="rs" style="margin-top:3px">Entradas, Painel, banca e métodos de aposta</span></span><span class="tgsw${apostOn() ? " on" : ""}"><i></i></span></button>${apostOn() ? `
  <div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Banca e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Banca inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>
- ${srow("cfg-met", "list", "Métodos de aposta", `${marketList().length} métodos`, "")}` : ""}</div>
+ ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
+ ${srow("cfg-met", "list", "Métodos de aposta", `${marketList().length} métodos`, "")}
+ ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} competições · ${(state.favTeams || []).length} times`, "")}</div>
+
  <div class="card grp" style="margin-top:24px">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
     byId("cfg-me").onclick = openProfile;
     el.querySelector(".thseg").onclick = e => {
@@ -5969,11 +5822,6 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     }
     byId("cfg-tags").onclick = openTags;
     byId("cfg-fav").onclick = openFavs;
-    byId("cfg-ap").onclick = () => {
-      state.modoAposta = !apostOn();
-      persist();
-      renderShell();
-    };
     byId("cfg-out").onclick = signOut;
   }
 
