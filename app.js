@@ -3638,12 +3638,16 @@
   const CREST_S = 24,
     CREST_L = 40;
 
+  // Escudos escuros que somem no modo escuro: ganham contorno claro só eles. Para incluir outro, é só pôr o nome aqui.
+  const CREST_DK = ["juventus"];
+  const dkc = n => (CREST_DK.includes(String(n || "").trim().toLowerCase()) ? " dk" : "");
+
   function crest(name, s) {
     s = (s || 0) > 30 ? CREST_L : CREST_S;
     const t = teamOf(name);
     const src = t && t.logo ? lsrc(t.logo) : "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
-    return `<span class="crest" style="--s:${s}px">${src ? `<img src="${escapeHtml(src)}" alt="" decoding="async" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
+    return `<span class="crest${dkc(name)}" style="--s:${s}px">${src ? `<img src="${escapeHtml(src)}" alt="" decoding="async" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
   }
 
   function lsrc(l) {
@@ -4336,7 +4340,7 @@
     const t = teamOf(name);
     if (t && t.logo) return crest(name, 24);
     const fb = `<b>${escapeHtml(initialsOf(name))}</b>`;
-    return `<span class="crest" style="--s:${CREST_S}px">${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
+    return `<span class="crest${dkc(name)}" style="--s:${CREST_S}px">${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
   }
 
   // ===== Placar ao vivo e resultados (scoreboard da ESPN, direto do aparelho) =====
