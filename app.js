@@ -2246,6 +2246,8 @@
     } catch (e) {}
     document.querySelectorAll(".bn,.it").forEach(b => b.classList.toggle("on", b.dataset.t === currentTab));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + currentTab));
+    // Ajustes no celular: sem rolagem vertical (tudo cabe na tela)
+    document.documentElement.classList.toggle("cfg-lock", currentTab === "config");
     if (currentTab === "dashboard") renderDashboard();
     if (currentTab === "entradas") renderEntradas();
     if (currentTab === "analises") renderAnalises();
