@@ -4536,6 +4536,29 @@
     finalsToAnalyses();
     if (currentTab === "jogos") refreshJogosView();
     if (currentTab === "analises") renderAnalises();
+    if (currentTab === "tv") refreshTvView();
+  }
+
+  // Atualiza a Programação ao vivo: se a lista não mudou, só troca minuto e placar;
+  // se algum jogo acabou, redesenha mantendo a rolagem onde estava
+  function refreshTvView() {
+    const el = byId("view-tv"),
+      body = el && el.querySelector(".agbody");
+    if (!body) return renderTv();
+    const ids = x => [...x.querySelectorAll("[data-jd]")].map(r => r.dataset.jd).join(",");
+    const antes = ids(body);
+    const top = body.scrollTop;
+    const keep = body.innerHTML;
+    renderTv();
+    const nb = el.querySelector(".agbody");
+    if (ids(nb) === antes) {
+      nb.innerHTML = keep;
+      nb.querySelectorAll("[data-jd]").forEach(r => {
+        const j = JOGOS.find(x => String(x.id) === r.dataset.jd);
+        if (j) patchJogoRow(r, j);
+      });
+    }
+    nb.scrollTop = top;
   }
 
   function tickScores() {
@@ -5362,7 +5385,8 @@
     if (!tvDay || tvDay < t0 || tvDay > dias[7]) tvDay = t0;
     const cov = coveredSlugs();
     const ord = j => j.inicio || j.data + "T" + (j.hora || "");
-    const list = JOGOS.filter(j => j.data === tvDay && tvTexto(TV[j.id]) && cov.includes(j.slug)).sort((a, b) => ord(a).localeCompare(ord(b)));
+    // Jogo encerrado sai da Programação (o canal continua no card da partida)
+    const list = JOGOS.filter(j => j.data === tvDay && tvTexto(TV[j.id]) && cov.includes(j.slug) && jst(j).state !== "post").sort((a, b) => ord(a).localeCompare(ord(b)));
     const chips = dias
       .map(d => {
         const x = new Date(d + "T12:00");
