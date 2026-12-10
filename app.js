@@ -1971,7 +1971,7 @@
   <section class="view" id="view-config"></section>
  </div>
  <div class="fadeb"></div>
- <nav class="nav" id="nav" aria-label="Navegação principal"><span class="nav-ind" id="navInd"></span>${tabsNow().map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}</nav>
+ <nav class="nav" id="nav" aria-label="Navegação principal"><span class="nav-ind" id="navInd"></span>${tabsNow().filter(t => t[0] !== "tv").map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}</nav>
  <div id="layer"></div>`;
     indReady = false;
     lastAnimTab = null;
@@ -2244,7 +2244,8 @@
     try {
       sessionStorage.setItem("lastTab", currentTab);
     } catch (e) {}
-    document.querySelectorAll(".bn,.it").forEach(b => b.classList.toggle("on", b.dataset.t === currentTab));
+    // Na barra de baixo (celular) a Programação não tem botão: ela abre pela aba Jogos, que fica marcada
+    document.querySelectorAll(".bn,.it").forEach(b => b.classList.toggle("on", b.dataset.t === currentTab || (currentTab === "tv" && b.classList.contains("bn") && b.dataset.t === "jogos")));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + currentTab));
     // Ajustes no celular: sem rolagem vertical (tudo cabe na tela)
     document.documentElement.classList.toggle("cfg-lock", currentTab === "config");
@@ -5271,7 +5272,7 @@
       fetchScores(jgDay).catch(() => {});
       if (jgMode === "live") fetchScores(todayIso()).catch(() => {});
       el.innerHTML = `
- <div class="top"><h1 class="ttl">Jogos</h1><button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
+ <div class="top"><h1 class="ttl">Jogos</h1>${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
  ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase()}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>`}
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
@@ -5293,6 +5294,7 @@
           refreshJogosView();
         });
       }
+      if (byId("jg-tv")) byId("jg-tv").onclick = () => goTab("tv");
       byId("jg-s").onclick = () => {
         jgSearchOpen = !jgSearchOpen;
         if (!jgSearchOpen) jgSearch = "";
@@ -5374,7 +5376,7 @@
         .join("");
     }
     el.innerHTML = `
- <div class="top"><h1 class="ttl">Programação</h1></div>
+ <div class="top">${isDesk() ? "" : `<button class="ib tvback" type="button" data-tvback aria-label="Voltar para Jogos">${icon("left", 20)}</button>`}<h1 class="ttl">Programação</h1></div>
  <div class="tvbar"><div class="tvd">${chips}</div>${seg}</div>
  <div class="agbody v-tv">${body}</div>`;
     applySlide(el.querySelector(".agbody"));
@@ -5401,6 +5403,7 @@
       });
       el.addEventListener("click", e => {
         const t = e.target;
+        if (t.closest("[data-tvback]")) return goTab("jogos");
         const m = t.closest("[data-tvm]");
         if (m) {
           if (m.dataset.tvm === tvMode) return;
