@@ -4875,8 +4875,8 @@
     if (!layer || !e.target.closest || !layer.contains(e.target)) return;
     const cm = e.target.closest("[data-cmp]");
     if (cm) return openCompJogos(cm.dataset.cmp);
-    const tm = e.target.closest("[data-tm]");
-    if (tm) openTimeJogos(tm.dataset.tm, tm.dataset.tn);
+    const tm = e.target.closest("[data-tid]");
+    if (tm) openTimeJogos(tm.dataset.tid, tm.dataset.tn);
   });
 
   // Campeonato e ids dos times de uma análise ou entrada (pelo jogo ligado; senão pelo nome)
@@ -5601,7 +5601,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const tid = k => (k === "home" ? o.hid : o.aid);
     const team = (n, ph, g, k) =>
       !P && o.links && n && tid(k)
-        ? `<button class="anm lk" type="button" data-tm="${escapeHtml(tid(k))}" data-tn="${escapeHtml(n)}" aria-label="Ver jogos de ${escapeHtml(n)}">${crest(n, 44)}<b class="grow">${escapeHtml(n)}</b>${g !== undefined && g !== "" ? `<span class="ang num">${escapeHtml(g)}</span>` : ""}</button>`
+        ? `<button class="anm lk" type="button" data-tid="${escapeHtml(tid(k))}" data-tn="${escapeHtml(n)}" aria-label="Ver jogos de ${escapeHtml(n)}">${crest(n, 44)}<b class="grow">${escapeHtml(n)}</b>${g !== undefined && g !== "" ? `<span class="ang num">${escapeHtml(g)}</span>` : ""}</button>`
         : `<${tg} class="anm${n ? "" : " ph"}${P ? " pk" : ""}"${P ? ` type="button" data-k="${k}"` : ""}>${n ? crest(n, 44) : `<span class="crest" style="--s:${CREST_L}px"><b></b></span>`}<b class="grow">${escapeHtml(n || ph)}</b>${g !== undefined && g !== "" ? `<span class="ang num">${escapeHtml(g)}</span>` : ""}${P ? `<span class="chev">${icon("down", 16)}</span>` : ""}</${tg}>`;
     const c = compLook(o.champ, o.slug);
     return `<div class="anh${o.home && o.away ? "" : " ph"}"${o.bar || kst(o.tag)}>
@@ -6246,7 +6246,15 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const sortedLigas = ligas.slice().sort((a, b) => cname(a).localeCompare(cname(b), "pt"));
       const nqc = normTeam(qc);
       const ligasVis = nqc ? sortedLigas.filter(l => normTeam(cname(l) + " " + (l.pais || "")).includes(nqc)) : sortedLigas;
-      const compsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-qc" placeholder="Buscar competição" autocomplete="off" value="${escapeHtml(qc)}"></div>${ligasVis.length ? `<div class="fvg">${ligasVis.map(l => card("data-fc", l.slug, fc.includes(l.slug), compLogo(compRowOf(l.slug), 44), cname(l))).join("")}</div>` : `<div class="empty">Nenhuma competição encontrada.</div>`}`;
+      // Favoritas no topo, num bloco próprio (como "Seus times"); depois as outras
+      const ccard = l => card("data-fc", l.slug, fc.includes(l.slug), compLogo(compRowOf(l.slug), 44), cname(l));
+      const minhas = ligasVis.filter(l => fc.includes(l.slug)),
+        outras = ligasVis.filter(l => !fc.includes(l.slug));
+      const compsBody = !ligasVis.length
+        ? `<div class="empty">Nenhuma competição encontrada.</div>`
+        : (minhas.length ? `<p class="fvh">Suas competições</p><div class="fvg">${minhas.map(ccard).join("")}</div>` : "") +
+          (outras.length ? `${minhas.length ? `<p class="fvh">Outras competições</p>` : ""}<div class="fvg">${outras.map(ccard).join("")}</div>` : "");
+      const compsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-qc" placeholder="Buscar competição" autocomplete="off" value="${escapeHtml(qc)}"></div>${compsBody}`;
       // Sem busca: times das competições favoritas; com busca: todos os times que batem
       const favCompsTeams = [];
       (state.comps || [])
