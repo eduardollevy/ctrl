@@ -6866,3 +6866,9 @@ img{pointer-events:none}
 /* tag no jogo da agenda: só a barra fica colorida, também ao passar o mouse */
 .agk:not(.mini){background-size:3px 100%;background-repeat:no-repeat}
 @media (hover:hover){.agk:not(.mini):hover{background-size:3px 100%}.agk.mini:hover{background-size:100% 3px}}
+/* favoritos no computador: mesma margem dos outros pop-ups */
+@media (min-width:900px){
+  .full.cpf .fbox{--px:20px}
+  .full.cpf .fbox .wrap > .top.ftop{padding-left:var(--px) !important;padding-right:var(--px) !important}
+  .full.cpf .wrap{padding-bottom:20px}
+}
