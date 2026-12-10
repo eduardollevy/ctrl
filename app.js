@@ -2945,6 +2945,7 @@
       () => {
         el.remove();
         if (!byId("layer").children.length) document.documentElement.classList.remove("ov-open");
+        healSoon(150);
       },
       isDesk() ? 220 : 400
     );
@@ -7677,6 +7678,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     t.remove();
     if (!document.querySelector("#layer .full:not(.out)")) document.documentElement.classList.remove("fopen");
     if (!byId("layer") || !byId("layer").children.length) document.documentElement.classList.remove("ov-open");
+    healSoon();
     if (window.__onUndo && t.querySelector && t.querySelector("#n-list")) {
       window.__onUndo = null;
       renderTabs();
@@ -7697,6 +7699,10 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   document.addEventListener(
     "touchstart",
     e => {
+      if (EDGE && EDGE.axis === "x") {
+        edgeEnd();
+        return;
+      }
       EDGE = null;
       if (isDesk() || e.touches.length !== 1) return;
       const t = e.touches[0];
@@ -7757,10 +7763,13 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     });
   }
 
+  let EDGE_ANIM = 0;
+
   function edgeEnd() {
     const E = EDGE;
     EDGE = null;
     if (!E || E.axis !== "x") return;
+    EDGE_ANIM++;
     const w = innerWidth,
       commit = E.dx > w * 0.33 || (E.v > 0.35 && E.dx > 30);
     const left = commit ? w - E.dx : E.dx,
@@ -7804,11 +7813,59 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
             })
           )
         );
+      EDGE_ANIM = Math.max(0, EDGE_ANIM - 1);
+      healSoon();
     }, ms + 20);
   }
 
   document.addEventListener("touchend", edgeEnd, { capture: true });
   document.addEventListener("touchcancel", edgeEnd, { capture: true });
+
+  // Proteção geral: se algum gesto ou animação for interrompido, a tela de trás
+  // nunca pode ficar deslocada ou escurecida sem nenhuma tela aberta por cima.
+  function healShell() {
+    if ((EDGE && EDGE.axis) || EDGE_ANIM) return;
+    const html = document.documentElement;
+    const layer = byId("layer");
+    const w = innerWidth;
+    if (layer)
+      [...layer.children].forEach(t => {
+        if (t.classList.contains("out")) return;
+        const el = t.classList.contains("ovl") ? t.querySelector(".sheet") || t : t;
+        const tr = el.style.transform;
+        if (!tr && !t.style.opacity) return;
+        const m = /translate3d\(\s*(-?[\d.]+)px/.exec(tr || "");
+        if (m && parseFloat(m[1]) >= w * 0.9) return removeLayerNow(t);
+        el.style.transition = "";
+        el.style.transform = "";
+        el.style.animation = "";
+        t.style.transition = "";
+        t.style.opacity = "";
+      });
+    if (!document.querySelector("#layer .full:not(.out)")) html.classList.remove("fopen");
+    if (!layer || !layer.children.length) html.classList.remove("ov-open");
+    document.querySelectorAll(".shell,.nav").forEach(b => {
+      if (b.style.transform || b.style.filter) {
+        b.style.transition = "";
+        b.style.transform = "";
+        b.style.filter = "";
+      }
+    });
+  }
+
+  let healT = 0;
+  function healSoon(ms = 450) {
+    clearTimeout(healT);
+    healT = setTimeout(healShell, ms);
+  }
+
+  document.addEventListener("touchend", () => healSoon(), { passive: true });
+  document.addEventListener("touchcancel", () => healSoon(), { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) healSoon(50);
+  });
+  addEventListener("pageshow", () => healSoon(50));
+  addEventListener("resize", () => healSoon(200));
 
   function formatHoraLivre(raw) {
     const digits = String(raw || "")
