@@ -4176,8 +4176,8 @@
   // longo: dentro do jogo aberto, palavras inteiras (Intervalo, Encerrado); na lista, HT e FT
   function stLabel(L, hora, longo) {
     const nm = String((L && L.nm) || "");
-    if (/POSTPONED|DELAYED|CANCEL/i.test(nm)) return { t: "Adiado", k: "x" };
-    if (/SUSPENDED|ABANDONED|INTERRUPT/i.test(nm)) return { t: "Interrompido", k: "x" };
+    if (/POSTPONED|DELAYED|CANCEL/i.test(nm)) return { t: longo ? "Adiado" : "-", k: "x", d: "Adiado" };
+    if (/SUSPENDED|ABANDONED|INTERRUPT/i.test(nm)) return { t: longo ? "Interrompido" : "-", k: "x", d: "Interrompido" };
     if (L.state === "post") return { t: longo ? "Encerrado" : "FT", k: "ft" };
     if (L.state === "in") return { t: L.ht ? (longo ? "Intervalo" : "HT") : L.clock || "Ao vivo", k: "lv" };
     return { t: hora || "", k: "" };
@@ -4263,7 +4263,7 @@
   function jogoTime(j) {
     const L = jst(j),
       s = stLabel(L, j.hora);
-    if (s.k === "x") return `<span class="jgx">${escapeHtml(s.t)}</span>`;
+    if (s.k === "x") return `<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
     if (s.k === "ft") return `<span class="jgfim">FT</span>`;
     if (s.k === "lv") return `<em class="live">${escapeHtml(s.t)}</em>`;
     return escapeHtml(s.t);
