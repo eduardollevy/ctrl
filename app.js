@@ -5375,12 +5375,29 @@
     if (!list.length) body = `<div class="empty">${jogosLoading || !JOGOS.length ? "Carregando programação..." : "Nenhum jogo com transmissão neste dia."}</div>`;
     else if (tvMode === "hora") body = `<div class="aglist jgl">${list.map(j => jogoRow(j, true, `<span class="tvln">${icon("tv", 13)}<span>${escapeHtml(tvTexto(TV[j.id]))}</span></span>`)).join("")}</div>`;
     else {
+      // Mesmo canal escrito de jeitos diferentes (maiúscula, acento, espaço) fica num grupo só;
+      // o nome mostrado é o jeito mais comum. Um jogo entra uma vez só em cada canal.
+      const chave = c =>
+        String(c)
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9()+]/g, "");
       const por = new Map();
-      list.forEach(j => tvCanais(TV[j.id]).forEach(c => (por.has(c) ? por.get(c).push(j) : por.set(c, [j]))));
-      body = [...por.keys()]
-        .sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }))
-        .map(c => {
-          const js = por.get(c);
+      list.forEach(j =>
+        tvCanais(TV[j.id]).forEach(c => {
+          const k = chave(c);
+          if (!por.has(k)) por.set(k, { nomes: {}, js: [] });
+          const g = por.get(k);
+          g.nomes[c] = (g.nomes[c] || 0) + 1;
+          if (!g.js.includes(j)) g.js.push(j);
+        })
+      );
+      const nomeDe = g => Object.keys(g.nomes).sort((a, b) => g.nomes[b] - g.nomes[a])[0];
+      body = [...por.values()]
+        .map(g => [nomeDe(g), g.js])
+        .sort((a, b) => a[0].localeCompare(b[0], "pt-BR", { sensitivity: "base" }))
+        .map(([c, js]) => {
           return `<div class="jgh tvh"><span class="tvic">${icon("tv", 18)}</span><b>${escapeHtml(c)}</b><small>${js.length} ${js.length === 1 ? "jogo" : "jogos"}</small></div><div class="aglist jgl">${js.map(j => jogoRow(j, true)).join("")}</div>`;
         })
         .join("");
