@@ -352,12 +352,12 @@
       bets: [],
       analyses: [],
       movs: [],
-      championships: DEFAULT_CHAMPIONSHIPS.slice(),
+      championships: [],
       tags: [],
       comps: [],
       methods: [],
       teams: [],
-      clubs: DEFAULT_CLUBS.slice()
+      clubs: []
     };
   }
 
@@ -465,20 +465,20 @@
     ["tags", "comps", "teams", "methods"].forEach(k => {
       if (!Array.isArray(s[k])) s[k] = [];
     });
+    // Conta nova começa sem nenhuma tag: o app não cria tags sozinho.
+    // (Só converte a "leitura" antiga de análises que já usavam essas tags.)
     if (!s.tagsInit) {
       const base = [
         ["lt1", "Leitura pró favorito", "#2457e6"],
         ["lt2", "Favorito sob risco", "#d63b3b"],
         ["lt3", "Leitura dinâmica", "#c8930c"]
       ];
-      if (!s.tags.length)
-        base.forEach(b => {
-          s.tags.push({ id: b[0], name: b[1], color: b[2] });
-        });
       (s.analyses || []).forEach(r => {
         if (!r.tag && !(r.tags && r.tags.length) && r.leitura) {
           const b = base.find(x => x[1] === r.leitura);
-          if (b) r.tag = b[0];
+          if (!b) return;
+          if (!s.tags.some(t => t.id === b[0])) s.tags.push({ id: b[0], name: b[1], color: b[2] });
+          r.tag = b[0];
         }
       });
       s.tagsInit = true;
@@ -4165,8 +4165,9 @@
         localStorage.setItem("ctrl.jogos", JSON.stringify({ jogos: JOGOS.filter(j => j.data <= lim && j.data >= lo), ligas: LIGAS }));
       } catch (e) {}
       const div2 = sl => /\.2$/.test(sl);
+      // Favoritos começam vazios: só entra o que a pessoa marcar
       if (!state.favInit && LIGAS.length) {
-        state.favComps = LIGAS.map(l => l.slug).filter(sl => !div2(sl));
+        state.favComps = state.favComps || [];
         state.favTeams = state.favTeams || [];
         state.favInit = true;
         state.favInit2 = true;
