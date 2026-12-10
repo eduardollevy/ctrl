@@ -6866,9 +6866,12 @@ img{pointer-events:none}
 /* tag no jogo da agenda: só a barra fica colorida, também ao passar o mouse */
 .agk:not(.mini){background-size:3px 100%;background-repeat:no-repeat}
 @media (hover:hover){.agk:not(.mini):hover{background-size:3px 100%}.agk.mini:hover{background-size:100% 3px}}
-/* favoritos no computador: mesma margem dos outros pop-ups */
+/* favoritos e perfil no computador: mesma margem dos outros pop-ups */
 @media (min-width:900px){
-  .full.cpf .fbox{--px:20px}
-  .full.cpf .fbox .wrap > .top.ftop{padding-left:var(--px) !important;padding-right:var(--px) !important}
+  .full.cpf .fbox,.full.tall .fbox{--px:20px}
+  .full.cpf .fbox .wrap > .top.ftop,.full.tall .fbox .wrap > .top.ftop{padding-left:var(--px) !important;padding-right:var(--px) !important}
   .full.cpf .wrap{padding-bottom:20px}
 }
+/* perfil: campos de nome e e-mail com a mesma margem das outras linhas */
+.full .pf-fg{margin-left:var(--px);margin-right:var(--px)}
+.full .pf-fg .fc{padding-left:0;padding-right:0}
