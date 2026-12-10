@@ -6857,7 +6857,7 @@ img{pointer-events:none}
 .agr .agrg .agb,.agr .agrg .opn{margin-left:8px}
 .jgr .jgx{font-size:15px;font-weight:600;color:var(--muted)}
 /* ajustes: margens iguais em todos os blocos */
-#view-config > .top + .phead{padding-bottom:24px}
+#view-config > .top + .phead{padding-top:18px;padding-bottom:24px}
 #view-config .grp .row{min-height:72px;padding-top:16px;padding-bottom:16px;align-items:center}
 #view-config .grp .row .rs{line-height:20px;min-height:20px}
 #view-config .grp .row .rs .tgrow{display:flex;align-items:center;height:20px;margin:0}
