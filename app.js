@@ -4173,12 +4173,13 @@
   }
 
   // Situação da partida em poucas letras: HT, FT, Adiado, Interrompido ou o minuto
-  function stLabel(L, hora) {
+  // longo: dentro do jogo aberto, palavras inteiras (Intervalo, Encerrado); na lista, HT e FT
+  function stLabel(L, hora, longo) {
     const nm = String((L && L.nm) || "");
     if (/POSTPONED|DELAYED|CANCEL/i.test(nm)) return { t: "Adiado", k: "x" };
     if (/SUSPENDED|ABANDONED|INTERRUPT/i.test(nm)) return { t: "Interrompido", k: "x" };
-    if (L.state === "post") return { t: "FT", k: "ft" };
-    if (L.state === "in") return { t: L.ht ? "HT" : L.clock || "Ao vivo", k: "lv" };
+    if (L.state === "post") return { t: longo ? "Encerrado" : "FT", k: "ft" };
+    if (L.state === "in") return { t: L.ht ? (longo ? "Intervalo" : "HT") : L.clock || "Ao vivo", k: "lv" };
     return { t: hora || "", k: "" };
   }
 
@@ -4514,7 +4515,7 @@
 
   // Texto e placar do cabeçalho conforme a situação do jogo
   function gameHeadInfo(j, L, hora) {
-    const s = stLabel(L, hora || j.hora);
+    const s = stLabel(L, hora || j.hora, true);
     const started = L.state !== "pre" && !/POSTPONED|CANCEL/i.test(L.nm || "");
     return { time: s.t, live: s.k === "lv", placar: started && L.hs !== undefined && L.hs !== "" ? (L.hs || "0") + " x " + (L.as || "0") : "" };
   }
