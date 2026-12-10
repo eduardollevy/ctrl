@@ -4715,9 +4715,9 @@
   }
 
   // ===== Jogos de uma competição ou de um time (tela dentro do app) =====
-  // Ano no topo (jogos guardados desde 2020). Próximos: de hoje em diante, do mais perto ao mais longe.
+  // Ano no topo (jogos guardados desde 2025). Próximos: de hoje em diante, do mais perto ao mais longe.
   // Resultados: do mais recente ao mais antigo.
-  const ANO_INI = 2020;
+  const ANO_INI = 2025;
   function openListaJogos(o) {
     let rows = null,
       aba = "prox",
@@ -6050,7 +6050,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     return ch;
   }
 
-  // Vincula no banco o Sofascore dos times dos jogos guardados (histórico desde 2020) que ainda não têm.
+  // Vincula no banco o Sofascore dos times dos jogos guardados (histórico desde 2025) que ainda não têm.
   // Roda pelo celular, que consegue pesquisar no Sofascore: até 30 times por vez, do jogo mais recente ao mais antigo,
   // um pedido a cada segundo e meio. Só grava quando o nome bate (ou o país da competição bate); senão deixa para depois.
   let sweepBusy = false,
