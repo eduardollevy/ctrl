@@ -1918,6 +1918,9 @@
     fabShown = false;
 
   function renderShell() {
+    try {
+      if (syncTeamsSofa() && supabase) persist();
+    } catch (e) {}
     const app = byId("app");
     app.innerHTML = `
  <header class="dtop" id="dtop"><div class="lg"><span class="ball" style="width:24px;height:24px"></span>Ctrl</div><div id="topTabs"><span class="ind" id="topInd"></span>${tabsNow().map(t => `<button class="it" data-t="${t[0]}" type="button">${t[1]}</button>`).join("")}</div><div class="dtop-r">${isMobileDevice() ? "" : `<button class="ib flat" id="fs-btn" type="button" title="Tela cheia" aria-label="Tela cheia">${icon("expand", 20)}</button>`}</div></header>
@@ -3696,12 +3699,12 @@
     const known = sofaTeamId(name);
     if (known) return known;
     const j = await sofaApi("search/teams?q=" + encodeURIComponent(name));
-    const l = (j.results || []).map(x => x.entity || x).filter(t => t && t.id && (!t.sport || t.sport.slug === "football") && !t.national);
+    const l = (j.results || []).map(x => x.entity || x).filter(t => t && t.id && (!t.sport || t.sport.slug === "football") && !t.national && t.gender !== "F" && !/\b(u-?\d{2}|sub-?\d{2}|women|feminino|w)$/i.test(t.name || ""));
     const best = l.find(t => normTeam(t.name) === normTeam(name) || normTeam(t.shortName || "") === normTeam(name)) || l[0];
     if (!best) return null;
     const t = teamOf(name);
     if (t && !t.sf) {
-      t.sf = "https://www.sofascore.com/pt/football/team/" + best.slug + "/" + best.id;
+      t.sf = t.sofa = "https://www.sofascore.com/pt/football/team/" + best.slug + "/" + best.id;
       persist();
     }
     return { slug: best.slug, id: best.id };
@@ -3746,12 +3749,15 @@
     }
   }
 
-  async function resolveSofa(home, away, date) {
+  async function resolveSofa(home, away, date, hid, aid) {
     const ev = await sofaEvent(home, away, date);
     if (ev) return ev.url;
     try {
       if (!supabase || !supabase.functions) return "";
-      return await sofaCall({ action: "link", home, away, date });
+      // Vai com o id do Sofascore dos dois times: o servidor acha a partida exata pela agenda de cada um
+      const h = sofaTeamId(home, hid),
+        a = sofaTeamId(away, aid);
+      return await sofaCall({ action: "link", home, away, date, hid: h ? h.id : null, aid: a ? a.id : null });
     } catch (e) {
       return "";
     }
@@ -3790,10 +3796,15 @@
 
   function sofaA(r, cls, inner) {
     if (!r.home || !r.away) return "";
+    // Sem os ids da ESPN dos times: pega do jogo da tabela (análise e entrada guardam o id do jogo)
+    if ((!r.hid || !r.aid) && r.jogo) {
+      const jj = JOGOS.find(x => x.id === String(r.jogo));
+      if (jj) r = { ...r, hid: r.hid || jj.mandante_id, aid: r.aid || jj.visitante_id };
+    }
     // Sempre a partida: o link exato do jogo; senão a página do confronto entre os dois times (feita com o id do Sofascore de cada um).
     // Nunca o perfil de um dos times; se faltar o id de algum time, busca a partida no primeiro toque.
     const href = sofaLink(r) || sofaMatchUrl(r.home, r.away, r.hid, r.aid);
-    return `<a class="${cls}" href="${href || "#"}" target="_blank" rel="noopener" data-sfh="${escapeHtml(r.home)}" data-sfa="${escapeHtml(r.away)}" data-sfd="${escapeHtml(r.date || "")}"${href ? "" : ' data-sfr="1"'} aria-label="Abrir no Sofascore">${inner}</a>`;
+    return `<a class="${cls}" href="${href || "#"}" target="_blank" rel="noopener" data-sfh="${escapeHtml(r.home)}" data-sfa="${escapeHtml(r.away)}" data-sfd="${escapeHtml(r.date || "")}"${href ? "" : ` data-sfr="1" data-sfi="${escapeHtml(r.hid || "")}" data-sfj="${escapeHtml(r.aid || "")}"`} aria-label="Abrir no Sofascore">${inner}</a>`;
   }
 
   // Link ainda sem endereço: busca em segundo plano e deixa pronto pro próximo toque (sem abrir página em branco)
@@ -3807,7 +3818,7 @@
       away = a.dataset.sfa,
       day = a.dataset.sfd;
     showToast("Buscando a partida no Sofascore...");
-    resolveSofa(home, away, day).then(u => {
+    resolveSofa(home, away, day, a.dataset.sfi, a.dataset.sfj).then(u => {
       delete a.dataset.busy;
       if (!u) return showToast("Não encontrei essa partida no Sofascore");
       state.analyses.forEach(r => r.home === home && r.away === away && (r.date || "") === (day || "") && !/#id:/.test(r.sofa || "") && (r.sofa = u));
@@ -3948,7 +3959,7 @@
 
   function listRow(r) {
     const sent = !!r.linkedBetId;
-    return `<div class="agr" data-id="${r.id}"><span class="agrt num">${escapeHtml(r.hora || "00:00")}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b></span><span class="agrg">${tagIcos(r, 16)}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
+    return `<div class="agr" data-id="${r.id}"><span class="agrt num">${escapeHtml(r.hora || "00:00")}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b></span><span class="agrg">${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
   }
 
   // ===== Jogos (tabela jogos no Supabase, atualizada todo dia às 4h) =====
@@ -4085,7 +4096,8 @@
       setTimeout(() => loadFar(force), 1500);
       if (!b.error && b.data) LIGAS = b.data;
       jogosAt = Date.now();
-      if (sofaNames()) persist();
+      const nm = sofaNames();
+      if (syncTeamsSofa() || nm) persist();
       try {
         const lim = addDays(todayIso(), 14);
         localStorage.setItem("ctrl.jogos", JSON.stringify({ jogos: JOGOS.filter(j => j.data <= lim), ligas: LIGAS }));
@@ -4124,6 +4136,21 @@
       if (!t.logo && logo) t.logo = logo;
     }
     return t.name;
+  }
+
+  // Perfil da competição no Sofascore: o id vem do logo do Sofascore (unique-tournament/ID) e o país vira a categoria do link
+  const SOFA_CAT = { Europa: "europe", "América do Sul": "south-america", Mundo: "world", Brasil: "brazil", Inglaterra: "england", Espanha: "spain", "Itália": "italy", Alemanha: "germany", "França": "france", Portugal: "portugal", Holanda: "netherlands", Argentina: "argentina", "Estados Unidos": "usa", "Arábia Saudita": "saudi-arabia", Escócia: "scotland", Bélgica: "belgium", Turquia: "turkey", México: "mexico", Chile: "chile", Uruguai: "uruguay", Colômbia: "colombia", Paraguai: "paraguay", Equador: "ecuador", Peru: "peru", Bolívia: "bolivia", Venezuela: "venezuela", Japão: "japan", Áustria: "austria", Grécia: "greece", Suécia: "sweden", Dinamarca: "denmark", Noruega: "norway", Rússia: "russia", China: "china", Austrália: "australia", África: "africa", Ásia: "asia", Concacaf: "north-central-america" };
+
+  function sofaCompUrl(sl) {
+    const l = LIGAS.find(x => x.slug === sl),
+      c = (state.comps || []).find(x => x.slug === sl);
+    const src = [l && l.logo, c && c.logo].find(x => /unique-tournament\/\d+/.test(x || ""));
+    if (!src) return "";
+    const id = src.match(/unique-tournament\/(\d+)/)[1];
+    const e = ESPN_LEAGUES.find(x => x[0] === sl);
+    const pais = (l && l.pais) || (c && c.country) || (e && e[2]) || "";
+    const nome = SOFA_COMP[sl] || (l && l.nome) || ligaNome(sl);
+    return "https://www.sofascore.com/pt/football/tournament/" + (SOFA_CAT[pais] || "world") + "/" + (sofaSlug(nome) || "tournament") + "/" + id;
   }
 
   function ligaNome(sl) {
@@ -4182,11 +4209,35 @@
     sortByDateDescInPlace(state.analyses, true);
     persist();
     rerenderGames();
-    sofaEvent(home, away, j.data).then(ev => {
-      if (!ev) return;
-      r.sofa = ev.url;
-      persist();
-    });
+    const u0 = JLINK[j.id];
+    if (u0) r.sofa = u0;
+    else
+      resolveSofa(home, away, j.data, j.mandante_id, j.visitante_id).then(u => {
+        if (!/#id:\d+/.test(u || "") || r.sofa) return;
+        r.sofa = u;
+        persist();
+      });
+    return r;
+  }
+
+  // Link exato da partida (com #id) já achado nesta sessão, por id do jogo
+  const JLINK = {};
+
+  // Estádio do jogo (ESPN), guardado para abrir na hora na partida e na análise
+  const VENUES = {};
+
+  function venueOf(j) {
+    if (!j) return Promise.resolve(null);
+    if (VENUES[j.id] !== undefined) return Promise.resolve(VENUES[j.id]);
+    return espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id)
+      .then(S => (VENUES[j.id] = (S && S.gameInfo && S.gameInfo.venue) || null))
+      .catch(() => null);
+  }
+
+  function venueHtml(v) {
+    if (!v || !v.fullName) return "";
+    const lugar = v.address ? [ptLugar(v.address.city), ptLugar(v.address.country)].filter(Boolean).join(", ") : "";
+    return `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}</div></div>`;
   }
 
   function jogoCrest(name, logo) {
@@ -4430,10 +4481,14 @@
     const slugs = [...new Set(list.map(j => j.slug))];
     const favS = slugs.filter(sl => favC.includes(sl)).sort((a, b) => nome(a).localeCompare(nome(b), "pt"));
     const rest = slugs.filter(sl => !favC.includes(sl)).sort((a, b) => ord(a) - ord(b) || nome(a).localeCompare(nome(b), "pt"));
-    const ft = list.filter(isFavT);
+    // Favoritos no topo: jogos dos times favoritos e jogos marcados com estrela (na Agenda)
+    const ft = list.filter(j => isFavT(j) || !!starredOf(j.id));
     const grp = (sl, nm, js) => {
-      const c = sl === "fav" ? null : compRowOf(sl);
-      return `<div class="jgh">${sl === "fav" ? `<span class="jgfav">${STAR(true)}</span>` : compLogo(c, 22)}<b>${escapeHtml(nm)}</b></div><div class="aglist jgl">${js.map(x => rowFn(x)).join("")}</div>`;
+      if (sl === "fav") return `<div class="jgh"><span class="jgfav">${STAR(true)}</span><b>${escapeHtml(nm)}</b></div><div class="aglist jgl">${js.map(x => rowFn(x)).join("")}</div>`;
+      const c = compRowOf(sl),
+        u = sofaCompUrl(sl);
+      const inner = `${compLogo(c, 22)}<b>${escapeHtml(nm)}</b>`;
+      return `<div class="jgh">${u ? `<a class="jghl" href="${u}" target="_blank" rel="noopener" aria-label="Abrir ${escapeHtml(nm)} no Sofascore">${inner}</a>` : inner}</div><div class="aglist jgl">${js.map(x => rowFn(x)).join("")}</div>`;
     };
     let h = "";
     if (ft.length) h += grp("fav", "Favoritos", ft);
@@ -4578,11 +4633,11 @@
       const L = LIVE[j.id] || jst(j);
       const hi = gameHeadInfo(j, L);
       const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, champ: ligaNome(j.slug), slug: j.slug, placar: hi.placar });
-      const v = S && S.gameInfo && S.gameInfo.venue;
+      const v = (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = !!starredOf(j.id);
-      const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa }, "sfl", `Sofascore${EXT}`);
+      const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
- ${v ? `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName || "")}</b>${v.address ? `<small>${escapeHtml([ptLugar(v.address.city), ptLugar(v.address.country)].filter(Boolean).join(", "))}</small>` : ""}</div></div>` : ""}
+ ${venueHtml(v)}
  <div class="anh anfx"><div class="ans anf"><button class="jdstar${st ? " on" : ""}" type="button" data-jds>${STAR(st)}${st ? "Na Agenda" : "Colocar na Agenda"}</button>${sofa}</div></div>`;
       el.querySelector("#jd").innerHTML = html;
       if (S) putGoals(el.querySelector("#an-h"), goalsOf(S));
@@ -4590,8 +4645,21 @@
     draw();
     stop = watchGame(j, el, x => {
       S = x || S;
+      if (S && S.gameInfo) VENUES[j.id] = S.gameInfo.venue || null;
       draw();
     });
+    // Link exato da partida em segundo plano (pelo id do Sofascore dos dois times)
+    if (!JLINK[j.id] && !/#id:\d+/.test((starredOf(j.id) || {}).sofa || ""))
+      resolveSofa(j.mandante, j.visitante, j.data, j.mandante_id, j.visitante_id).then(u => {
+        if (!/#id:\d+/.test(u || "")) return;
+        JLINK[j.id] = u;
+        const a = starredOf(j.id);
+        if (a && !/#id:\d+/.test(a.sofa || "")) {
+          a.sofa = u;
+          persist();
+        }
+        draw();
+      });
     el.addEventListener("click", e => {
       if (e.target.closest("[data-close]")) {
         stop && stop();
@@ -4600,8 +4668,20 @@
         return;
       }
       if (e.target.closest("[data-jds]")) {
-        toggleJogo(j.id);
-        draw();
+        const r = toggleJogo(j.id);
+        if (!r) return draw();
+        // Colocou na Agenda: passa direto para a análise do jogo, com a mesma animação de avanço do app
+        stop && stop();
+        const b = e.target.closest("[data-jds]");
+        b.classList.add("on");
+        b.innerHTML = `${STAR(true)}Na Agenda`;
+        setTimeout(() => {
+          if (!el.isConnected) return;
+          openAn(r);
+          const top = byId("layer").lastElementChild;
+          if (top && top !== el) top.classList.add("push");
+          setTimeout(() => el.remove(), 450);
+        }, 160);
       }
     });
   }
@@ -4952,7 +5032,7 @@
           ? ds.map(d => `<div class="aglh"><b>${dayLabel(d)}</b><span>${dayRows(all, d).length}</span></div><div class="aglist">${dayRows(all, d).map(listRow).join("")}</div>`).join("")
           : `<div class="empty">Nenhuma partida nesta semana.</div>`;
       } else if (agView === "semana") body = gridHtml(days, all, D ? 72 : 56, { mode: "short", split: D ? 2 : 1, compact: !D, splitMini: true, small: true });
-      else body = today.length ? gridHtml([agDay], all, 76, { mode: "full", split: 3, compact: false, big: D, groupH: D ? 150 : 0 }) : `<div class="empty">Nenhuma partida neste dia.</div>`;
+      else body = today.length ? gridHtml([agDay], all, 76, { mode: "full", split: D ? 3 : 2, compact: false, big: D, groupH: D ? 150 : 0 }) : `<div class="empty">Nenhuma partida neste dia.</div>`;
       const VW = D ? [["semana", "Semana"], ["dia", "Dia"], ["lista", "Lista"]] : [["dia", "Dia"], ["lista", "Lista"]];
       const seg = `<div class="seg3${D ? "" : " seg2"}" role="tablist"><span class="k3"></span>${VW.map(v => `<button type="button" data-v="${v[0]}" class="${agView === v[0] ? "on" : ""}">${v[1]}</button>`).join("")}</div>`;
       el.innerHTML = `
@@ -5298,7 +5378,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
   function anFoot(d, r) {
     if (!d.home || !d.away) return "";
     const exact = /#id:\d+/.test(d.sofa || "");
-    return sofaA({ home: d.home, away: d.away, date: d.date, sofa: d.sofa }, "sfl", `${exact ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) + (apostOn() ? `<button class="sendb${r && r.linkedBetId ? " on" : ""}" type="button" data-sendan>${r && r.linkedBetId ? "Abrir entrada" : "Ir para entradas"}${icon("right", 16)}</button>` : "");
+    return sofaA({ home: d.home, away: d.away, date: d.date, sofa: d.sofa, jogo: d.jogo }, "sfl", `${exact ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) + (apostOn() ? `<button class="sendb${r && r.linkedBetId ? " on" : ""}" type="button" data-sendan>${r && r.linkedBetId ? "Abrir entrada" : "Ir para entradas"}${icon("right", 16)}</button>` : "");
   }
 
   // Análise e entrada: cabeçalho, campos e ações num bloco só, ocupando a tela
@@ -5379,7 +5459,9 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const el = openFull(formShell(edit ? "Análise" : "Nova análise", edit ? "Salvar" : "Adicionar análise", edit, "Excluir análise"));
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
     inBlock(el);
-    el.classList.add("two");
+    el.classList.add("two", "anx");
+    // Estádio logo abaixo das tags (tags ficam entre os times e o estádio)
+    el.querySelector("#f-grid").insertAdjacentHTML("afterend", `<div id="an-v"></div>`);
     if (!edit) titleSwitch(el, "an", j);
     const cellI = (k, key, html, ph, full) => `<button class="fc${full ? " fw" : ""}" type="button" data-k="${key}"><span class="fk">${k}</span><span class="fv fvi${html ? "" : " ph"}">${html || ph}</span></button>`;
     let LV = null,
@@ -5393,9 +5475,18 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       hd.innerHTML = anHeader(d, r, LV);
       hd.classList.toggle("jdlive", !!(LV && LV.live));
       putGoals(hd, GL);
+      el.querySelector("#an-v").innerHTML = venueHtml(VN);
       el.querySelector("#an-f").innerHTML = anFoot(d, r);
     };
+    let VN = null;
+    const jv = jogoOfRow(d) || j;
+    if (jv && VENUES[jv.id]) VN = VENUES[jv.id];
     grid();
+    if (jv && !VN)
+      venueOf(jv).then(v => {
+        VN = v;
+        if (v && el.isConnected) grid();
+      });
     liveInto(el, d, (lv, gl) => {
       LV = lv;
       GL = gl;
@@ -5403,7 +5494,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     });
     if (!/#id:\d+/.test(d.sofa || "") && d.home && d.away) {
       const key = d.home + "|" + d.away;
-      resolveSofa(d.home, d.away, d.date).then(u => {
+      const jj = jogoOfRow(d);
+      resolveSofa(d.home, d.away, d.date, jj && jj.mandante_id, jj && jj.visitante_id).then(u => {
         if (!u || key !== d.home + "|" + d.away) return;
         d.sofa = u;
         if (r && !r.sofa) {
@@ -5691,9 +5783,66 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     return id || "";
   }
 
+  const SOFA_TEAM_RE = /^https:\/\/www\.sofascore\.com\/(?:[a-z]{2}\/)?football\/team\/[a-z0-9-]+\/\d+$/;
+
   function sofaTeamUrl(name, eid) {
     const t = teamOf(name);
-    return sofaByEid(eid) || (t && sofaByEid(t.eid)) || (t && t.sf) || sofaByEid(eidByName(name)) || "";
+    const saved = t && [t.sf, t.sofa].find(u => SOFA_TEAM_RE.test(u || ""));
+    return sofaByEid(eid) || (t && sofaByEid(t.eid)) || saved || sofaByEid(eidByName(name)) || "";
+  }
+
+  // Regra: todo time cadastrado no app tem o Sofascore dele vinculado antes de qualquer outra coisa.
+  // 1º a lista fixa e a tabela jogos_times (pelo id da ESPN do time, ou pelo nome); 2º o que já estava salvo no time;
+  // 3º, só para quem ainda não tem, uma busca em segundo plano (poucos por vez). O link fica salvo no time (sf e sofa).
+  const sofaTeamTried = new Set();
+  let sofaTeamBusy = false;
+
+  function syncTeamsSofa() {
+    if (!state || !Array.isArray(state.teams)) return false;
+    let ch = false;
+    state.teams.forEach(t => {
+      if (!t || !t.name) return;
+      if (!t.eid) {
+        const e = eidByName(t.name);
+        if (e) {
+          t.eid = e;
+          ch = true;
+        }
+      }
+      const u = sofaByEid(t.eid) || [t.sf, t.sofa].find(x => SOFA_TEAM_RE.test(x || "")) || "";
+      if (!u) return;
+      if (t.sf !== u) {
+        t.sf = u;
+        ch = true;
+      }
+      if (t.sofa !== u) {
+        t.sofa = u;
+        ch = true;
+      }
+    });
+    const miss = state.teams.filter(t => t && t.name && !t.sf && !isTbd(t.name) && !sofaTeamTried.has(t.name)).slice(0, 6);
+    if (miss.length && !sofaTeamBusy && supabase) {
+      sofaTeamBusy = true;
+      (async () => {
+        let n = 0;
+        for (const t of miss) {
+          sofaTeamTried.add(t.name);
+          let u = "";
+          try {
+            const r = await sofaTeamIdLive(t.name);
+            u = r ? "https://www.sofascore.com/pt/football/team/" + r.slug + "/" + r.id : "";
+          } catch (e) {}
+          if (!u) u = await sofaCall({ action: "team", name: t.name });
+          if (u && SOFA_TEAM_RE.test(u) && !t.sf) {
+            t.sf = t.sofa = u;
+            n++;
+          }
+        }
+        sofaTeamBusy = false;
+        if (n) persist();
+      })();
+    }
+    return ch;
   }
 
   function sofaTeamId(name, eid) {
@@ -5744,10 +5893,11 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   }
 
   async function teamSofa(t) {
-    if (t.sf) return t.sf;
+    const k = sofaTeamUrl(t.name, t.eid);
+    if (k) return k;
     const u = await sofaCall({ action: "team", name: t.name });
     if (u && teamOf(t.name)) {
-      teamOf(t.name).sf = u;
+      teamOf(t.name).sf = teamOf(t.name).sofa = u;
       persist();
     }
     return u;
