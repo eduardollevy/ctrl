@@ -4220,7 +4220,7 @@
     return "https://www.sofascore.com/pt/football/tournament/" + (SOFA_CAT[pais] || "world") + "/" + (sofaSlug(nome) || "tournament") + "/" + id;
   }
 
-  // Ordem das competições (favoritas e não favoritas): primeiro as continentais e mundiais,
+  // Ordem das competições (favoritas e não favoritas): primeiro as mundiais, depois as continentais,
   // depois por país em ordem alfabética (em português); dentro do mesmo país, na ordem do cadastro e pelo nome.
   const CONTINENTAL = ["Mundo", "Europa", "América do Sul", "Concacaf", "África", "Ásia"];
   function paisDe(sl) {
@@ -4232,12 +4232,12 @@
   function compCmp(a, b) {
     const pa = paisDe(a),
       pb = paisDe(b);
-    const ca = CONTINENTAL.indexOf(pa),
-      cb = CONTINENTAL.indexOf(pb);
-    const ga = ca >= 0 ? 0 : 1,
-      gb = cb >= 0 ? 0 : 1;
+    // Grupo 0: mundiais; grupo 1: continentais; grupo 2: o resto, por país
+    const grupo = p => (p === "Mundo" ? 0 : CONTINENTAL.includes(p) ? 1 : 2);
+    const ga = grupo(pa),
+      gb = grupo(pb);
     if (ga !== gb) return ga - gb;
-    if (ga === 1 && pa !== pb) return (pa || "~").localeCompare(pb || "~", "pt");
+    if (ga === 2 && pa !== pb) return (pa || "~").localeCompare(pb || "~", "pt");
     const oi = sl => {
       const i = LIGAS.findIndex(l => l.slug === sl);
       return i < 0 ? 999 : i;
