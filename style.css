@@ -1624,7 +1624,7 @@ button.row:active {
 .full .body {
   flex: 1;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
 }
 
 .full .wrap {
@@ -1811,7 +1811,7 @@ button.fc:active {
 
 .sheet .ls {
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
 }
 
 .si {
@@ -5425,7 +5425,7 @@ html {
     border: 0;
     border-radius: 0;
     overflow-y: auto;
-    overscroll-behavior: contain;
+    overscroll-behavior: none;
     padding-top: env(safe-area-inset-top);
     animation: fin 0.42s var(--out);
   }
@@ -5824,7 +5824,7 @@ html {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
 }
 .anh .anr {
   flex-wrap: wrap;
@@ -6974,3 +6974,6 @@ img{pointer-events:none}
 .tvh .tvic{display:flex;color:var(--blue)}
 .tvh small{font-size:12.5px;color:var(--muted);flex:none}
 #view-tv .agbody{min-height:58vh}
+
+/* Cards e janelas: a rolagem para no começo e no fim, sem passar do limite (também no computador) */
+.full .body,.full .body *,.sheet,.sheet *,#layer *{overscroll-behavior:none}
