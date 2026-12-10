@@ -4534,12 +4534,11 @@
     );
   }
 
-  // Ao tocar num jogo da aba Jogos: abre a entrada, se houver; senão a análise; senão o card da partida
+  // Ao tocar num jogo da aba Jogos: abre a análise, se houver; senão o card da partida.
+  // Entrada nunca abre por aqui (mesmo cadastrada): só pela aba Entradas.
   function openGame(id) {
     const j = JOGOS.find(x => x.id === id);
     if (!j) return;
-    const b = state.bets.find(r => sameEvent(r, j));
-    if (b) return openBet(b);
     const a = state.analyses.find(r => sameEvent(r, j));
     if (a) return openAn(a);
     openJogo(id);
