@@ -4751,9 +4751,9 @@
   }
 
   // ===== Jogos de uma competição ou de um time (tela dentro do app) =====
-  // Ano no topo (jogos guardados desde 2025). Próximos: de hoje em diante, do mais perto ao mais longe.
+  // Ano no topo (jogos guardados desde dezembro de 2026). Próximos: de hoje em diante, do mais perto ao mais longe.
   // Resultados: do mais recente ao mais antigo.
-  const ANO_INI = 2025;
+  const ANO_INI = 2026;
   function openListaJogos(o) {
     let rows = null,
       aba = "prox",
@@ -4765,7 +4765,8 @@
     const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><div class="ljh">${o.logo}<h1 class="ttl">${escapeHtml(o.nome)}</h1></div><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
     el.classList.add("ljf");
     const ord = j => j.inicio || j.data + "T" + (j.hora || "");
-    let anim = "";
+    let anim = "",
+      topo = false;
     // Desliza a lista para o lado do que foi escolhido (direita: aba ou ano seguinte; esquerda: anterior)
     const slide = () => {
       if (!anim) return;
@@ -4792,9 +4793,16 @@
         box.innerHTML = ds.map(d => `<div class="aglh jgdh"><b>${dayLabel(d)}</b></div><div class="aglist jgl">${list.filter(j => j.data === d).map(j => jogoRow(j, o.liga)).join("")}</div>`).join("");
       }
       slide();
+      if (topo) {
+        topo = false;
+        const sc = el.querySelector(".body");
+        if (sc) sc.scrollTo({ top: 0, behavior: "smooth" });
+      }
       // Ano escolhido sempre visível na faixa de anos
       const on = el.querySelector(".lja .tf.on");
-      if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      // (só na horizontal, para não mexer na rolagem da tela)
+      const bar = el.querySelector(".lja");
+      if (on && bar) bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
     };
     // Busca os jogos do ano escolhido (cada ano vem do banco uma vez só por tela)
     const carregar = (primeira) => {
@@ -4835,6 +4843,7 @@
         const novo = Number(an.dataset.ano);
         if (novo === ano) return;
         anim = novo > ano ? "l" : "r";
+        topo = true;
         ano = novo;
         aba = ano < Number(todayIso().slice(0, 4)) ? "res" : "prox";
         carregar(false);
@@ -4844,9 +4853,9 @@
       if (lt) {
         if (lt.dataset.lt === aba) return;
         anim = lt.dataset.lt === "res" ? "r" : "l";
+        topo = true;
         aba = lt.dataset.lt;
         draw();
-        el.querySelector(".ljl").scrollIntoView({ block: "nearest" });
         return;
       }
       const st = e.target.closest("[data-jg]");
