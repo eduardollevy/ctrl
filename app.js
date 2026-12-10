@@ -3583,16 +3583,40 @@
     s = (s || 0) > 30 ? CREST_L : CREST_S;
     const t = teamOf(name);
     const src = t && t.logo ? lsrc(t.logo) : "";
-    return `<span class="crest" style="--s:${s}px">${src ? `<img src="${src}" alt="" decoding="async">` : `<b>${escapeHtml(initialsOf(name || "?"))}</b>`}</span>`;
+    const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
+    return `<span class="crest" style="--s:${s}px">${src ? `<img src="${escapeHtml(src)}" alt="" decoding="async" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
   }
 
   function lsrc(l) {
     return /^https?:|^logos\//.test(l) ? l : "img/" + l;
   }
 
+  // Logo da ESPN da competição, usada quando a principal (Sofascore) não carrega no aparelho
+  function compAlt(c, src) {
+    const e = c && c.slug && ESPN_LEAGUES.find(x => x[0] === c.slug);
+    const alt = e && e[3] ? leagueLogo(e[3]) : "";
+    return alt && alt !== src ? alt : "";
+  }
+
+  // Se a imagem não carregar: tenta a reserva (data-alt); sem reserva, mostra o desenho padrão (data-fb)
+  window.ctrlImgErr = function (img) {
+    const alt = img.getAttribute("data-alt");
+    if (alt) {
+      img.removeAttribute("data-alt");
+      img.src = alt;
+      return;
+    }
+    const box = img.parentNode;
+    if (box) box.innerHTML = decodeURIComponent(img.getAttribute("data-fb") || "");
+  };
+
   function compLogo(c, s, exact) {
     s = exact ? s : (s || 0) > 30 ? CREST_L : CREST_S;
-    return `<span class="crest cl" style="--s:${s}px">${c && c.logo ? `<img src="${lsrc(c.logo)}" alt="">` : `<b>${icon("trophy", Math.round(s * 0.62))}</b>`}</span>`;
+    const fb = `<b>${icon("trophy", Math.round(s * 0.62))}</b>`;
+    const src = c && c.logo ? lsrc(c.logo) : "";
+    const alt = compAlt(c, src);
+    const first = src || alt;
+    return `<span class="crest cl" style="--s:${s}px">${first ? `<img src="${escapeHtml(first)}" alt=""${src && alt ? ` data-alt="${escapeHtml(alt)}"` : ""} data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
   }
 
   function titleSwitch(el, kind, j) {
@@ -4341,7 +4365,7 @@
     const l = LIGAS.find(x => x.slug === sl),
       e = ESPN_LEAGUES.find(x => x[0] === sl);
     const id = (l && l.logo) || (e && e[3]) || "";
-    return { logo: id ? (/^https?:|^logos\//.test(id) ? id : leagueLogo(id)) : "" };
+    return { slug: sl, logo: id ? (/^https?:|^logos\//.test(id) ? id : leagueLogo(id)) : "" };
   }
 
   const STAR = on => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
@@ -5941,7 +5965,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       box = sh.querySelector(".cs-r");
     const norm = x => String(x).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     const has = l => (state.comps || []).some(c => c.slug === l[0] || c.name === l[1]);
-    const lg = l => ({ logo: (compOverride(l[0], l[1]) || {}).logo || leagueLogo(l[3]) });
+    const lg = l => ({ slug: l[0], logo: (compOverride(l[0], l[1]) || {}).logo || ((LIGAS.find(x => x.slug === l[0]) || {}).logo || "").replace(/^(?!https?:).*$/, "") || leagueLogo(l[3]) });
     const row = l => `<button class="si" type="button" data-r="${l[0]}"${has(l) ? " disabled" : ""}>${compLogo(lg(l), 28)}<span class="grow">${escapeHtml((compOverride(l[0], l[1]) || {}).name || l[1])}<small>${escapeHtml(l[2])}</small></span>${has(l) ? `<span class="agb">já no Ctrl</span>` : icon("right", 18)}</button>`;
     const crestRaw = t => `<span class="crest" style="--s:${CREST_L}px">${t.logo ? `<img src="${t.logo}" alt="" loading="lazy">` : `<b>${escapeHtml(initialsOf(t.name))}</b>`}</span>`;
     const draw = () => {
