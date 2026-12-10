@@ -1,4 +1,4 @@
-const CACHE = "controle-v37";
+const CACHE = "controle-v38";
 const CACHE_PG = CACHE;
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
@@ -208,6 +208,8 @@ self.addEventListener("fetch", event => {
 
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
   if (isSupabaseApi(url)) return;
+  // Cópia de teste em /teste-ontem/: o app de verdade não mexe nela
+  if (url.origin === self.location.origin && url.pathname.indexOf("/teste-ontem/") !== -1) return;
 
   if (request.mode === "navigate") {
     if (url.origin !== self.location.origin) return;
