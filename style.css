@@ -6918,3 +6918,17 @@ img{pointer-events:none}
   .v-lista .agr .agrg{gap:12px}
   .v-lista .agra{gap:4px}
 }
+
+/* Competição e times tocáveis no card da partida e na aba Jogos */
+.jghl{background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.anm.lk,.anc.lk{width:100%;background:none;border:0;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s}
+.anm.lk:active,.anc.lk:active{opacity:.6}
+@media (hover:hover){.anm.lk:hover b,.anc.lk:hover span{text-decoration:underline;text-underline-offset:3px}}
+
+/* Tela de jogos de uma competição ou de um time */
+.ljh{display:flex;align-items:center;gap:12px;padding:4px 0 12px}
+.ljh b{font-size:20px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ljt{display:flex;gap:6px;margin:0 0 8px}
+.ljt .tf{flex:none}
+.ljl .jgdh{margin-top:16px}
+.ljl .jgdh:first-child{margin-top:4px}
