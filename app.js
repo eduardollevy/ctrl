@@ -4158,7 +4158,8 @@
       }
       if (rows) JOGOS = rows.concat(FAR.filter(j => j.data > hi), JOGOS.filter(j => j.data < lo));
       setTimeout(() => loadFar(force), 1500);
-      setTimeout(sweepSofa, 8000);
+      // A busca de times no Sofascore pelo celular foi desligada: o Sofascore recusa os pedidos vindos do app.
+      // O vínculo fica na tabela jogos_times, feito fora do app.
       if (!b.error && b.data) LIGAS = b.data;
       jogosAt = Date.now();
       const nm = sofaNames();
@@ -4217,6 +4218,31 @@
     const pais = (l && l.pais) || (c && c.country) || (e && e[2]) || "";
     const nome = SOFA_COMP[sl] || (l && l.nome) || ligaNome(sl);
     return "https://www.sofascore.com/pt/football/tournament/" + (SOFA_CAT[pais] || "world") + "/" + (sofaSlug(nome) || "tournament") + "/" + id;
+  }
+
+  // Ordem das competições (favoritas e não favoritas): primeiro as continentais e mundiais,
+  // depois por país em ordem alfabética (em português); dentro do mesmo país, na ordem do cadastro e pelo nome.
+  const CONTINENTAL = ["Mundo", "Europa", "América do Sul", "Concacaf", "África", "Ásia"];
+  function paisDe(sl) {
+    const l = LIGAS.find(x => x.slug === sl),
+      c = (state.comps || []).find(x => x.slug === sl),
+      e = ESPN_LEAGUES.find(x => x[0] === sl);
+    return (l && l.pais) || (c && c.country) || (e && e[2]) || "";
+  }
+  function compCmp(a, b) {
+    const pa = paisDe(a),
+      pb = paisDe(b);
+    const ca = CONTINENTAL.indexOf(pa),
+      cb = CONTINENTAL.indexOf(pb);
+    const ga = ca >= 0 ? 0 : 1,
+      gb = cb >= 0 ? 0 : 1;
+    if (ga !== gb) return ga - gb;
+    if (ga === 1 && pa !== pb) return (pa || "~").localeCompare(pb || "~", "pt");
+    const oi = sl => {
+      const i = LIGAS.findIndex(l => l.slug === sl);
+      return i < 0 ? 999 : i;
+    };
+    return oi(a) - oi(b) || ligaNome(a).localeCompare(ligaNome(b), "pt");
   }
 
   function ligaNome(sl) {
@@ -4589,8 +4615,8 @@
     };
     const nome = sl => ligaNome(sl);
     const slugs = [...new Set(list.map(j => j.slug))];
-    const favS = slugs.filter(sl => favC.includes(sl)).sort((a, b) => nome(a).localeCompare(nome(b), "pt"));
-    const rest = slugs.filter(sl => !favC.includes(sl)).sort((a, b) => ord(a) - ord(b) || nome(a).localeCompare(nome(b), "pt"));
+    const favS = slugs.filter(sl => favC.includes(sl)).sort(compCmp);
+    const rest = slugs.filter(sl => !favC.includes(sl)).sort(compCmp);
     // Favoritos no topo: jogos dos times favoritos e jogos marcados com estrela (na Agenda)
     const ft = list.filter(j => isFavT(j) || !!starredOf(j.id));
     const grp = (sl, nm, js) => {
@@ -4757,7 +4783,7 @@
       if (!el.isConnected) return;
       const L = LIVE[j.id] || jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
+      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: j.fase || "", placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
       const v = (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = !!starredOf(j.id);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
@@ -4945,7 +4971,7 @@
   // Campeonato e ids dos times de uma análise ou entrada (pelo jogo ligado; senão pelo nome)
   function linkInfo(d) {
     const j = jogoOfRow(d);
-    if (j) return { links: true, slug: j.slug, hid: j.mandante_id, aid: j.visitante_id };
+    if (j) return { links: true, slug: j.slug, hid: j.mandante_id, aid: j.visitante_id, fase: j.fase || "" };
     const c = (state.comps || []).find(x => x.name === d.champ && x.slug);
     const l = LIGAS.find(x => x.nome === d.champ || ligaNome(x.slug) === d.champ);
     const tid = n => {
@@ -5677,7 +5703,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const c = compLook(o.champ, o.slug);
     return `<div class="anh${o.home && o.away ? "" : " ph"}"${o.bar || kst(o.tag)}>
  <div class="ant"><span>${escapeHtml(when || "Data a definir")}</span>${o.timeK ? `<button class="antb num" type="button" data-k="${o.timeK}">${o.time ? escapeHtml(o.time) : "--:--"}</button>` : `<b class="num">${o.time ? escapeHtml(o.time) : "--:--"}</b>`}</div>
- ${P ? `<button class="anc pk${o.champ ? "" : " ph"}" type="button" data-k="champ">${compLogo(c, 20)}<span class="grow">${escapeHtml(o.champ || "Escolher campeonato")}</span><span class="chev">${icon("down", 16)}</span></button>` : o.champ ? (o.links && o.slug ? `<button class="anc lk" type="button" data-cmp="${escapeHtml(o.slug)}" aria-label="Ver jogos de ${escapeHtml(o.champ)}">${compLogo(c, 30, true)}<span>${escapeHtml(o.champ)}</span></button>` : `<div class="anc">${compLogo(c, 30, true)}<span>${escapeHtml(o.champ)}</span></div>`) : ""}
+ ${P ? `<button class="anc pk${o.champ ? "" : " ph"}" type="button" data-k="champ">${compLogo(c, 20)}<span class="grow">${escapeHtml(o.champ || "Escolher campeonato")}</span><span class="chev">${icon("down", 16)}</span></button>` : o.champ ? (o.links && o.slug ? `<button class="anc lk" type="button" data-cmp="${escapeHtml(o.slug)}" aria-label="Ver jogos de ${escapeHtml(o.champ)}">${compLogo(c, 30, true)}<span>${escapeHtml(o.champ)}</span></button>` : `<div class="anc">${compLogo(c, 30, true)}<span>${escapeHtml(o.champ)}</span></div>`) : ""}${!P && o.champ && o.fase ? `<div class="anfs">${escapeHtml(o.fase)}</div>` : ""}
  <div class="anl">${team(o.home, "Escolher mandante", o.placar ? sc[0] : undefined, "home")}${team(o.away, "Escolher visitante", o.placar ? sc[1] : undefined, "away")}</div>
  ${o.foot ? `<div class="ans">${o.foot}</div>` : ""}${o.extra || ""}</div>`;
   }
@@ -6144,7 +6170,8 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         ch = true;
       }
     });
-    const miss = state.teams.filter(t => t && t.name && !t.sf && !isTbd(t.name) && !sofaTeamTried.has(t.name)).slice(0, 6);
+    // Sem busca em segundo plano: ela não funciona pelo app e chegava a achar o time errado
+    const miss = [];
     if (miss.length && !sofaTeamBusy && supabase) {
       sofaTeamBusy = true;
       (async () => {
@@ -6317,7 +6344,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         const c = (state.comps || []).find(x => x.slug === l.slug);
         return (c && c.name) || ligaNome(l.slug) || l.nome;
       };
-      const sortedLigas = ligas.slice().sort((a, b) => cname(a).localeCompare(cname(b), "pt"));
+      const sortedLigas = ligas.slice().sort((a, b) => compCmp(a.slug, b.slug));
       const nqc = normTeam(qc);
       const ligasVis = nqc ? sortedLigas.filter(l => normTeam(cname(l) + " " + (l.pais || "")).includes(nqc)) : sortedLigas;
       // Favoritas no topo, num bloco próprio (como "Seus times"); depois as outras
