@@ -6956,4 +6956,4 @@ img{pointer-events:none}
 .jdgs span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
 .jdgs b{font-size:13.5px;font-weight:600;color:var(--text)}
 /* escudos escuros (Juventus etc.) visíveis no modo escuro */
-:root:not([data-theme="light"]) .crest img{filter:drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 0 .5px rgba(255,255,255,.5))}
+:root:not([data-theme="light"]) .crest.dk img{filter:drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 0 .5px rgba(255,255,255,.5))}
