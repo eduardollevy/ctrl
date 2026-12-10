@@ -3146,6 +3146,7 @@
     const head = () => {
       const hd = el.querySelector("#an-h");
       hd.innerHTML = evHead({
+        ...linkInfo(d),
         date: d.date,
         time: LV && LV.time ? LV.time : d.hora || (an && an.hora) || "",
         home: d.home,
@@ -4119,6 +4120,7 @@
       }
       if (rows) JOGOS = rows.concat(FAR.filter(j => j.data > hi), JOGOS.filter(j => j.data < lo));
       setTimeout(() => loadFar(force), 1500);
+      setTimeout(sweepSofa, 8000);
       if (!b.error && b.data) LIGAS = b.data;
       jogosAt = Date.now();
       const nm = sofaNames();
@@ -4693,10 +4695,6 @@
         if (currentTab === "jogos") refreshJogosView();
         return;
       }
-      const cm = e.target.closest("[data-cmp]");
-      if (cm) return openCompJogos(cm.dataset.cmp);
-      const tm = e.target.closest("[data-tm]");
-      if (tm) return openTimeJogos(tm.dataset.tm, tm.dataset.tn);
       if (e.target.closest("[data-jds]")) {
         const r = toggleJogo(j.id);
         if (!r) return draw();
@@ -4717,50 +4715,99 @@
   }
 
   // ===== Jogos de uma competição ou de um time (tela dentro do app) =====
-  // Próximos: de hoje em diante, do mais perto ao mais longe. Resultados: do mais recente ao mais antigo.
+  // Ano no topo (jogos guardados desde 2020). Próximos: de hoje em diante, do mais perto ao mais longe.
+  // Resultados: do mais recente ao mais antigo.
+  const ANO_INI = 2020;
   function openListaJogos(o) {
     let rows = null,
-      aba = "prox";
-    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">${escapeHtml(o.titulo)}</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="ljh">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
+      aba = "prox",
+      ano = Number(todayIso().slice(0, 4)),
+      pedido = 0;
+    const cache = {};
+    const anos = [];
+    for (let y = Number(todayIso().slice(0, 4)) + 1; y >= ANO_INI; y--) anos.push(y);
+    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><div class="ljh">${o.logo}<h1 class="ttl">${escapeHtml(o.nome)}</h1></div><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
     el.classList.add("ljf");
     const ord = j => j.inicio || j.data + "T" + (j.hora || "");
+    let anim = "";
+    // Desliza a lista para o lado do que foi escolhido (direita: aba ou ano seguinte; esquerda: anterior)
+    const slide = () => {
+      if (!anim) return;
+      const b = el.querySelector(".ljl");
+      b.classList.remove("sin-r", "sin-l");
+      void b.offsetWidth;
+      b.classList.add("sin-" + anim);
+      anim = "";
+    };
     const draw = () => {
       if (!el.isConnected) return;
       const t0 = todayIso();
+      el.querySelector(".lja").innerHTML = anos.map(y => `<button class="tf${y === ano ? " on" : ""}" type="button" data-ano="${y}">${y}</button>`).join("");
       const all = (rows || []).filter(o.filtro);
       const fut = all.filter(j => j.data >= t0 && jst(j).state !== "post").sort((a, b) => ord(a).localeCompare(ord(b)));
       const pas = all.filter(j => !fut.includes(j)).sort((a, b) => ord(b).localeCompare(ord(a)));
       el.querySelector(".ljt").innerHTML = [["prox", "Próximos"], ["res", "Resultados"]].map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
       const list = aba === "prox" ? fut : pas;
       const box = el.querySelector(".ljl");
-      if (!rows) return (box.innerHTML = `<div class="empty">Carregando jogos...</div>`);
-      if (!list.length) return (box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo." : "Nenhum resultado guardado ainda."}</div>`);
-      const ds = [...new Set(list.map(j => j.data))];
-      box.innerHTML = ds.map(d => `<div class="aglh jgdh"><b>${dayLabel(d)}</b></div><div class="aglist jgl">${list.filter(j => j.data === d).map(j => jogoRow(j, o.liga)).join("")}</div>`).join("");
+      if (!rows) box.innerHTML = `<div class="empty">Carregando jogos...</div>`;
+      else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + ano + "." : "Nenhum resultado em " + ano + "."}</div>`;
+      else {
+        const ds = [...new Set(list.map(j => j.data))];
+        box.innerHTML = ds.map(d => `<div class="aglh jgdh"><b>${dayLabel(d)}</b></div><div class="aglist jgl">${list.filter(j => j.data === d).map(j => jogoRow(j, o.liga)).join("")}</div>`).join("");
+      }
+      slide();
+      // Ano escolhido sempre visível na faixa de anos
+      const on = el.querySelector(".lja .tf.on");
+      if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
     };
-    draw();
-    o.buscar()
-      .then(r => {
-        rows = r || [];
-        mergeJogos(rows);
-        const t0 = todayIso();
-        if (!rows.some(j => o.filtro(j) && j.data >= t0 && jst(j).state !== "post")) aba = "res";
-        draw();
-        // Placar ao vivo dos jogos de hoje
-        if (rows.some(j => j.data === t0)) fetchScores(t0).then(draw).catch(() => {});
-      })
-      .catch(() => {
-        rows = [];
-        draw();
-      });
+    // Busca os jogos do ano escolhido (cada ano vem do banco uma vez só por tela)
+    const carregar = (primeira) => {
+      const n = ++pedido,
+        y = ano;
+      rows = cache[y] || null;
+      draw();
+      if (cache[y]) return;
+      o.buscar(y + "-01-01", y + "-12-31")
+        .then(r => {
+          cache[y] = r || [];
+          if (n !== pedido) return;
+          rows = cache[y];
+          mergeJogos(rows);
+          const t0 = todayIso();
+          const temProx = rows.some(j => o.filtro(j) && j.data >= t0 && jst(j).state !== "post");
+          if (!temProx) aba = "res";
+          else if (primeira) aba = "prox";
+          draw();
+          // Placar ao vivo dos jogos de hoje
+          if (rows.some(j => j.data === t0)) fetchScores(t0).then(draw).catch(() => {});
+        })
+        .catch(() => {
+          if (n !== pedido) return;
+          rows = cache[y] = [];
+          draw();
+        });
+    };
+    carregar(true);
     el.addEventListener("click", e => {
       if (e.target.closest("[data-close]")) {
         closeFull(el);
         if (currentTab === "jogos") refreshJogosView();
         return;
       }
+      const an = e.target.closest("[data-ano]");
+      if (an) {
+        const novo = Number(an.dataset.ano);
+        if (novo === ano) return;
+        anim = novo > ano ? "l" : "r";
+        ano = novo;
+        aba = ano < Number(todayIso().slice(0, 4)) ? "res" : "prox";
+        carregar(false);
+        return;
+      }
       const lt = e.target.closest("[data-lt]");
       if (lt) {
+        if (lt.dataset.lt === aba) return;
+        anim = lt.dataset.lt === "res" ? "r" : "l";
         aba = lt.dataset.lt;
         draw();
         el.querySelector(".ljl").scrollIntoView({ block: "nearest" });
@@ -4775,6 +4822,29 @@
       if (jd) openGame(jd.dataset.jd);
     });
     return el;
+  }
+
+  // Em qualquer tela aberta (card da partida, análise, entrada, lista): campeonato e time abrem a tela de jogos deles
+  document.addEventListener("click", e => {
+    const layer = byId("layer");
+    if (!layer || !e.target.closest || !layer.contains(e.target)) return;
+    const cm = e.target.closest("[data-cmp]");
+    if (cm) return openCompJogos(cm.dataset.cmp);
+    const tm = e.target.closest("[data-tm]");
+    if (tm) openTimeJogos(tm.dataset.tm, tm.dataset.tn);
+  });
+
+  // Campeonato e ids dos times de uma análise ou entrada (pelo jogo ligado; senão pelo nome)
+  function linkInfo(d) {
+    const j = jogoOfRow(d);
+    if (j) return { links: true, slug: j.slug, hid: j.mandante_id, aid: j.visitante_id };
+    const c = (state.comps || []).find(x => x.name === d.champ && x.slug);
+    const l = LIGAS.find(x => x.nome === d.champ || ligaNome(x.slug) === d.champ);
+    const tid = n => {
+      const t = teamOf(n);
+      return (t && t.eid) || eidByName(n) || "";
+    };
+    return { links: true, slug: (c && c.slug) || (l && l.slug) || "", hid: tid(d.home), aid: tid(d.away) };
   }
 
   async function jogosQuery(q) {
@@ -4793,12 +4863,11 @@
     if (!sl) return;
     const nm = ligaNome(sl);
     openListaJogos({
-      titulo: "Competição",
       nome: nm,
       logo: compLogo(compRowOf(sl), 30, true),
       liga: false,
       filtro: j => j.slug === sl,
-      buscar: () => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").eq("slug", sl)) : Promise.resolve(JOGOS.filter(j => j.slug === sl)))
+      buscar: (de, ate) => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").eq("slug", sl).gte("data", de).lte("data", ate)) : Promise.resolve(JOGOS.filter(j => j.slug === sl && j.data >= de && j.data <= ate)))
     });
   }
 
@@ -4807,12 +4876,11 @@
     if (!eid) return;
     const cov = coveredSlugs();
     openListaJogos({
-      titulo: "Time",
       nome: name || "",
       logo: crest(name, 30),
       liga: true,
       filtro: j => (j.mandante_id === eid || j.visitante_id === eid) && cov.includes(j.slug),
-      buscar: () => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").or(`mandante_id.eq.${eid},visitante_id.eq.${eid}`)) : Promise.resolve(JOGOS.filter(j => j.mandante_id === eid || j.visitante_id === eid)))
+      buscar: (de, ate) => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").or(`mandante_id.eq.${eid},visitante_id.eq.${eid}`).gte("data", de).lte("data", ate)) : Promise.resolve(JOGOS.filter(j => (j.mandante_id === eid || j.visitante_id === eid) && j.data >= de && j.data <= ate)))
     });
   }
 
@@ -5501,6 +5569,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
   function anHeader(d, r, lv) {
     const ok = d.home && d.away;
     return evHead({
+      ...linkInfo(d),
       date: ok ? d.date : "",
       time: lv && lv.time ? lv.time : d.hora || "",
       placar: lv ? lv.placar : "",
@@ -5979,6 +6048,65 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       })();
     }
     return ch;
+  }
+
+  // Vincula no banco o Sofascore dos times dos jogos guardados (histórico desde 2020) que ainda não têm.
+  // Roda pelo celular, que consegue pesquisar no Sofascore: até 30 times por vez, do jogo mais recente ao mais antigo,
+  // um pedido a cada segundo e meio. Só grava quando o nome bate (ou o país da competição bate); senão deixa para depois.
+  let sweepBusy = false,
+    sweepAt = 0;
+  const sweepSkip = new Set();
+  function paisEn(pt) {
+    const k = Object.keys(LUGAR_PT).find(x => LUGAR_PT[x] === pt && /^[A-Z]/.test(x) && x.length > 2);
+    return k || "";
+  }
+  async function sweepSofa() {
+    if (sweepBusy || !supabase || !sofaApiOk || Date.now() - sweepAt < 10 * 60000) return;
+    sweepBusy = true;
+    sweepAt = Date.now();
+    try {
+      const r = await withTimeout(supabase.rpc("times_sem_sofa", { limite: 40 }), 15000);
+      const lista = ((r && r.data) || []).filter(x => !sweepSkip.has(x.espn_id)).slice(0, 30);
+      let n = 0;
+      for (const t of lista) {
+        sweepSkip.add(t.espn_id);
+        const sub = String(t.nome || "").match(/^(.+?) Sub-(\d{2})$/);
+        const nat = sub ? paisEn(sub[1]) || sub[1] : "";
+        const q = sub ? nat + " U" + sub[2] : t.nome;
+        let j = null;
+        try {
+          j = await sofaApi("search/teams?q=" + encodeURIComponent(q));
+        } catch (e) {
+          break;
+        }
+        const all = (j.results || []).map(x => x.entity || x).filter(x => x && x.id && (!x.sport || x.sport.slug === "football") && x.gender !== "F");
+        let best = null;
+        if (sub) best = all.find(x => normTeam(x.name) === normTeam(q));
+        else {
+          const cl = all.filter(x => !x.national && !/\b(u-?\d{2}|women|w|ii|b|reserves?)$/i.test(x.name || ""));
+          const cat = SOFA_CAT[t.pais] || "";
+          best = cl.find(x => normTeam(x.name) === normTeam(t.nome) || normTeam(x.shortName || "") === normTeam(t.nome)) || (cat && cat !== "world" && cat !== "europe" ? cl.find(x => x.country && x.country.slug === cat && (normTeam(x.name).includes(normTeam(t.nome)) || normTeam(t.nome).includes(normTeam(x.name)))) : null);
+        }
+        if (best) {
+          const nome = sub ? t.nome : best.name;
+          const ok = await supabase.rpc("vincular_time", { p_espn_id: String(t.espn_id), p_nome: nome, p_sofa_id: String(best.id) }).catch(() => null);
+          if (ok && ok.data) {
+            TIMES[t.espn_id] = { espn_id: t.espn_id, nome, sofa_id: String(best.id), logo: "https://img.sofascore.com/api/v1/team/" + best.id + "/image" };
+            n++;
+          }
+        }
+        await new Promise(res => setTimeout(res, 1500));
+      }
+      if (n) {
+        try {
+          localStorage.setItem("ctrl.times", JSON.stringify(TIMES));
+        } catch (e) {}
+        if (syncTeamsSofa() || sofaNames()) persist();
+      }
+    } catch (e) {
+    } finally {
+      sweepBusy = false;
+    }
   }
 
   function sofaTeamId(name, eid) {

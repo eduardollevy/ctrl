@@ -6926,9 +6926,15 @@ img{pointer-events:none}
 @media (hover:hover){.anm.lk:hover b,.anc.lk:hover span{text-decoration:underline;text-underline-offset:3px}}
 
 /* Tela de jogos de uma competição ou de um time */
-.ljh{display:flex;align-items:center;gap:12px;padding:4px 0 12px}
-.ljh b{font-size:20px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ljf .ftop .ljh{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.ljf .ftop .ljh .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ljf .lja,.ljf .ljt,.ljf .ljl{padding-left:var(--px);padding-right:var(--px)}
+.ljf .ljl{padding-bottom:calc(24px + env(safe-area-inset-bottom));touch-action:pan-y}
 .ljt{display:flex;gap:6px;margin:0 0 8px}
 .ljt .tf{flex:none}
 .ljl .jgdh{margin-top:16px}
 .ljl .jgdh:first-child{margin-top:4px}
+.lja{display:flex;gap:6px;overflow-x:auto;margin:4px 0 6px;scrollbar-width:none;scroll-padding:0 var(--px)}
+.lja::-webkit-scrollbar{display:none}
+.lja .tf{flex:none}
+@media (min-width:900px){.ljf .lja,.ljf .ljt,.ljf .ljl{padding-left:20px;padding-right:20px}}
