@@ -4091,11 +4091,24 @@
     TV = {};
   }
   // "SporTV, Record News e YouTube (CazéTV)" vira ["SporTV", "Record News", "YouTube (CazéTV)"]
+  // Sinais que o site deixa no lugar de um canal ainda não definido (exemplo: "<>") ficam de fora
   function tvCanais(s) {
-    return [...new Set(String(s || "").split(/\s*,\s*|\s+e\s+/).map(x => x.trim()).filter(Boolean))];
+    return [
+      ...new Set(
+        String(s || "")
+          .split(/\s*,\s*|\s+e\s+/)
+          .map(x => x.replace(/[<>]/g, "").replace(/\s+/g, " ").trim())
+          .filter(x => /[\p{L}\p{N}]/u.test(x))
+      )
+    ];
+  }
+  // Lista de canais em texto: "SporTV, Record News e YouTube (CazéTV)"
+  function tvTexto(s) {
+    const l = tvCanais(s);
+    return l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " e " + l[l.length - 1];
   }
   function tvHtml(id) {
-    const c = id && TV[id];
+    const c = id && tvTexto(TV[id]);
     if (!c) return "";
     return `<div class="jdinfo"><div class="jdir"><span>Onde assistir</span><b class="tvb">${icon("tv", 16)}${escapeHtml(c)}</b></div></div>`;
   }
@@ -4179,7 +4192,7 @@
       ]);
       if (tv && !tv.error && tv.data) {
         TV = {};
-        tv.data.forEach(t => t.canais && (TV[t.jogo_id] = t.canais));
+        tv.data.forEach(t => tvTexto(t.canais) && (TV[t.jogo_id] = t.canais));
         try {
           localStorage.setItem("ctrl.tv", JSON.stringify(TV));
         } catch (e) {}
@@ -5335,7 +5348,7 @@
     if (!tvDay || tvDay < t0 || tvDay > dias[7]) tvDay = t0;
     const cov = coveredSlugs();
     const ord = j => j.inicio || j.data + "T" + (j.hora || "");
-    const list = JOGOS.filter(j => j.data === tvDay && TV[j.id] && cov.includes(j.slug)).sort((a, b) => ord(a).localeCompare(ord(b)));
+    const list = JOGOS.filter(j => j.data === tvDay && tvTexto(TV[j.id]) && cov.includes(j.slug)).sort((a, b) => ord(a).localeCompare(ord(b)));
     const chips = dias
       .map(d => {
         const x = new Date(d + "T12:00");
@@ -5346,7 +5359,7 @@
     const seg = `<div class="seg3 seg2 tvseg" role="tablist" style="--i:${mi}"><span class="k3" style="--i:${mi}"></span><button type="button" data-tvm="hora" class="${mi ? "" : "on"}">Horário</button><button type="button" data-tvm="canal" class="${mi ? "on" : ""}">Canal</button></div>`;
     let body;
     if (!list.length) body = `<div class="empty">${jogosLoading || !JOGOS.length ? "Carregando programação..." : "Nenhum jogo com transmissão neste dia."}</div>`;
-    else if (tvMode === "hora") body = `<div class="aglist jgl">${list.map(j => jogoRow(j, true, `<span class="tvln">${icon("tv", 13)}<span>${escapeHtml(TV[j.id])}</span></span>`)).join("")}</div>`;
+    else if (tvMode === "hora") body = `<div class="aglist jgl">${list.map(j => jogoRow(j, true, `<span class="tvln">${icon("tv", 13)}<span>${escapeHtml(tvTexto(TV[j.id]))}</span></span>`)).join("")}</div>`;
     else {
       const por = new Map();
       list.forEach(j => tvCanais(TV[j.id]).forEach(c => (por.has(c) ? por.get(c).push(j) : por.set(c, [j]))));
