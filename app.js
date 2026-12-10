@@ -3187,6 +3187,9 @@
         home: d.home,
         away: d.away,
         placar: LV ? LV.placar : "",
+        pen: LV ? LV.pen : "",
+        rh: LV ? LV.rh : 0,
+        ra: LV ? LV.ra : 0,
         champ: d.champ,
         tag: an ? tagOf(an) : null,
         extra: ""
@@ -4329,7 +4332,11 @@
       ht: /HALFTIME/i.test(s),
       nm: s,
       hs: j.gols_m !== null && j.gols_m !== undefined ? String(j.gols_m) : "",
-      as: j.gols_v !== null && j.gols_v !== undefined ? String(j.gols_v) : ""
+      as: j.gols_v !== null && j.gols_v !== undefined ? String(j.gols_v) : "",
+      hp: j.pen_m !== null && j.pen_m !== undefined ? String(j.pen_m) : "",
+      ap: j.pen_v !== null && j.pen_v !== undefined ? String(j.pen_v) : "",
+      hr: Number(j.verm_m) || 0,
+      ar: Number(j.verm_v) || 0
     };
   }
 
@@ -4344,9 +4351,45 @@
     return { t: hora || "", k: "" };
   }
 
-  function liveFrom(st, h, a) {
+  // Placar da disputa de pênaltis (quando houver) e cartões vermelhos de cada time.
+  // reds: lista de lances com redCard e o time (details do scoreboard) ou a contagem já pronta ({ h, a }).
+  function liveFrom(st, h, a, reds) {
     const t = (st && st.type) || {};
-    return { state: t.state || "pre", clock: (st && st.displayClock) || "", det: t.shortDetail || "", ht: /HALFTIME/i.test(t.name || ""), nm: t.name || "", hs: h ? h.score : "", as: a ? a.score : "" };
+    const sh = c => (c && c.shootoutScore !== undefined && c.shootoutScore !== null && c.shootoutScore !== "" ? String(c.shootoutScore) : "");
+    const tid = c => String((c && c.team && c.team.id) || "");
+    let hr = 0,
+      ar = 0;
+    if (Array.isArray(reds))
+      reds.forEach(d => {
+        if (!d || !d.redCard || !d.team) return;
+        const id = String(d.team.id || "");
+        if (id && id === tid(h)) hr++;
+        else if (id && id === tid(a)) ar++;
+      });
+    else if (reds) {
+      hr = reds.h || 0;
+      ar = reds.a || 0;
+    }
+    return { state: t.state || "pre", clock: (st && st.displayClock) || "", det: t.shortDetail || "", ht: /HALFTIME/i.test(t.name || ""), nm: t.name || "", hs: h ? h.score : "", as: a ? a.score : "", hp: sh(h), ap: sh(a), hr, ar };
+  }
+
+  // Vencedor do jogo encerrado: pelo placar ou, se empatou, pelos pênaltis ("h", "a" ou "")
+  function winnerOf(L) {
+    if (!L || L.state !== "post" || L.hs === undefined || L.hs === "") return "";
+    const d = Number(L.hs) - Number(L.as);
+    if (d) return d > 0 ? "h" : "a";
+    if (L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "") {
+      const p = Number(L.hp) - Number(L.ap);
+      if (p) return p > 0 ? "h" : "a";
+    }
+    return "";
+  }
+
+  // Cartões vermelhos ao lado do nome do time (um retângulo vermelho; com número quando for mais de um)
+  function redsHtml(n) {
+    n = Number(n) || 0;
+    if (!n) return "";
+    return `<i class="rcd" aria-label="${n === 1 ? "1 cartão vermelho" : n + " cartões vermelhos"}">${n > 1 ? n : ""}</i>`;
   }
 
   function saveLive() {
@@ -4392,9 +4435,9 @@
         if (!c) return;
         const h = c.competitors.find(x => x.homeAway === "home"),
           a = c.competitors.find(x => x.homeAway === "away");
-        const v = liveFrom(e.status, h, a);
+        const v = liveFrom(e.status, h, a, c.details || []);
         const o = LIVE[e.id];
-        if (!o || o.state !== v.state || o.hs !== v.hs || o.as !== v.as || o.clock !== v.clock || o.nm !== v.nm) {
+        if (!o || o.state !== v.state || o.hs !== v.hs || o.as !== v.as || o.clock !== v.clock || o.nm !== v.nm || o.hp !== v.hp || o.ap !== v.ap || o.hr !== v.hr || o.ar !== v.ar) {
           LIVE[e.id] = v;
           ch = true;
         }
@@ -4434,9 +4477,10 @@
     const st = !!starredOf(j.id);
     const L = jst(j);
     const sc = L.state !== "pre" && L.hs !== undefined && L.hs !== "";
-    const win = sc && L.state === "post" ? (Number(L.hs) > Number(L.as) ? "h" : Number(L.as) > Number(L.hs) ? "a" : "") : "";
+    const win = sc ? winnerOf(L) : "";
+    const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const lg = liga ? `<span class="jglg">${compLogo(compRowOf(j.slug), 14)}<span>${escapeHtml(ligaNome(j.slug))}</span></span>` : "";
-    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}><span class="agrt num">${jogoTime(j)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, j.mandante_logo)}<em>${escapeHtml(j.mandante)}</em></span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, j.visitante_logo)}<em>${escapeHtml(j.visitante)}</em></span></span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
+    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}><span class="agrt num">${jogoTime(j)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, j.mandante_logo)}<em>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, j.visitante_logo)}<em>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span></span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
   }
 
   // Troca só o que mudou em cada linha (minuto, placar), sem redesenhar a tela
@@ -4609,6 +4653,21 @@
     openJogo(id);
   }
 
+  // Cartões vermelhos pelos lances do resumo da partida (quando o cabeçalho não traz os detalhes)
+  function redsOf(S, h, a) {
+    const r = { h: 0, a: 0 };
+    const hid = String((h && h.team && h.team.id) || ""),
+      aid = String((a && a.team && a.team.id) || "");
+    ((S && S.keyEvents) || []).forEach(k => {
+      const tp = ((k.type && (k.type.type || k.type.text)) || "").toLowerCase();
+      if (!/red[- ]?card|yellow[- ]?red|second[- ]?yellow/.test(tp)) return;
+      const id = String((k.team && k.team.id) || "");
+      if (id && id === hid) r.h++;
+      else if (id && id === aid) r.a++;
+    });
+    return r;
+  }
+
   function goalsOf(S) {
     const comp = S && S.header && S.header.competitions && S.header.competitions[0];
     const h = comp ? comp.competitors.find(x => x.homeAway === "home") : null;
@@ -4655,7 +4714,7 @@
       if (comp) {
         const h = comp.competitors.find(x => x.homeAway === "home"),
           a = comp.competitors.find(x => x.homeAway === "away");
-        LIVE[j.id] = liveFrom(comp.status, h, a);
+        LIVE[j.id] = liveFrom(comp.status, h, a, comp.details && comp.details.length ? comp.details : redsOf(S, h, a));
         saveLive();
       }
       if (!el.isConnected) return;
@@ -4681,7 +4740,9 @@
   function gameHeadInfo(j, L, hora) {
     const s = stLabel(L, hora || j.hora, true);
     const started = L.state !== "pre" && !/POSTPONED|CANCEL/i.test(L.nm || "");
-    return { time: s.t, live: s.k === "lv", placar: started && L.hs !== undefined && L.hs !== "" ? (L.hs || "0") + " x " + (L.as || "0") : "" };
+    const tem = started && L.hs !== undefined && L.hs !== "";
+    const pen = tem && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "" ? L.hp + " x " + L.ap : "";
+    return { time: s.t, live: s.k === "lv", placar: tem ? (L.hs || "0") + " x " + (L.as || "0") : "", pen, rh: started ? L.hr || 0 : 0, ra: started ? L.ar || 0 : 0 };
   }
 
   // ===== Card da partida: placar, gols, estádio e últimos jogos (ESPN) =====
@@ -4696,7 +4757,7 @@
       if (!el.isConnected) return;
       const L = LIVE[j.id] || jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, placar: hi.placar });
+      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
       const v = (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = !!starredOf(j.id);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
@@ -5602,13 +5663,17 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const x = o.date ? new Date(o.date + "T12:00") : null;
     const when = x ? WDAY[x.getDay()] + ", " + fmtDay(o.date) : "";
     const sc = String(o.placar || "").split(/\s*x\s*/);
+    const ps = o.pen ? String(o.pen).split(/\s*x\s*/) : null;
+    // Gols, com os pênaltis da disputa entre parênteses, e os cartões vermelhos de cada time
+    const gol = (g, k) => (g !== undefined && g !== "" ? `<span class="ang num">${ps ? `<small class="pen">(${escapeHtml(ps[k === "home" ? 0 : 1] || "")})</small>` : ""}${escapeHtml(g)}</span>` : "");
+    const rc = k => redsHtml(k === "home" ? o.rh : o.ra);
     const P = !!o.pick;
     const tg = P ? "button" : "div";
     const tid = k => (k === "home" ? o.hid : o.aid);
     const team = (n, ph, g, k) =>
       !P && o.links && n && tid(k)
-        ? `<button class="anm lk" type="button" data-tid="${escapeHtml(tid(k))}" data-tn="${escapeHtml(n)}" aria-label="Ver jogos de ${escapeHtml(n)}">${crest(n, 44)}<b class="grow">${escapeHtml(n)}</b>${g !== undefined && g !== "" ? `<span class="ang num">${escapeHtml(g)}</span>` : ""}</button>`
-        : `<${tg} class="anm${n ? "" : " ph"}${P ? " pk" : ""}"${P ? ` type="button" data-k="${k}"` : ""}>${n ? crest(n, 44) : `<span class="crest" style="--s:${CREST_L}px"><b></b></span>`}<b class="grow">${escapeHtml(n || ph)}</b>${g !== undefined && g !== "" ? `<span class="ang num">${escapeHtml(g)}</span>` : ""}${P ? `<span class="chev">${icon("down", 16)}</span>` : ""}</${tg}>`;
+        ? `<button class="anm lk" type="button" data-tid="${escapeHtml(tid(k))}" data-tn="${escapeHtml(n)}" aria-label="Ver jogos de ${escapeHtml(n)}">${crest(n, 44)}<b class="grow">${escapeHtml(n)}${rc(k)}</b>${gol(g, k)}</button>`
+        : `<${tg} class="anm${n ? "" : " ph"}${P ? " pk" : ""}"${P ? ` type="button" data-k="${k}"` : ""}>${n ? crest(n, 44) : `<span class="crest" style="--s:${CREST_L}px"><b></b></span>`}<b class="grow">${escapeHtml(n || ph)}${n ? rc(k) : ""}</b>${gol(g, k)}${P ? `<span class="chev">${icon("down", 16)}</span>` : ""}</${tg}>`;
     const c = compLook(o.champ, o.slug);
     return `<div class="anh${o.home && o.away ? "" : " ph"}"${o.bar || kst(o.tag)}>
  <div class="ant"><span>${escapeHtml(when || "Data a definir")}</span>${o.timeK ? `<button class="antb num" type="button" data-k="${o.timeK}">${o.time ? escapeHtml(o.time) : "--:--"}</button>` : `<b class="num">${o.time ? escapeHtml(o.time) : "--:--"}</b>`}</div>
@@ -5624,6 +5689,9 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       date: ok ? d.date : "",
       time: lv && lv.time ? lv.time : d.hora || "",
       placar: lv ? lv.placar : "",
+      pen: lv ? lv.pen : "",
+      rh: lv ? lv.rh : 0,
+      ra: lv ? lv.ra : 0,
       home: d.home,
       away: d.away,
       champ: d.champ,
