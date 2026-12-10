@@ -1850,6 +1850,7 @@
     tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
     panel: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9.5 4v16"/>',
+    tv: '<rect x="2.5" y="6.5" width="19" height="13" rx="3"/><path d="m8 2.5 4 4 4-4"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
   };
 
@@ -1884,6 +1885,7 @@
   const TABS = [
     ["analises", "Agenda", "cal"],
     ["jogos", "Jogos", "bola"],
+    ["tv", "Programação", "tv"],
     ["entradas", "Entradas", "star"],
     ["dashboard", "Painel", "chart"],
     ["config", "Ajustes", "sliders"]
@@ -1965,6 +1967,7 @@
   <section class="view" id="view-entradas"></section>
   <section class="view" id="view-analises"></section>
   <section class="view" id="view-jogos"></section>
+  <section class="view" id="view-tv"></section>
   <section class="view" id="view-config"></section>
  </div>
  <div class="fadeb"></div>
@@ -2247,6 +2250,7 @@
     if (currentTab === "entradas") renderEntradas();
     if (currentTab === "analises") renderAnalises();
     if (currentTab === "jogos") renderJogos();
+    if (currentTab === "tv") renderTv();
     if (currentTab === "config") renderConfig();
     if (currentTab !== lastAnimTab) {
       lastAnimTab = currentTab;
@@ -4077,6 +4081,25 @@
     return Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
   }
 
+  // ===== Programação de TV (onde passam os jogos) =====
+  // Vem da tabela jogos_tv, preenchida no servidor pela rotina programacao-sync (lê o futnatv.net,
+  // de hoje até o mesmo dia da semana que vem) e já ligada a cada jogo do app (jogo_id).
+  let TV = {};
+  try {
+    TV = JSON.parse(localStorage.getItem("ctrl.tv") || "{}") || {};
+  } catch (e) {
+    TV = {};
+  }
+  // "SporTV, Record News e YouTube (CazéTV)" vira ["SporTV", "Record News", "YouTube (CazéTV)"]
+  function tvCanais(s) {
+    return [...new Set(String(s || "").split(/\s*,\s*|\s+e\s+/).map(x => x.trim()).filter(Boolean))];
+  }
+  function tvHtml(id) {
+    const c = id && TV[id];
+    if (!c) return "";
+    return `<div class="jdinfo"><div class="jdir"><span>Onde assistir</span><b class="tvb">${icon("tv", 16)}${escapeHtml(c)}</b></div></div>`;
+  }
+
   // Dias de jogos guardados: de ontem até seis meses para frente
   const JOGOS_DIAS = 186;
 
@@ -4148,11 +4171,19 @@
     try {
       const lo = addDays(todayIso(), -1),
         hi = addDays(todayIso(), 14);
-      const [rows, b, tm] = await Promise.all([
+      const [rows, b, tm, tv] = await Promise.all([
         jogosRange(lo, hi),
         withTimeout(supabase.from("jogos_ligas").select("*").order("ordem", { ascending: true }), 15000),
-        withTimeout(supabase.from("jogos_times").select("espn_id,nome,logo,sofa_id").range(0, 4999), 15000).catch(() => null)
+        withTimeout(supabase.from("jogos_times").select("espn_id,nome,logo,sofa_id").range(0, 4999), 15000).catch(() => null),
+        withTimeout(supabase.from("jogos_tv").select("jogo_id,canais").not("jogo_id", "is", null).range(0, 4999), 15000).catch(() => null)
       ]);
+      if (tv && !tv.error && tv.data) {
+        TV = {};
+        tv.data.forEach(t => t.canais && (TV[t.jogo_id] = t.canais));
+        try {
+          localStorage.setItem("ctrl.tv", JSON.stringify(TV));
+        } catch (e) {}
+      }
       if (tm && !tm.error && tm.data) {
         TIMES = {};
         tm.data.forEach(t => (TIMES[t.espn_id] = t));
@@ -4188,6 +4219,7 @@
       syncStarred();
       if (currentTab === "analises") renderAnalises();
       if (currentTab === "jogos") refreshJogosView();
+      if (currentTab === "tv") renderTv();
     } catch (e) {
     } finally {
       jogosLoading = false;
@@ -4285,7 +4317,7 @@
 
   function rerenderGames() {
     if (currentTab === "jogos") renderJogos();
-    if (currentTab === "analises") renderAnalises();
+    if (currentTab === "analises") renderAnalises();    if (currentTab === "tv") renderTv();
   }
 
   function toggleJogo(id) {
@@ -4503,14 +4535,14 @@
     return escapeHtml(s.t);
   }
 
-  function jogoRow(j, liga) {
+  function jogoRow(j, liga, extra) {
     const st = !!starredOf(j.id);
     const L = jst(j);
     const sc = L.state !== "pre" && L.hs !== undefined && L.hs !== "";
     const win = sc ? winnerOf(L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const lg = liga ? `<span class="jglg">${compLogo(compRowOf(j.slug), 14)}<span>${escapeHtml(ligaNome(j.slug))}</span></span>` : "";
-    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}><span class="agrt num">${jogoTime(j)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, j.mandante_logo)}<em>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, j.visitante_logo)}<em>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span></span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
+    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}><span class="agrt num">${jogoTime(j)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, j.mandante_logo)}<em>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, j.visitante_logo)}<em>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
   }
 
   // Troca só o que mudou em cada linha (minuto, placar), sem redesenhar a tela
@@ -4792,7 +4824,7 @@
       const st = !!starredOf(j.id);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
- ${venueHtml(v)}
+ ${venueHtml(v)}${tvHtml(j.id)}
  <div class="anh anfx"><div class="ans anf"><button class="jdstar${st ? " on" : ""}" type="button" data-jds>${STAR(st)}${st ? "Na Agenda" : "Colocar na Agenda"}</button>${sofa}</div></div>`;
       el.querySelector("#jd").innerHTML = html;
       if (S) putGoals(el.querySelector("#an-h"), goalsOf(S));
@@ -5284,6 +5316,100 @@
       };
       requestAnimationFrame(() => agPlaceSel(el, jgDay, false));
     });
+  }
+
+  // ===== Aba Programação: jogos com transmissão, por horário ou por canal =====
+  // Dias: de hoje até o mesmo dia da semana que vem. Só jogos das competições do Ctrl ligados à programação.
+  let tvDay = null,
+    tvMode = "hora";
+  try {
+    tvMode = localStorage.getItem("ctrl.tvmode") === "canal" ? "canal" : "hora";
+  } catch (e) {}
+
+  function renderTv() {
+    const el = byId("view-tv");
+    if (!el) return;
+    loadJogos();
+    const t0 = todayIso(),
+      dias = [...Array(8)].map((_, i) => addDays(t0, i));
+    if (!tvDay || tvDay < t0 || tvDay > dias[7]) tvDay = t0;
+    const cov = coveredSlugs();
+    const ord = j => j.inicio || j.data + "T" + (j.hora || "");
+    const list = JOGOS.filter(j => j.data === tvDay && TV[j.id] && cov.includes(j.slug)).sort((a, b) => ord(a).localeCompare(ord(b)));
+    const chips = dias
+      .map(d => {
+        const x = new Date(d + "T12:00");
+        return `<button class="tf${d === tvDay ? " on" : ""}" type="button" data-tvd="${d}">${d === t0 ? "Hoje" : d === addDays(t0, 1) ? "Amanhã" : DOW[(x.getDay() + 6) % 7] + " " + x.getDate()}</button>`;
+      })
+      .join("");
+    const mi = tvMode === "canal" ? 1 : 0;
+    const seg = `<div class="seg3 seg2 tvseg" role="tablist" style="--i:${mi}"><span class="k3" style="--i:${mi}"></span><button type="button" data-tvm="hora" class="${mi ? "" : "on"}">Horário</button><button type="button" data-tvm="canal" class="${mi ? "on" : ""}">Canal</button></div>`;
+    let body;
+    if (!list.length) body = `<div class="empty">${jogosLoading || !JOGOS.length ? "Carregando programação..." : "Nenhum jogo com transmissão neste dia."}</div>`;
+    else if (tvMode === "hora") body = `<div class="aglist jgl">${list.map(j => jogoRow(j, true, `<span class="tvln">${icon("tv", 13)}<span>${escapeHtml(TV[j.id])}</span></span>`)).join("")}</div>`;
+    else {
+      const por = new Map();
+      list.forEach(j => tvCanais(TV[j.id]).forEach(c => (por.has(c) ? por.get(c).push(j) : por.set(c, [j]))));
+      body = [...por.keys()]
+        .sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }))
+        .map(c => {
+          const js = por.get(c);
+          return `<div class="jgh tvh"><span class="tvic">${icon("tv", 18)}</span><b>${escapeHtml(c)}</b><small>${js.length} ${js.length === 1 ? "jogo" : "jogos"}</small></div><div class="aglist jgl">${js.map(j => jogoRow(j, true)).join("")}</div>`;
+        })
+        .join("");
+    }
+    el.innerHTML = `
+ <div class="top"><h1 class="ttl">Programação</h1></div>
+ <div class="tvbar"><div class="tvd">${chips}</div>${seg}</div>
+ <div class="agbody v-tv">${body}</div>`;
+    applySlide(el.querySelector(".agbody"));
+    const on = el.querySelector(".tvd .tf.on"),
+      bar = el.querySelector(".tvd");
+    if (on && bar) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
+    if (!el.dataset.sw) {
+      el.dataset.sw = "1";
+      swipeNav(
+        el,
+        ".agbody",
+        dir => {
+          const n = addDays(tvDay, dir);
+          return n >= todayIso() && n <= addDays(todayIso(), 7);
+        },
+        dir => {
+          tvDay = addDays(tvDay, dir);
+          renderTv();
+        }
+      );
+      pullRefresh(el, ".agbody", async () => {
+        await loadJogos(true).catch(() => {});
+        renderTv();
+      });
+      el.addEventListener("click", e => {
+        const t = e.target;
+        const m = t.closest("[data-tvm]");
+        if (m) {
+          if (m.dataset.tvm === tvMode) return;
+          tvMode = m.dataset.tvm;
+          try {
+            localStorage.setItem("ctrl.tvmode", tvMode);
+          } catch (e) {}
+          return renderTv();
+        }
+        const d = t.closest("[data-tvd]");
+        if (d) {
+          slideDir = d.dataset.tvd > tvDay ? "r" : d.dataset.tvd < tvDay ? "l" : "";
+          tvDay = d.dataset.tvd;
+          return renderTv();
+        }
+        const g = t.closest("[data-jg]");
+        if (g) {
+          toggleJogo(g.dataset.jg);
+          return renderTv();
+        }
+        const r = t.closest("[data-jd]");
+        if (r) openGame(r.dataset.jd);
+      });
+    }
   }
 
   // + : escolhe o jogo da lista coberta e abre a análise (ou entrada) já preenchida
@@ -5829,7 +5955,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       hd.innerHTML = anHeader(d, r, LV);
       hd.classList.toggle("jdlive", !!(LV && LV.live));
       putGoals(hd, GL);
-      el.querySelector("#an-v").innerHTML = venueHtml(VN);
+      el.querySelector("#an-v").innerHTML = venueHtml(VN) + (jv ? tvHtml(jv.id) : "");
       el.querySelector("#an-f").innerHTML = anFoot(d, r);
     };
     let VN = null;
