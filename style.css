@@ -7007,3 +7007,6 @@ img{pointer-events:none}
 /* Celular: botão de TV no topo de Jogos (abre a Programação) e voltar na Programação */
 #view-tv .top{gap:6px}
 #view-tv .top .tvback{margin-left:-6px;background:none}
+/* Programação por horário: a linha do canal fica embaixo dos times; o placar sobe para ficar na altura de cada time */
+.tvln{height:17px}
+.jgr:has(.tvln) .jgsc{padding-bottom:24px}
