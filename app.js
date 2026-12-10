@@ -536,9 +536,13 @@
     }
   }
 
-  function writeCache(data, dirty) {
+  // baseAt: data (updated_at) da versão do banco de onde esta cópia saiu. Serve para nunca
+  // sobrescrever o banco com uma cópia velha de um aparelho que ficou dias sem abrir.
+  function writeCache(data, dirty, baseAt) {
     if (!currentUser || !currentUser.id) return;
     cacheRev++;
+    const old = readCache();
+    const base = baseAt !== undefined ? baseAt : old && old.userId === currentUser.id ? old.baseAt || null : null;
     try {
       window.localStorage.setItem(
         OFFLINE_CACHE_KEY,
@@ -547,6 +551,7 @@
           email: currentUser.email || "",
           data: data,
           savedAt: new Date().toISOString(),
+          baseAt: base,
           dirty: !!dirty
         })
       );
@@ -556,10 +561,11 @@
     updateNetBanner();
   }
 
-  function markCacheClean() {
+  function markCacheClean(baseAt) {
     const c = readCache();
     if (!c) return;
     c.dirty = false;
+    if (baseAt) c.baseAt = baseAt;
     try {
       window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(c));
     } catch (e) {}
@@ -654,12 +660,12 @@
       if (!supabase) throw new Error("offline");
       const { data, error } = await supabase
         .from("app_state")
-        .select("data")
+        .select("data,updated_at")
         .eq("user_id", currentUser.id)
         .maybeSingle();
       if (error) throw error;
       const s = data && data.data ? repairOrphanChecks(Object.assign(defaultState(), data.data)) : defaultState();
-      writeCache(s, false);
+      writeCache(s, false, (data && data.updated_at) || null);
       return s;
     } catch (e) {
       const c = readCache();
@@ -707,17 +713,46 @@
           if (!supabase || !isOnline()) return false;
           if (!sessionReady && !(await ensureSession())) return false;
           const rev = cacheRev;
+          // Antes de gravar: se o banco mudou depois da versão de onde esta cópia saiu (outro aparelho salvou),
+          // não sobrescreve. Guarda esta cópia à parte (ctrl_resgate) e fica com a versão do banco.
+          const cur = await supabase.from("app_state").select("data,updated_at").eq("user_id", c.userId).maybeSingle();
+          if (cur.error) throw cur.error;
+          const srv = cur.data;
+          const t = x => (x ? new Date(x).getTime() : 0);
+          const ref = c.baseAt || c.savedAt;
+          if (srv && srv.updated_at && t(srv.updated_at) > t(ref) + 1000) {
+            await supabase
+              .from("ctrl_resgate")
+              .insert({ origem: "Conflito: cópia do aparelho que não foi gravada", salvo_em: c.savedAt || "", aparelho: navigator.userAgent.slice(0, 200), dados: c.data })
+              .then(
+                () => {},
+                () => {}
+              );
+            applyingRemote = true;
+            state = repairOrphanChecks(Object.assign(defaultState(), srv.data || {}));
+            writeCache(state, false, srv.updated_at);
+            applyingRemote = false;
+            renderTabs();
+            showToast("Este aparelho estava com dados antigos. Mantive a versão mais nova.");
+            return true;
+          }
+          const sentAt = c.savedAt || new Date().toISOString();
           const { error } = await supabase
             .from("app_state")
-            .upsert(
-              { user_id: c.userId, data: c.data, updated_at: c.savedAt || new Date().toISOString() },
-              { onConflict: "user_id" }
-            );
+            .upsert({ user_id: c.userId, data: c.data, updated_at: sentAt }, { onConflict: "user_id" });
           if (error) throw error;
           lastLocalChangeAt = Date.now();
           if (rev === cacheRev) {
-            markCacheClean();
+            markCacheClean(sentAt);
             return true;
+          }
+          // Mudou de novo enquanto gravava: a próxima volta parte da versão que acabou de subir
+          const c2 = readCache();
+          if (c2) {
+            c2.baseAt = sentAt;
+            try {
+              window.localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(c2));
+            } catch (e) {}
           }
         }
         return !cacheIsDirty();
@@ -746,7 +781,7 @@
     try {
       const { data, error } = await supabase
         .from("app_state")
-        .select("data")
+        .select("data,updated_at")
         .eq("user_id", currentUser.id)
         .maybeSingle();
       if (error) throw error;
@@ -754,7 +789,7 @@
       const incoming = repairOrphanChecks(Object.assign(defaultState(), data.data));
       const changed = JSON.stringify(incoming) !== JSON.stringify(state);
       state = incoming;
-      writeCache(state, false);
+      writeCache(state, false, data.updated_at || null);
       if (changed) renderTabs();
     } catch (e) {
       if (!isNetworkError(e)) console.error("Falha ao atualizar:", e);
@@ -836,7 +871,7 @@
           const incoming = repairOrphanChecks(Object.assign(defaultState(), payload.new.data));
           applyingRemote = true;
           state = incoming;
-          writeCache(state, false);
+          writeCache(state, false, payload.new.updated_at || null);
           if (!isLikelyOwnEcho) renderTabs();
           applyingRemote = false;
         }
