@@ -6856,3 +6856,13 @@ img{pointer-events:none}
 .agr .agrg .tgi + .tgi{margin-left:0}
 .agr .agrg .agb,.agr .agrg .opn{margin-left:8px}
 .jgr .jgx{font-size:15px;font-weight:600;color:var(--muted)}
+/* ajustes: margens iguais em todos os blocos */
+#view-config > .top + .phead{padding-bottom:24px}
+#view-config .grp .row{min-height:72px;padding-top:16px;padding-bottom:16px;align-items:center}
+#view-config .grp .row .rs{line-height:20px;min-height:20px}
+#view-config .grp .row .rs .tgrow{display:flex;align-items:center;height:20px;margin:0}
+#view-config .grp.cfout{margin-top:8px}
+@media (max-width:899px){#view-config .cfrow .thseg,#view-config .cfrow .bkin{margin-left:42px;width:calc(100% - 42px)}#view-config .cfrow{row-gap:12px}}
+/* tag no jogo da agenda: só a barra fica colorida, também ao passar o mouse */
+.agk:not(.mini){background-size:3px 100%;background-repeat:no-repeat}
+@media (hover:hover){.agk:not(.mini):hover{background-size:3px 100%}.agk.mini:hover{background-size:100% 3px}}
