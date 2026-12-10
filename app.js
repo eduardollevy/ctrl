@@ -3920,6 +3920,51 @@
     }
   } catch (e) {}
 
+  // Nomes e escudos dos times no padrão do Sofascore (tabela jogos_times, ligada pelo id da ESPN)
+  let TIMES = {};
+  try {
+    TIMES = JSON.parse(localStorage.getItem("ctrl.times") || "{}") || {};
+  } catch (e) {}
+
+  function timeSofa(eid) {
+    return (eid && TIMES[String(eid)]) || null;
+  }
+
+  // Troca nos times salvos (e nas análises e entradas) o nome antigo pelo do Sofascore; completa escudos que faltam.
+  // Também usa o logo das competições da tabela jogos_ligas quando ele é um endereço completo.
+  function sofaNames() {
+    if (!state) return false;
+    let ch = false;
+    (state.teams || []).slice().forEach(t => {
+      const m = timeSofa(t.eid);
+      if (!m) return;
+      if (m.nome && t.name !== m.nome) {
+        renameTeamIn(state, t.name, m.nome);
+        ch = true;
+      }
+      const t2 = state.teams.find(x => x.name === m.nome) || t;
+      if (!t2.logo && m.logo) {
+        t2.logo = m.logo;
+        ch = true;
+      }
+    });
+    (state.comps || []).forEach(c => {
+      const l = c.slug && LIGAS.find(x => x.slug === c.slug);
+      if (l && /^https?:/.test(l.logo || "") && c.logo !== l.logo) {
+        c.logo = l.logo;
+        ch = true;
+      }
+      if (l && l.nome && c.name !== l.nome && !SOFA_COMP[c.slug]) {
+        const from = c.name;
+        c.name = l.nome;
+        (state.analyses || []).concat(state.bets || []).forEach(r => r.champ === from && (r.champ = l.nome));
+        ch = true;
+      }
+    });
+    if (ch) applyOverrides(state);
+    return ch;
+  }
+
   function coveredSlugs() {
     return LIGAS.length ? LIGAS.filter(l => l.ativo !== false).map(l => l.slug) : DEFAULT_COMPS;
   }
@@ -3980,11 +4025,23 @@
     try {
       const lo = addDays(todayIso(), -1),
         hi = addDays(todayIso(), 14);
-      const [rows, b] = await Promise.all([jogosRange(lo, hi), withTimeout(supabase.from("jogos_ligas").select("*").order("ordem", { ascending: true }), 15000)]);
+      const [rows, b, tm] = await Promise.all([
+        jogosRange(lo, hi),
+        withTimeout(supabase.from("jogos_ligas").select("*").order("ordem", { ascending: true }), 15000),
+        withTimeout(supabase.from("jogos_times").select("espn_id,nome,logo").range(0, 4999), 15000).catch(() => null)
+      ]);
+      if (tm && !tm.error && tm.data) {
+        TIMES = {};
+        tm.data.forEach(t => (TIMES[t.espn_id] = t));
+        try {
+          localStorage.setItem("ctrl.times", JSON.stringify(TIMES));
+        } catch (e) {}
+      }
       if (rows) JOGOS = rows.concat(FAR.filter(j => j.data > hi));
       setTimeout(() => loadFar(force), 1500);
       if (!b.error && b.data) LIGAS = b.data;
       jogosAt = Date.now();
+      if (sofaNames()) persist();
       try {
         const lim = addDays(todayIso(), 14);
         localStorage.setItem("ctrl.jogos", JSON.stringify({ jogos: JOGOS.filter(j => j.data <= lim), ligas: LIGAS }));
@@ -4011,6 +4068,9 @@
   }
 
   function jogoTeam(name, eid, logo) {
+    const m = timeSofa(eid);
+    if (m && m.nome) name = m.nome;
+    logo = logo || (m && m.logo) || "";
     let t = (state.teams || []).find(x => x.eid && x.eid === String(eid)) || teamOf(name);
     if (!t) {
       t = { name, logo: logo || "", eid: String(eid || "") };
@@ -4276,7 +4336,7 @@
 
   function compRowOf(sl) {
     const c = (state.comps || []).find(x => x.slug === sl);
-    if (c) return c;
+    if (c && c.logo) return c;
     const l = LIGAS.find(x => x.slug === sl),
       e = ESPN_LEAGUES.find(x => x[0] === sl);
     const id = (l && l.logo) || (e && e[3]) || "";
@@ -4987,11 +5047,11 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     "ita.1": "Serie A",
     "ita.2": "Serie B",
     "ita.coppa_italia": "Coppa Italia",
-    "ita.super_cup": "Supercoppa",
+    "ita.super_cup": "Supercoppa Italiana",
     "ger.1": "Bundesliga",
     "ger.2": "2. Bundesliga",
     "ger.dfb_pokal": "DFB Pokal",
-    "ger.super_cup": "Supercup",
+    "ger.super_cup": "Franz Beckenbauer Supercup",
     "fra.1": "Ligue 1",
     "fra.2": "Ligue 2",
     "fra.coupe_de_france": "Coupe de France",
@@ -5053,7 +5113,10 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     for (let i = 0; i < items.length; i += 20) {
       const part = await Promise.all(items.slice(i, i + 20).map(u => espnJson(u).catch(() => null)));
       part.forEach(t => {
-        if (t && t.displayName && !isTbd(t.displayName)) out.push({ name: t.displayName, eid: String(t.id), logo: espnLogo(t.logos && t.logos[0] && t.logos[0].href) });
+        if (t && t.displayName && !isTbd(t.displayName)) {
+          const m = timeSofa(t.id);
+          out.push({ name: (m && m.nome) || t.displayName, eid: String(t.id), logo: espnLogo(t.logos && t.logos[0] && t.logos[0].href) || (m && m.logo) || "" });
+        }
       });
     }
     return out.sort((a, b) => a.name.localeCompare(b.name, "pt"));
@@ -5096,7 +5159,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         });
         let c = (state.comps || []).find(x => x.slug === sl);
         if (!c && L) {
-          c = { name: L[1], country: L[2], slug: sl, logo: leagueLogo(L[3]), teams: [] };
+          const lg = (LIGAS.find(x => x.slug === sl) || {}).logo || L[3];
+          c = { name: L[1], country: L[2], slug: sl, logo: /^https?:/.test(lg || "") ? lg : leagueLogo(lg), teams: [] };
           state.comps.push(c);
         }
         if (c) c.teams = names;
@@ -5627,6 +5691,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
 
   function openFavs() {
     let q = "",
+      qc = "",
       tab = "c";
     const el = openFull(
       `<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Favoritos</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div id="fv-l"></div></div></div>`
@@ -5650,7 +5715,9 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         return (c && c.name) || ligaNome(l.slug) || l.nome;
       };
       const sortedLigas = ligas.slice().sort((a, b) => cname(a).localeCompare(cname(b), "pt"));
-      const compsHtml = `<div class="fvg">${sortedLigas.map(l => card("data-fc", l.slug, fc.includes(l.slug), compLogo(compRowOf(l.slug), 44), cname(l))).join("")}</div>`;
+      const nqc = normTeam(qc);
+      const ligasVis = nqc ? sortedLigas.filter(l => normTeam(cname(l) + " " + (l.pais || "")).includes(nqc)) : sortedLigas;
+      const compsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-qc" placeholder="Buscar competição" autocomplete="off" value="${escapeHtml(qc)}"></div>${ligasVis.length ? `<div class="fvg">${ligasVis.map(l => card("data-fc", l.slug, fc.includes(l.slug), compLogo(compRowOf(l.slug), 44), cname(l))).join("")}</div>` : `<div class="empty">Nenhuma competição encontrada.</div>`}`;
       // Sem busca: times das competições favoritas; com busca: todos os times que batem
       const favCompsTeams = [];
       (state.comps || [])
@@ -5683,6 +5750,15 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         const pos = i.selectionStart;
         draw();
         const n = el.querySelector("#fv-q");
+        n.focus();
+        n.setSelectionRange(pos, pos);
+      };
+      const ic = el.querySelector("#fv-qc");
+      if (ic) ic.oninput = () => {
+        qc = ic.value;
+        const pos = ic.selectionStart;
+        draw();
+        const n = el.querySelector("#fv-qc");
         n.focus();
         n.setSelectionRange(pos, pos);
       };
@@ -5931,7 +6007,8 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
             n++;
           }
         });
-        state.comps.push({ name: pick[1], country: pick[2], slug: pick[0], logo: leagueLogo(pick[3]), teams: names });
+        const plg = (LIGAS.find(x => x.slug === pick[0]) || {}).logo;
+        state.comps.push({ name: pick[1], country: pick[2], slug: pick[0], logo: /^https?:/.test(plg || "") ? plg : leagueLogo(pick[3]), teams: names });
         state.compsRemoved = (state.compsRemoved || []).filter(x => x !== pick[0]);
         applyOverrides(state);
         persist();
@@ -6486,7 +6563,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
  <div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Investimento e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Investimento inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>
  ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
  ${srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "")}
- ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} competições · ${(state.favTeams || []).length} times`, "")}</div>
+ ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} ${(state.favComps || []).length === 1 ? "competição" : "competições"} · ${(state.favTeams || []).length} ${(state.favTeams || []).length === 1 ? "time" : "times"}`, "")}</div>
 
  <div class="card grp" style="margin-top:24px">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
     byId("cfg-me").onclick = openProfile;
@@ -6536,7 +6613,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   function bankLine() {
     const st = computeStats();
     const pct = st.atual > 0 && state.stakeUnit > 0 ? ((state.stakeUnit / st.atual) * 100).toFixed(1).replace(".", ",") + "%" : "";
-    return `Investimento atual <b class="num">${fmtBRL(st.atual)}</b>${pct ? ` · 1 unidade = ${pct}` : ""}`;
+    return `<span class="nw">Atual <b class="num">${fmtBRL(st.atual)}</b></span>${pct ? ` <span class="nw">· 1 unidade = ${pct}</span>` : ""}`;
   }
 
   function bankSummary() {

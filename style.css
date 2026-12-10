@@ -6842,3 +6842,16 @@ img{pointer-events:none}
 #view-entradas .bk .card .lbl{font-size:12.5px}
 #view-config > .top + .phead{padding-top:4px}
 @media (max-width:899px){.full.two .body.scrl{overflow-y:auto;overscroll-behavior:none}}
+/* pop-ups no computador com margem em volta */
+@media (min-width:900px){
+  .sheet{--px:20px;padding-bottom:18px}
+  .sheet .shf{padding:14px var(--px) 0}
+  .sheet .pkh{padding-left:var(--px);padding-right:var(--px)}
+  .sheet .tge{padding-left:var(--px);padding-right:var(--px)}
+  .sheet .ls{padding-bottom:4px}
+}
+/* tags da lista da Agenda mais próximas */
+.agr .agrg{gap:2px}
+.agr .agrg .tgi{padding:2px}
+.agr .agrg .tgi + .tgi{margin-left:0}
+.agr .agrg .agb,.agr .agrg .opn{margin-left:8px}
