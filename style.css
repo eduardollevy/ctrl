@@ -6878,7 +6878,6 @@ img{pointer-events:none}
 /* Jogos: nome da competição abre o perfil dela no Sofascore */
 .jghl{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
 .jghl b{flex:1;min-width:0}
-@media (hover:hover){.jghl:hover b{text-decoration:underline;text-underline-offset:3px}}
 .jghl:active{opacity:.6}
 
 /* Análise: times, tags, estádio. Tags no mesmo tamanho do bloco do estádio e sem linhas entre os blocos */
@@ -6923,7 +6922,6 @@ img{pointer-events:none}
 .jghl{background:none;border:0;padding:0;text-align:left;cursor:pointer}
 .anm.lk,.anc.lk{width:100%;background:none;border:0;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .15s}
 .anm.lk:active,.anc.lk:active{opacity:.6}
-@media (hover:hover){.anm.lk:hover b,.anc.lk:hover span{text-decoration:underline;text-underline-offset:3px}}
 
 /* Tela de jogos de uma competição ou de um time */
 .ljf .ftop .ljh{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
@@ -6957,3 +6955,22 @@ img{pointer-events:none}
 .jdgs b{font-size:13.5px;font-weight:600;color:var(--text)}
 /* escudos escuros (Juventus etc.) visíveis no modo escuro */
 :root:not([data-theme="light"]) .crest.dk img{filter:drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 0 .5px rgba(255,255,255,.5))}
+
+/* Programação de TV: canais no card da partida e aba Programação (por horário ou por canal) */
+.tvb{display:flex;align-items:center;gap:7px}
+.tvb svg{flex:none;color:var(--blue)}
+.tvbar{display:flex;align-items:center;gap:12px;padding:10px var(--px) 4px}
+.tvd{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.tvd::-webkit-scrollbar{display:none}
+.tvd .tf{flex:none}
+.tvseg{flex:none;width:210px}
+@media (max-width:899px){
+  .tvbar{flex-direction:column;align-items:stretch;row-gap:12px}
+  .tvseg{width:100%}
+}
+.tvln{display:flex !important;align-items:center;gap:6px;font-size:12px;color:var(--blue);min-width:0}
+.tvln svg{flex:none}
+.tvln span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvh .tvic{display:flex;color:var(--blue)}
+.tvh small{font-size:12.5px;color:var(--muted);flex:none}
+#view-tv .agbody{min-height:58vh}
