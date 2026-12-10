@@ -4172,7 +4172,8 @@
   function jogoCrest(name, logo) {
     const t = teamOf(name);
     if (t && t.logo) return crest(name, 24);
-    return `<span class="crest" style="--s:${CREST_S}px">${logo ? `<img src="${logo}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<b>${escapeHtml(initialsOf(name))}</b>`}</span>`;
+    const fb = `<b>${escapeHtml(initialsOf(name))}</b>`;
+    return `<span class="crest" style="--s:${CREST_S}px">${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
   }
 
   // ===== Placar ao vivo e resultados (scoreboard da ESPN, direto do aparelho) =====
@@ -5967,7 +5968,10 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     const has = l => (state.comps || []).some(c => c.slug === l[0] || c.name === l[1]);
     const lg = l => ({ slug: l[0], logo: (compOverride(l[0], l[1]) || {}).logo || ((LIGAS.find(x => x.slug === l[0]) || {}).logo || "").replace(/^(?!https?:).*$/, "") || leagueLogo(l[3]) });
     const row = l => `<button class="si" type="button" data-r="${l[0]}"${has(l) ? " disabled" : ""}>${compLogo(lg(l), 28)}<span class="grow">${escapeHtml((compOverride(l[0], l[1]) || {}).name || l[1])}<small>${escapeHtml(l[2])}</small></span>${has(l) ? `<span class="agb">já no Ctrl</span>` : icon("right", 18)}</button>`;
-    const crestRaw = t => `<span class="crest" style="--s:${CREST_L}px">${t.logo ? `<img src="${t.logo}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<b>${escapeHtml(initialsOf(t.name))}</b>`}</span>`;
+    const crestRaw = t => {
+      const fb = `<b>${escapeHtml(initialsOf(t.name))}</b>`;
+      return `<span class="crest" style="--s:${CREST_L}px">${t.logo ? `<img src="${escapeHtml(t.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
+    };
     const draw = () => {
       if (pick) {
         if (!teams) {
