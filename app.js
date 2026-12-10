@@ -1341,7 +1341,8 @@
       }
     });
     const mov = movNet();
-    const atual = state.bankrollInicial + profitTotal + mov;
+    // Sem investimento inicial e sem depósitos, não há investimento atual
+    const atual = state.bankrollInicial > 0 || mov ? state.bankrollInicial + profitTotal + mov : 0;
     const roi = apostado > 0 ? profitTotal / apostado : 0;
     const taxaAcerto = wins + losses > 0 ? wins / (wins + losses) : 0;
     return {
@@ -1369,7 +1370,8 @@
 
   function bankrollBeforeDate(iso) {
     const profitAntes = state.bets.filter(b => b.date < iso).reduce((s, b) => s + betCalc(b).profit, 0);
-    return state.bankrollInicial + profitAntes + movNet(iso);
+    const mv = movNet(iso);
+    return state.bankrollInicial > 0 || mv ? state.bankrollInicial + profitAntes + mv : 0;
   }
 
   function monthStats(y, m) {
@@ -4480,7 +4482,7 @@
       .forEach(k => {
         const tp = k.type.type || "";
         const nm = (((k.participants || [])[0] || {}).athlete || {}).displayName || "Gol";
-        const ex = /own/.test(tp) ? " (contra)" : /penalty/.test(tp) ? " (pênalti)" : "";
+        const ex = /own/.test(tp) ? " (contra)" : /penalty/.test(tp) ? " (pên.)" : "";
         const arr = gl[k.team && k.team.id === hid ? "h" : "a"];
         const min = ((k.clock && k.clock.displayValue) || "") + ex;
         const p = arr.find(x => x.n === nm);
@@ -6594,7 +6596,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
  ${srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "")}
  ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} ${(state.favComps || []).length === 1 ? "competição" : "competições"} · ${(state.favTeams || []).length} ${(state.favTeams || []).length === 1 ? "time" : "times"}`, "")}</div>
 
- <div class="card grp" style="margin-top:24px">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
+ <div class="card grp cfout">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
     byId("cfg-me").onclick = openProfile;
     el.querySelector(".thseg").onclick = e => {
       const b = e.target.closest("[data-th]");
