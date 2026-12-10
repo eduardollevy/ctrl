@@ -1867,9 +1867,17 @@
     return window.pageYOffset || document.body.scrollTop || 0;
   }
 
-  function toTop() {
-    window.scrollTo(0, 0);
-    document.body.scrollTop = 0;
+  // Volta a tela para o topo. suave: com uma leve animação (troca de dia, de semana ou de modo)
+  function toTop(suave) {
+    if (!suave) {
+      window.scrollTo(0, 0);
+      document.body.scrollTop = 0;
+      return;
+    }
+    const o = { top: 0, behavior: "smooth" };
+    [document.scrollingElement, document.body].forEach(x => {
+      if (x && x.scrollTop > 0) x.scrollTo(o);
+    });
   }
 
   const deskMQ = window.matchMedia("(min-width:900px)");
@@ -3429,11 +3437,12 @@
     if (view && view !== agView) {
       agView = view;
       agAnim = "f";
+      toTop(true);
     }
     if (day && day !== od) {
       agDay = day;
       agAnim = weekStart(day) !== weekStart(od) ? (day < od ? "wl" : "wr") : day < od ? "l" : "r";
-      toTop();
+      toTop(true);
     }
     renderAnalises();
   }
@@ -5285,7 +5294,7 @@
     if (!el) return;
     if (!jgDay) jgDay = todayIso();
     const shown = jgDay + "|" + jgMode;
-    if (jgShown && shown !== jgShown) toTop();
+    if (jgShown && shown !== jgShown) toTop(true);
     jgShown = shown;
     keepFocus(() => {
       const ws = weekStart(jgDay),
@@ -5376,6 +5385,7 @@
     tvMode = localStorage.getItem("ctrl.tvmode") === "canal" ? "canal" : "hora";
   } catch (e) {}
 
+  let tvShown = "";
   function renderTv() {
     const el = byId("view-tv");
     if (!el) return;
@@ -5383,6 +5393,10 @@
     const t0 = todayIso(),
       dias = [...Array(8)].map((_, i) => addDays(t0, i));
     if (!tvDay || tvDay < t0 || tvDay > dias[7]) tvDay = t0;
+    // Trocou o dia (deslizando ou tocando) ou o modo: volta ao topo com animação
+    const shown = tvDay + "|" + tvMode;
+    if (tvShown && shown !== tvShown) toTop(true);
+    tvShown = shown;
     const cov = coveredSlugs();
     const ord = j => j.inicio || j.data + "T" + (j.hora || "");
     // Jogo encerrado sai da Programação (o canal continua no card da partida)
