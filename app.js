@@ -4095,10 +4095,20 @@
   }
   // "SporTV, Record News e YouTube (CazéTV)" vira ["SporTV", "Record News", "YouTube (CazéTV)"]
   // Sinais que o site deixa no lugar de um canal ainda não definido (exemplo: "<>") ficam de fora
+  // Vários canais dentro do mesmo parênteses viram canais separados:
+  // "YouTube (GE TV e CazéTV)" vira "YouTube (GE TV), YouTube (CazéTV)", para agrupar certo na visão por canal
+  function tvAbrir(s) {
+    return String(s || "").replace(/([^,()]*?)\s*\(([^()]*)\)/g, (m, pre, dentro) => {
+      const l = dentro.split(/\s*,\s*|\s+e\s+/).map(x => x.trim()).filter(Boolean);
+      if (l.length < 2) return m;
+      const p = pre.trim();
+      return l.map(x => (p ? p + " (" + x + ")" : x)).join(", ");
+    });
+  }
   function tvCanais(s) {
     return [
       ...new Set(
-        String(s || "")
+        tvAbrir(s)
           .split(/\s*,\s*|\s+e\s+/)
           .map(x => x.replace(/[<>]/g, "").replace(/\s+/g, " ").trim())
           .filter(x => /[\p{L}\p{N}]/u.test(x))
