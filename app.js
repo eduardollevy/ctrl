@@ -3578,6 +3578,21 @@
     return (state.comps || []).find(c => c.name === name) || null;
   }
 
+  // Competição pelo nome (ou pelo código da liga) para mostrar a logo em qualquer lugar,
+  // mesmo quando ela não está entre as competições salvas: procura nas ligas dos jogos, nos nomes do Sofascore e na lista da ESPN
+  function compLook(name, sl) {
+    const c = compOf(name);
+    if (c && c.logo) return c;
+    if (!sl && name) {
+      const k = String(name).trim().toLowerCase();
+      const eq = x => String(x || "").trim().toLowerCase() === k;
+      sl = (c && c.slug) || (Object.keys(SOFA_COMP).find(x => eq(SOFA_COMP[x])) || "") || ((LIGAS.find(l => eq(l.nome)) || {}).slug || "") || ((ESPN_LEAGUES.find(e => eq(e[1]) || eq(e[4])) || [])[0] || "");
+    }
+    if (!sl) return c;
+    const r = compRowOf(sl);
+    return r && r.logo ? Object.assign({}, c || {}, r) : c;
+  }
+
   const CREST_S = 24,
     CREST_L = 40;
 
@@ -3775,7 +3790,9 @@
 
   function sofaA(r, cls, inner) {
     if (!r.home || !r.away) return "";
-    const href = sofaLink(r) || ((!r.date || r.date >= todayIso()) && sofaMatchUrl(r.home, r.away)) || sofaTeamUrl(r.home) || sofaTeamUrl(r.away);
+    // Sempre a partida: o link exato do jogo; senão a página do confronto entre os dois times (feita com o id do Sofascore de cada um).
+    // Nunca o perfil de um dos times; se faltar o id de algum time, busca a partida no primeiro toque.
+    const href = sofaLink(r) || sofaMatchUrl(r.home, r.away, r.hid, r.aid);
     return `<a class="${cls}" href="${href || "#"}" target="_blank" rel="noopener" data-sfh="${escapeHtml(r.home)}" data-sfa="${escapeHtml(r.away)}" data-sfd="${escapeHtml(r.date || "")}"${href ? "" : ' data-sfr="1"'} aria-label="Abrir no Sofascore">${inner}</a>`;
   }
 
@@ -3789,9 +3806,10 @@
     const home = a.dataset.sfh,
       away = a.dataset.sfa,
       day = a.dataset.sfd;
+    showToast("Buscando a partida no Sofascore...");
     resolveSofa(home, away, day).then(u => {
       delete a.dataset.busy;
-      if (!u) return;
+      if (!u) return showToast("Não encontrei essa partida no Sofascore");
       state.analyses.forEach(r => r.home === home && r.away === away && (r.date || "") === (day || "") && !/#id:/.test(r.sofa || "") && (r.sofa = u));
       state.bets.forEach(r => r.home === home && r.away === away && (r.date || "") === (day || "") && !/#id:/.test(r.sofa || "") && (r.sofa = u));
       persist();
@@ -4054,7 +4072,7 @@
       const [rows, b, tm] = await Promise.all([
         jogosRange(lo, hi),
         withTimeout(supabase.from("jogos_ligas").select("*").order("ordem", { ascending: true }), 15000),
-        withTimeout(supabase.from("jogos_times").select("espn_id,nome,logo").range(0, 4999), 15000).catch(() => null)
+        withTimeout(supabase.from("jogos_times").select("espn_id,nome,logo,sofa_id").range(0, 4999), 15000).catch(() => null)
       ]);
       if (tm && !tm.error && tm.data) {
         TIMES = {};
@@ -4559,10 +4577,10 @@
       if (!el.isConnected) return;
       const L = LIVE[j.id] || jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, champ: ligaNome(j.slug), placar: hi.placar });
+      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, champ: ligaNome(j.slug), slug: j.slug, placar: hi.placar });
       const v = S && S.gameInfo && S.gameInfo.venue;
       const st = !!starredOf(j.id);
-      const sofa = sofaA({ home: j.mandante, away: j.visitante, date: j.data, sofa: (starredOf(j.id) || {}).sofa }, "sfl", `Sofascore${EXT}`);
+      const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
  ${v ? `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName || "")}</b>${v.address ? `<small>${escapeHtml([ptLugar(v.address.city), ptLugar(v.address.country)].filter(Boolean).join(", "))}</small>` : ""}</div></div>` : ""}
  <div class="anh anfx"><div class="ans anf"><button class="jdstar${st ? " on" : ""}" type="button" data-jds>${STAR(st)}${st ? "Na Agenda" : "Colocar na Agenda"}</button>${sofa}</div></div>`;
@@ -5256,7 +5274,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const tg = P ? "button" : "div";
     const team = (n, ph, g, k) =>
       `<${tg} class="anm${n ? "" : " ph"}${P ? " pk" : ""}"${P ? ` type="button" data-k="${k}"` : ""}>${n ? crest(n, 44) : `<span class="crest" style="--s:${CREST_L}px"><b></b></span>`}<b class="grow">${escapeHtml(n || ph)}</b>${g !== undefined && g !== "" ? `<span class="ang num">${escapeHtml(g)}</span>` : ""}${P ? `<span class="chev">${icon("down", 16)}</span>` : ""}</${tg}>`;
-    const c = compOf(o.champ);
+    const c = compLook(o.champ, o.slug);
     return `<div class="anh${o.home && o.away ? "" : " ph"}"${o.bar || kst(o.tag)}>
  <div class="ant"><span>${escapeHtml(when || "Data a definir")}</span>${o.timeK ? `<button class="antb num" type="button" data-k="${o.timeK}">${o.time ? escapeHtml(o.time) : "--:--"}</button>` : `<b class="num">${o.time ? escapeHtml(o.time) : "--:--"}</b>`}</div>
  ${P ? `<button class="anc pk${o.champ ? "" : " ph"}" type="button" data-k="champ">${compLogo(c, 20)}<span class="grow">${escapeHtml(o.champ || "Escolher campeonato")}</span><span class="chev">${icon("down", 16)}</span></button>` : o.champ ? `<div class="anc">${compLogo(c, 30, true)}<span>${escapeHtml(o.champ)}</span></div>` : ""}
@@ -5312,7 +5330,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
             }
             done("champ");
           },
-          { search: true, icon: n => compLogo(compOf(n), 24) }
+          { search: true, icon: n => compLogo(compLook(n), 24) }
         );
       return pickList(
         "Campeonato",
@@ -5647,15 +5665,39 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
 
 const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argentinos-juniors/3216","17":"rosario-central/3217","9744":"independiente-rivadavia/36842","10060":"barracas-central/65668","5":"boca-juniors/3202","8":"estudiantes-de-la-plata/3206","12":"lanus/3218","18":"san-lorenzo/3201","83":"barcelona/2817","84":"mallorca/2826","85":"celta-vigo/2821","86":"real-madrid/2829","87":"racing-de-santander/2835","88":"espanyol/2814","89":"real-sociedad/2824","90":"deportivo-la-coruna/2832","92":"real-oviedo/2851","93":"athletic-club/2825","94":"valencia/2828","95":"real-valladolid/2831","96":"deportivo-alaves/2885","97":"osasuna/2820","98":"las-palmas/6577","99":"malaga/2830","101":"rayo-vallecano/2818","102":"villarreal/2819","103":"milan/2692","104":"roma/2702","105":"atalanta/2686","107":"bologna/2685","109":"fiorentina/2693","110":"inter/2697","111":"juventus/2687","112":"lazio/2699","113":"lecce/2689","114":"napoli/2714","115":"parma/2690","118":"udinese/2695","119":"hellas-verona/2701","120":"lr-vicenza/2722","121":"vfl-bochum-1848/2542","122":"1-fc-koln/2671","123":"energie-cottbus/2532","124":"borussia-dortmund/2673","125":"eintracht-frankfurt/2674","126":"sc-freiburg/2538","127":"hamburger-sv/2676","129":"hertha-bsc/2528","130":"1-fc-kaiserslautern/2675","131":"bayer-04-leverkusen/2681","132":"fc-bayern-munchen/2672","133":"fc-schalke-04/2530","134":"vfb-stuttgart/2677","137":"sv-werder-bremen/2534","138":"vfl-wolfsburg/2524","139":"ajax/2953","140":"az-alkmaar/2950","142":"feyenoord/2959","147":"nec-nijmegen/2962","148":"psv-eindhoven/2952","152":"fc-twente/2955","160":"paris-saint-germain/1644","165":"nantes/1647","166":"lille/1643","167":"olympique-lyonnais/1649","169":"stade-rennais/1658","170":"troyes/1652","171":"guingamp/1654","172":"auxerre/1646","174":"as-monaco/1653","175":"rc-lens/1648","176":"olympique-de-marseille/1641","177":"metz/1651","178":"saint-etienne/1678","179":"toulouse/1681","180":"rc-strasbourg/1659","239":"torino/2696","243":"sevilla/2833","244":"real-betis/2816","245":"tenerife/2822","256":"celtic/2352","262":"heart-of-midlothian/2353","268":"borussia-mgladbach/2527","269":"1-fc-nurnberg/2523","270":"fc-st-pauli/2526","272":"sochaux/1657","273":"lorient/1656","274":"montpellier/1642","306":"hull-city/96","314":"lincoln-city/92","318":"swansea-city/74","331":"brighton-and-hove-albion/30","333":"bristol-city/58","334":"queens-park-rangers/1","336":"stoke-city/29","337":"brentford/50","347":"cardiff-city/61","349":"bournemouth/60","352":"wrexham/64","357":"leeds-united/34","358":"bolton-wanderers/5","359":"arsenal/42","360":"manchester-united/35","361":"newcastle-united/39","362":"aston-villa/40","363":"chelsea/38","364":"liverpool/44","365":"blackburn-rovers/46","366":"sunderland/41","367":"tottenham-hotspur/33","368":"everton/48","369":"middlesbrough/36","370":"fulham/43","371":"west-ham-united/37","372":"charlton-athletic/47","373":"ipswich-town/32","374":"derby-county/27","376":"southampton/45","379":"burnley/6","380":"wolverhampton/3","381":"norwich-city/263","382":"manchester-city/17","383":"west-bromwich-albion/8","384":"crystal-palace/7","385":"portsmouth/2","388":"coventry-city/11","391":"millwall/25","392":"birmingham-city/9","393":"nottingham-forest/14","394":"preston-north-end/21","395":"watford/24","398":"sheffield-united/15","432":"galatasaray/3061","433":"sparta-praha/2218","435":"olympiacos-fc/3245","436":"fenerbahce/3052","437":"fc-porto/3002","441":"anderlecht/2900","443":"panathinaikos/3248","489":"hnk-hajduk-split/2036","490":"levski-sofia/3273","493":"shakhtar-donetsk/3313","494":"slavia-praha/2216","510":"viking-fk/1164","521":"sk-slovan-bratislava/2404","570":"club-brugge-kv/2888","572":"fc-midtjylland/1289","597":"gnk-dinamo-zagreb/2032","598":"1-fc-union-berlin/2547","617":"omonia-nicosia/3395","620":"sk-brann/1159","622":"ferencvaros-tc/1925","819":"flamengo/5981","874":"corinthians/1957","885":"universidad-catolica/3151","887":"aek-athens/3250","936":"sint-truidense-vv/2895","987":"lillestrom-sk/664","997":"trabzonspor/3051","1007":"defensor-sporting/3229","1010":"ofi-crete/3241","1068":"atletico-madrid/2836","1538":"levante-ud/2849","1895":"besiktas/3050","1929":"benfica/3006","1936":"internacional/1966","2022":"cruzeiro/1954","2026":"sao-paulo/1981","2029":"palmeiras/1963","2250":"sporting/3001","2290":"fk-crvena-zvezda/5149","2428":"hannover-96/2541","2502":"nice/1661","2506":"arminia-bielefeld/2540","2528":"kairat-almaty/5172","2572":"como/2704","2573":"modena/2706","2574":"empoli/2705","2670":"libertad/5996","2671":"cerro-porteno/5991","2673":"club-sporting-cristal/2302","2674":"santos/1968","2675":"olimpia/5997","2681":"bolivar/7059","2683":"penarol/3227","2684":"club-nacional-de-football/3230","2685":"universitario/2305","2686":"barcelona-sc/5250","2690":"independiente-medellin/6115","2697":"le-mans/1672","2734":"sampdoria/2711","2737":"albacete-balompie/2848","2790":"red-bull-salzburg/2046","2922":"getafe/2859","2923":"palermo/2715","2925":"cagliari/2719","2950":"1-fsv-mainz-05/2556","2980":"bodoglimt/656","2990":"lech-poznan/3121","2994":"sporting-braga/2999","3024":"fc-thun/2454","3067":"eintracht-braunschweig/2557","3070":"spvgg-greuther-furth/2551","3170":"dijon/1686","3171":"clermont-foot/1680","3236":"le-havre/1662","3243":"stade-de-reims/1682","3257":"catanzaro/2796","3263":"genoa/2713","3266":"stade-lavallois/1673","3267":"nancy/1675","3307":"sc-paderborn-07/2561","3337":"cesena/2742","3345":"arezzo/2731","3346":"ascoli/2707","3362":"nk-celje/2413","3372":"cienciano/2301","3395":"goias/1960","3445":"fluminense/1961","3454":"vasco-da-gama/1974","3456":"coritiba/1982","3457":"vitoria/1962","3458":"athletico/1967","3459":"ponte-preta/1969","3611":"kaa-gent/2903","3746":"sk-sturm-graz/2051","3747":"granada/33779","3751":"elche/2846","3752":"eibar/2839","3788":"sporting-gijon/2852","3812":"darmstadt-98/2576","3841":"fc-augsburg/2600","3842":"cadiz/4488","3952":"padova/2741","3956":"pisa/2737","3975":"juve-stabia/5324","3988":"carrarese/2745","3991":"mantova/2770","3997":"sassuolo/2793","4007":"monza/2729","4050":"cremonese/2761","4055":"avellino/2730","4057":"frosinone/2801","4059":"benevento/2759","4133":"cobresal/3167","4134":"huachipato/3164","4138":"audax-italiano/3162","4139":"universidad-de-chile/3161","4411":"lask/2058","4422":"palestino/3157","4438":"cd-castellon/5067","4471":"karlsruher-sc/2553","4811":"caracas-fc/6230","4812":"deportivo-cuenca/5251","4815":"junior-barranquilla/6105","4816":"ldu/5257","4818":"deportivo-tachira/6231","4936":"remo/2012","5264":"atletico-nacional/6106","5267":"alianza-atletico-de-sullana/2307","5404":"ad-ceuta/2869","5484":"millonarios/6117","5488":"independiente-santa-fe/6116","5489":"deportes-tolima/6111","5492":"liverpool-uy/6879","5584":"nacional-asuncion/33001","5807":"royale-union-saint-gilloise/4860","6037":"carabobo/6229","6041":"monagas/6233","6047":"blooming/6968","6079":"red-bull-bragantino/1999","6086":"botafogo/1958","6097":"cs-2-de-mayo/5992","6137":"atletico-bucaramanga/6103","6154":"america-mineiro/1973","6270":"juventude/1980","6272":"fortaleza/2020","6273":"gremio/5926","6418":"1-fc-heidenheim/5885","6832":"almeria/2858","6851":"paris-fc/6070","6994":"grenoble-foot-38/1671","6997":"stade-brestois/1715","7013":"vfl-osnabruck/2581","7017":"sg-dynamo-dresden/2595","7312":"melgar/2308","7320":"cd-eldense/47321","7466":"sportivo-trinidense/39722","7632":"atletico-mineiro/1977","7633":"nautico/2011","7635":"sport-recife/1959","7672":"fc-lugano/2443","7719":"rodez-af/6925","7732":"dunkerque/6918","7764":"platense/36837","7767":"tigre/7628","7853":"agf/1291","7868":"angers/1684","7869":"us-boulogne-cote-dopale/1711","7884":"holstein-kiel/2573","7911":"tsg-hoffenheim/2569","7922":"fk-jablonec/2205","8089":"cs-universitatea-craiova/116223","8109":"america-de-cali/6102","8169":"kups/2244","8186":"coquimbo-unido/3165","8416":"juventud-de-las-piedras/3224","8447":"cordoba/2850","9169":"mirassol/21982","9318":"chapecoense/21845","9497":"guabira/47701","9812":"girona-fc/24264","9903":"racing-de-montevideo/25010","9966":"avai/7315","9967":"bahia/1955","9969":"ceara/2001","9970":"crb/22032","9971":"criciuma/1984","9973":"vila-nova/2021","9999":"boston-river/174970","10094":"ucv-fc/249952","10281":"botafogo-sp/1979","10311":"nacional-potosi/47700","10357":"atletico-goianiense/7314","10382":"1-fc-magdeburg/2591","10388":"sv-07-elversberg/2598","10678":"pau-fc/1685","10834":"cska-sofia/3275","11137":"virtus-entella/43680","11139":"sudtirol/2760","11268":"sao-bernardo/47504","11420":"rb-leipzig/36360","11487":"ce-sabadell/24335","11505":"jagiellonia-bialystok/7691","11706":"viktoria-plzen/4502","11884":"red-star-fc/52874","11995":"cusco-fc/63760","12597":"burgos-club-de-futbol/2854","13083":"hapoel-beer-sheva/5202","13481":"metropolitanos/162480","17086":"independiente-del-valle/39723","17090":"deportivo-la-guaira/36437","17313":"cuiaba/49202","17333":"londrina/2022","17530":"venezia/2688","17534":"leganes/2845","17702":"deportivo-riestra/189723","17856":"lincoln-red-imps/126304","18066":"annecy-fc/210894","18127":"novorizontino/135514","18187":"operario-pr/39634","18439":"macara/6001","18995":"academia-puerto-cabello/230725","19002":"montevideo-city-torque/174972","19246":"riga-fc/162368","19425":"club-always-ready/268083","20024":"fc-ararat-armenia/262229","20025":"fc-iberia-1999/116312","20028":"fk-kauno-zalgiris/80741","20179":"fc-andorra/324871","20301":"mjallby-aif/1783","20695":"orense-sc/277525","20703":"inter-club-descaldes/37946","20710":"fk-borac-banja-luka/5235","20851":"athletic-club/342775","20889":"independiente-petrolero/372975","20983":"real-sociedad-b/24360","21615":"torreense/25787","21819":"deportivo-garcilaso/458584","21843":"libertad/394127","21922":"sabah-fk/267828","21943":"ks-egnatia/264619","22137":"san-antonio-bulo-bulo/396625","22281":"pafos-fc/171626","22517":"deportivo-recoleta/292595","131858":"celta-vigo-b/24336","7385":"guarani/5994","909":"fc-kobenhavn/1284","3101":"fc-nordsjaelland/1292","6072":"ohiggins/3163"};
 
-  function sofaTeamUrl(name) {
-    const t = teamOf(name);
-    if (!t) return "";
-    if (t.eid && SOFA_TEAMS[t.eid]) return "https://www.sofascore.com/pt/football/team/" + SOFA_TEAMS[t.eid];
-    return t.sf || "";
+  function sofaSlug(s) {
+    return String(s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "");
   }
 
-  function sofaTeamId(name) {
-    const u = sofaTeamUrl(name);
+  // Time do Sofascore pelo id da ESPN: primeiro a lista fixa, depois a tabela jogos_times (que tem o id do Sofascore de todos os times dos jogos)
+  function sofaByEid(eid) {
+    eid = String(eid || "");
+    if (!eid) return "";
+    if (SOFA_TEAMS[eid]) return "https://www.sofascore.com/pt/football/team/" + SOFA_TEAMS[eid];
+    const m = TIMES[eid];
+    return m && m.sofa_id ? "https://www.sofascore.com/pt/football/team/" + (sofaSlug(m.nome) || "team") + "/" + m.sofa_id : "";
+  }
+
+  // Id da ESPN pelo nome do time, para times salvos sem esse id
+  function eidByName(name) {
+    const k = normTeam(name || "");
+    if (!k) return "";
+    const id = Object.keys(TIMES).find(x => normTeam(TIMES[x].nome || "") === k);
+    return id || "";
+  }
+
+  function sofaTeamUrl(name, eid) {
+    const t = teamOf(name);
+    return sofaByEid(eid) || (t && sofaByEid(t.eid)) || (t && t.sf) || sofaByEid(eidByName(name)) || "";
+  }
+
+  function sofaTeamId(name, eid) {
+    const u = sofaTeamUrl(name, eid);
     const m = u.match(/\/team\/([a-z0-9-]+)\/(\d+)/);
     return m ? { slug: m[1], id: Number(m[2]) } : null;
   }
@@ -5671,9 +5713,9 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     return o;
   }
 
-  function sofaMatchUrl(home, away) {
-    const h = sofaTeamId(home),
-      a = sofaTeamId(away);
+  function sofaMatchUrl(home, away, hid, aid) {
+    const h = sofaTeamId(home, hid),
+      a = sofaTeamId(away, aid);
     if (!h || !a || h.id === a.id) return "";
     const x = sofaEnc(Math.min(h.id, a.id)),
       y = sofaEnc(Math.max(h.id, a.id));
@@ -5898,7 +5940,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
             f.textContent = v || "Nenhuma";
             f.classList.toggle("ph", !v);
           },
-          { label: x => x || "Nenhuma", icon: n => (n ? compLogo(compOf(n), 24) : "") }
+          { label: x => x || "Nenhuma", icon: n => (n ? compLogo(compLook(n), 24) : "") }
         );
       sh.querySelector("#nt-s").onclick = () => {
         const name = inp.value.trim();
