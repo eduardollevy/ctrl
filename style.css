@@ -7003,3 +7003,7 @@ img{pointer-events:none}
   #view-config .grp .row{min-height:48px;padding-top:6px;padding-bottom:6px}
   #view-config .bkin input{height:36px}
 }
+
+/* Celular: botão de TV no topo de Jogos (abre a Programação) e voltar na Programação */
+#view-tv .top{gap:6px}
+#view-tv .top .tvback{margin-left:-6px;background:none}
