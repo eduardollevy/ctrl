@@ -4510,11 +4510,11 @@
   } catch (e) {}
 
   function jst(j) {
-    const L = LIVE[j.id];
-    if (L) return L;
     const s = j.status || "";
+    const L = LIVE[j.id];
+    if (L && !(L.state !== "post" && /FINAL|FULL_TIME|POSTPONED|SUSPENDED|ABANDONED|CANCEL/i.test(s)) && !(L.state === "in" && velho(j))) return L;
     return {
-      state: /IN_PROGRESS|HALFTIME|FIRST_HALF|SECOND_HALF|EXTRA|SHOOTOUT/i.test(s) ? "in" : /FINAL|FULL_TIME|POSTPONED|SUSPENDED|ABANDONED|CANCEL/i.test(s) ? "post" : "pre",
+      state: /IN_PROGRESS|HALFTIME|FIRST_HALF|SECOND_HALF|EXTRA|SHOOTOUT/i.test(s) ? (velho(j) ? "post" : "in") : /FINAL|FULL_TIME|POSTPONED|SUSPENDED|ABANDONED|CANCEL/i.test(s) ? "post" : "pre",
       ht: /HALFTIME/i.test(s),
       nm: s,
       hs: j.gols_m !== null && j.gols_m !== undefined ? String(j.gols_m) : "",
@@ -4524,6 +4524,11 @@
       hr: Number(j.verm_m) || 0,
       ar: Number(j.verm_v) || 0
     };
+  }
+
+  function velho(j) {
+    const t = new Date(j.data + "T" + (j.hora || "00:00")).getTime();
+    return !isNaN(t) && Date.now() - t > 4 * 3600000;
   }
 
   // Situação da partida em poucas letras: HT, FT, Adiado, Interrompido ou o minuto
@@ -4662,6 +4667,7 @@
   function tickScores() {
     if (document.hidden || !state) return;
     if (currentTab === "jogos" && (jgDay === todayIso() || jgMode === "live")) fetchScores(todayIso(), true).catch(() => {});
+    if (currentTab === "jogos" && jgMode === "live") fetchScores(addDays(todayIso(), -1)).catch(() => {});
   }
 
   setInterval(tickScores, 30000);
@@ -5402,7 +5408,10 @@
       const mi = Math.max(0, MO.findIndex(m => m[0] === jgMode));
       const jgSeg = `<div class="seg3 jgseg" role="tablist" style="--i:${mi}"><span class="k3" style="--i:${mi}"></span>${MO.map(m => `<button type="button" data-jm="${m[0]}" class="${jgMode === m[0] ? "on" : ""}">${m[1]}</button>`).join("")}</div>`;
       fetchScores(jgDay).catch(() => {});
-      if (jgMode === "live") fetchScores(todayIso()).catch(() => {});
+      if (jgMode === "live") {
+        fetchScores(todayIso()).catch(() => {});
+        fetchScores(addDays(todayIso(), -1)).catch(() => {});
+      }
       el.innerHTML = `
  <div class="top"><h1 class="ttl">Jogos</h1>${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
