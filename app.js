@@ -4384,8 +4384,8 @@
   }
 
   function jogoBase(j) {
-    const home = jogoTeam(j.mandante, j.mandante_id, j.mandante_logo),
-      away = jogoTeam(j.visitante, j.visitante_id, j.visitante_logo);
+    const home = jogoTeam(j.mandante, j.mandante_id, jlogo(j.mandante_id, j.mandante_logo)),
+      away = jogoTeam(j.visitante, j.visitante_id, jlogo(j.visitante_id, j.visitante_logo));
     return { jogo: String(j.id), date: j.data, hora: j.hora || "", champ: ligaNome(j.slug), home, away };
   }
 
@@ -4440,6 +4440,12 @@
     if (!v || !v.fullName) return "";
     const lugar = v.address ? [ptLugar(v.address.city), ptLugar(v.address.country)].filter(Boolean).join(", ") : "";
     return `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}</div></div>`;
+  }
+
+  // Escudo do jogo: o do Sofascore (tabela jogos_times) vem antes do da ESPN
+  function jlogo(id, logo) {
+    const m = id && TIMES[String(id)];
+    return (m && m.logo) || logo || "";
   }
 
   function jogoCrest(name, logo) {
@@ -4639,7 +4645,7 @@
     const win = sc ? winnerOf(L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const lg = liga ? `<span class="jglg">${compLogo(compRowOf(j.slug), 14)}<span>${escapeHtml(ligaNome(j.slug))}</span></span>` : "";
-    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}><span class="agrt num">${jogoTime(j)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, j.mandante_logo)}<em>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, j.visitante_logo)}<em>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
+    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}><span class="agrt num">${jogoTime(j)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
   }
 
   // Troca só o que mudou em cada linha (minuto, placar), sem redesenhar a tela
@@ -5542,7 +5548,7 @@
       q = "";
     const row = j => {
       const st = starredOf(j.id);
-      return `<button class="jgr pkr" type="button" data-pj="${j.id}"><span class="agrt num">${escapeHtml(j.hora || "")}</span><span class="agst jgst"><span>${jogoCrest(j.mandante, j.mandante_logo)}<em>${escapeHtml(j.mandante)}</em></span><span>${jogoCrest(j.visitante, j.visitante_logo)}<em>${escapeHtml(j.visitante)}</em></span></span>${st ? `<span class="jgstar on">${STAR(true)}</span>` : ""}</button>`;
+      return `<button class="jgr pkr" type="button" data-pj="${j.id}"><span class="agrt num">${escapeHtml(j.hora || "")}</span><span class="agst jgst"><span>${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em>${escapeHtml(j.mandante)}</em></span><span>${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em>${escapeHtml(j.visitante)}</em></span></span>${st ? `<span class="jgstar on">${STAR(true)}</span>` : ""}</button>`;
     };
     const sh = openSheet(kind === "bet" ? "Nova entrada" : "Nova análise", `<div class="srch">${icon("search", 18)}<input id="pj-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar"></div><div class="pjd"></div><div class="pjl"></div>`);
     sh.classList.add("pjsh");
