@@ -7028,3 +7028,23 @@ img{pointer-events:none}
   background: radial-gradient(circle closest-side, #fff 89%, transparent 90%);
   border-radius: 50%;
 }
+
+/* Preston North End: miolo do escudo branco (dentro do contorno). Uma forma branca do escudo fica atrás da imagem. */
+.crest:has(img[src*="sofascore.com/api/v1/team/21/image"])::before,
+.crest:has(img[src*="soccer/500/394.png"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+}
+.crest:has(img[src*="sofascore.com/api/v1/team/21/image"])::before {
+  clip-path: polygon(18.5% 16%, 81.5% 16%, 81.5% 60%, 78.5% 68%, 73.5% 75%, 66% 80.5%, 50% 86%, 34% 80.5%, 26.5% 75%, 21.5% 68%, 18.5% 60%);
+}
+.crest:has(img[src*="soccer/500/394.png"])::before {
+  clip-path: polygon(21% 18%, 79% 18%, 79% 62%, 76.5% 70%, 70.5% 76%, 62% 80.5%, 50% 83.5%, 38% 80.5%, 29.5% 76%, 23.5% 70%, 21% 62%);
+}
+.crest img[src*="sofascore.com/api/v1/team/21/image"],
+.crest img[src*="soccer/500/394.png"] {
+  position: relative;
+}
