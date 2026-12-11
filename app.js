@@ -7153,7 +7153,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       (p.nome || "").trim() ||
       ((currentUser && currentUser.user_metadata) || {}).nome ||
       ((currentUser && currentUser.user_metadata) || {}).name ||
-      ((currentUser && currentUser.email) || "").split("@")[0]
+      ""
     );
   }
 
