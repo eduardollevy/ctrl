@@ -3656,7 +3656,7 @@
     CREST_L = 40;
 
   // Escudos escuros que somem no modo escuro: ganham contorno claro só eles. Para incluir outro, é só pôr o nome aqui.
-  const CREST_DK = ["juventus", "bolton wanderers", "bolton"];
+  const CREST_DK = ["juventus", "bolton wanderers", "bolton", "preston north end", "preston"];
   const dkc = n => (CREST_DK.includes(String(n || "").trim().toLowerCase()) ? " dk" : "");
 
   function crest(name, s) {
