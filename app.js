@@ -4958,9 +4958,30 @@
   }
 
   // Texto e placar do cabeçalho conforme a situação do jogo
-  function faseTxt(j) {
+  function faseTxt(j, S) {
     const f = j.fase || "";
-    return f && (j.perna === 1 || j.perna === 2) ? f + (j.perna === 1 ? ", ida" : ", volta") : f;
+    if (!f || (j.perna !== 1 && j.perna !== 2)) return f;
+    if (j.perna === 1) return f + ", ida";
+    const g = aggOf(j, S);
+    return f + ", volta" + (g ? " · agregado " + g.h + " x " + g.a : "");
+  }
+
+  function aggOf(j, S) {
+    const c = S && S.header && S.header.competitions && S.header.competitions[0];
+    const ser = c && (Array.isArray(c.series) ? c.series[0] : c.series);
+    const L = LIVE[j.id] || jst(j);
+    if (L.state === "pre") return null;
+    if (ser && ser.competitors) {
+      const v = id => (ser.competitors.find(x => String(x.id) === String(id)) || {}).aggregateScore;
+      const h = v(j.mandante_id),
+        a = v(j.visitante_id);
+      if (h !== undefined && a !== undefined) return { h, a };
+    }
+    const i = JOGOS.find(x => x.slug === j.slug && x.perna === 1 && x.mandante_id === j.visitante_id && x.visitante_id === j.mandante_id);
+    const n = x => (x === null || x === undefined || x === "" ? NaN : Number(x));
+    const h = n(L.hs !== undefined && L.hs !== "" ? L.hs : j.gols_m) + n(i && i.gols_v),
+      a = n(L.as !== undefined && L.as !== "" ? L.as : j.gols_v) + n(i && i.gols_m);
+    return isNaN(h) || isNaN(a) ? null : { h, a };
   }
 
   function gameHeadInfo(j, L, hora) {
@@ -4983,7 +5004,7 @@
       if (!el.isConnected) return;
       const L = LIVE[j.id] || jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
+      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j, S), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = !!starredOf(j.id);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
