@@ -1886,6 +1886,27 @@
     return deskMQ.matches;
   }
 
+  addEventListener(
+    "wheel",
+    e => {
+      if (e.ctrlKey || e.defaultPrevented) return;
+      const y = Math.abs(e.deltaY) >= Math.abs(e.deltaX),
+        d = y ? e.deltaY : e.deltaX;
+      if (!d) return;
+      const se = document.scrollingElement;
+      for (let el = e.target instanceof Element ? e.target : null; el; el = el.parentElement) {
+        const max = y ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+        if (max <= 1) continue;
+        if (el !== se && !/auto|scroll|overlay/.test(y ? getComputedStyle(el).overflowY : getComputedStyle(el).overflowX)) continue;
+        const p = y ? el.scrollTop : el.scrollLeft;
+        if ((d < 0 && p > 0.5) || (d > 0 && p < max - 0.5)) return;
+        break;
+      }
+      e.preventDefault();
+    },
+    { passive: false }
+  );
+
   const MS3 = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   const WDAY = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const LEIT_TAG = { "Leitura pró favorito": "t-blue", "Favorito sob risco": "t-red", "Leitura dinâmica": "t-yel" };
@@ -7132,7 +7153,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       (p.nome || "").trim() ||
       ((currentUser && currentUser.user_metadata) || {}).nome ||
       ((currentUser && currentUser.user_metadata) || {}).name ||
-      (currentUser && currentUser.email === "eduardolevy.it@gmail.com" ? "Eduardo Levy" : ((currentUser && currentUser.email) || "").split("@")[0])
+      ((currentUser && currentUser.email) || "").split("@")[0]
     );
   }
 
