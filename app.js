@@ -4094,7 +4094,8 @@
         ch = true;
       }
       const t2 = state.teams.find(x => x.name === m.nome) || t;
-      if (!t2.logo && m.logo) {
+      // Escudo do Sofascore no lugar do da ESPN (o da ESPN às vezes é antigo, de outra cor ou vazado)
+      if (m.logo && (!t2.logo || (/espncdn\.com/.test(t2.logo) && t2.logo !== m.logo))) {
         t2.logo = m.logo;
         ch = true;
       }

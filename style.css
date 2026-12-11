@@ -7048,3 +7048,46 @@ img{pointer-events:none}
 .crest img[src*="soccer/500/394.png"] {
   position: relative;
 }
+
+
+/* Escudos pretos ou com escrita preta sem borda (Sofascore): contorno claro no modo escuro, igual ao da Juventus.
+   Para incluir outro, somar o número do time no Sofascore aqui. */
+:root:not([data-theme="light"]) .crest img[src$="/team/2687/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/2363/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/262229/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/2205/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/59247/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/5996/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/3009/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/1977/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/1968/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/21838/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/39723/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/2742/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/188441/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/337602/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/135324/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/65676/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/247089/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/304000/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/2504/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/134/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/274650/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/3050/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/2058/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/2898/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/1949/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/1979/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/6982/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/35279/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/21848/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/3227/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/2502/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/80011/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/49199/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/938137/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/3212/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/56/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/2918/image"] {
+  filter: drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 0 .5px rgba(255,255,255,.5));
+}
