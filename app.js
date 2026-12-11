@@ -3881,6 +3881,7 @@
 
   function sofaA(r, cls, inner) {
     if (!r.home || !r.away) return "";
+    if (!sofaLink(r) && r.date && (todayIso() < addDays(r.date, -1) || todayIso() > addDays(r.date, 7))) return "";
     // Sem os ids da ESPN dos times: pega do jogo da tabela (análise e entrada guardam o id do jogo)
     if ((!r.hid || !r.aid) && r.jogo) {
       const jj = JOGOS.find(x => x.id === String(r.jogo));
