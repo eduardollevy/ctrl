@@ -5032,9 +5032,11 @@
   }
 
   // ===== Jogos de uma competição ou de um time (tela dentro do app) =====
-  // Ano no topo (jogos guardados desde janeiro de 2026). Próximos: de hoje em diante, do mais perto ao mais longe.
+  // Ano no topo (jogos guardados desde dezembro de 2026). Próximos: de hoje em diante, do mais perto ao mais longe.
   // Resultados: do mais recente ao mais antigo.
-  const ANO_INI = 2026;
+  // Histórico: dezembro de 2026 fica guardado só até a virada; a partir de 01/01/2027 a rotina apaga dezembro
+  // e o histórico passa a começar em 2027 (só nessa virada; nos próximos anos nada é apagado).
+  const ANO_INI = todayIso() >= "2027-01-01" ? 2027 : 2026;
   function openListaJogos(o) {
     let rows = null,
       aba = "prox",
