@@ -4958,6 +4958,11 @@
   }
 
   // Texto e placar do cabeçalho conforme a situação do jogo
+  function faseTxt(j) {
+    const f = j.fase || "";
+    return f && (j.perna === 1 || j.perna === 2) ? f + (j.perna === 1 ? ", ida" : ", volta") : f;
+  }
+
   function gameHeadInfo(j, L, hora) {
     const s = stLabel(L, hora || j.hora, true);
     const started = L.state !== "pre" && !/POSTPONED|CANCEL/i.test(L.nm || "");
@@ -4978,7 +4983,7 @@
       if (!el.isConnected) return;
       const L = LIVE[j.id] || jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: j.fase || "", placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
+      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = !!starredOf(j.id);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
@@ -5073,8 +5078,12 @@
       if (!rows) box.innerHTML = `<div class="empty">Carregando jogos...</div>`;
       else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + ano + "." : "Nenhum resultado em " + ano + "."}</div>`;
       else {
-        const ds = [...new Set(list.map(j => j.data))];
-        box.innerHTML = ds.map(d => `<div class="aglh jgdh"><b>${dayLabel(d)}</b></div><div class="aglist jgl">${list.filter(j => j.data === d).map(j => jogoRow(j, o.liga)).join("")}</div>`).join("");
+        const dias = l => [...new Set(l.map(j => j.data))].map(d => `<div class="aglh jgdh"><b>${dayLabel(d)}</b></div><div class="aglist jgl">${l.filter(j => j.data === d).map(j => jogoRow(j, o.liga)).join("")}</div>`).join("");
+        if (o.liga) box.innerHTML = dias(list);
+        else {
+          const fs = [...new Set(list.map(j => j.fase || "Outros jogos"))];
+          box.innerHTML = fs.map(f => `<div class="ljfh">${escapeHtml(f)}</div>${dias(list.filter(j => (j.fase || "Outros jogos") === f))}`).join("");
+        }
       }
       slide();
       if (topo) {
@@ -5166,7 +5175,7 @@
   // Campeonato e ids dos times de uma análise ou entrada (pelo jogo ligado; senão pelo nome)
   function linkInfo(d) {
     const j = jogoOfRow(d);
-    if (j) return { links: true, slug: j.slug, hid: j.mandante_id, aid: j.visitante_id, fase: j.fase || "" };
+    if (j) return { links: true, slug: j.slug, hid: j.mandante_id, aid: j.visitante_id, fase: faseTxt(j) };
     const c = (state.comps || []).find(x => x.name === d.champ && x.slug);
     const l = LIGAS.find(x => x.nome === d.champ || ligaNome(x.slug) === d.champ);
     const tid = n => {
