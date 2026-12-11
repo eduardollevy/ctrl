@@ -3623,12 +3623,12 @@
     }, 0);
   });
 
-  // Imagens não se arrastam nem abrem o menu de salvar
+  const toqueMQ = window.matchMedia("(hover:none) and (pointer:coarse)");
   document.addEventListener("dragstart", e => {
-    if (e.target && e.target.tagName === "IMG") e.preventDefault();
+    if (toqueMQ.matches && e.target && e.target.tagName === "IMG") e.preventDefault();
   });
   document.addEventListener("contextmenu", e => {
-    if (e.target && (e.target.tagName === "IMG" || !e.target.closest("input, textarea, [contenteditable]"))) e.preventDefault();
+    if (toqueMQ.matches && e.target && (e.target.tagName === "IMG" || !e.target.closest("input, textarea, [contenteditable]"))) e.preventDefault();
   });
 
   let tipEl = null;

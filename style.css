@@ -6791,11 +6791,7 @@ a.tmc:hover * {
 .ptr.go .ld i{opacity:1}
 .ptr.spin .ld i{opacity:1;animation:agspin .7s linear infinite}
 .jgr[data-lg] .jgsc{align-self:flex-end}
-/* segurar texto ou imagem não seleciona nem abre opção de baixar */
-html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-img,svg{-webkit-user-drag:none;-webkit-touch-callout:none}
-img{pointer-events:none}
+@media (hover:none) and (pointer:coarse){html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}img,svg{-webkit-user-drag:none;-webkit-touch-callout:none}img{pointer-events:none}}
 /* tela que cabe inteira não rola */
 #view-jogos .agbody,#view-analises .agbody.v-dia,#view-analises .agbody.v-lista{min-height:0}
 @media (max-width:899px){
