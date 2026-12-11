@@ -3656,7 +3656,7 @@
     CREST_L = 40;
 
   // Escudos escuros que somem no modo escuro: ganham contorno claro só eles. Para incluir outro, é só pôr o nome aqui.
-  const CREST_DK = ["juventus"];
+  const CREST_DK = ["juventus", "bolton wanderers", "bolton"];
   const dkc = n => (CREST_DK.includes(String(n || "").trim().toLowerCase()) ? " dk" : "");
 
   function crest(name, s) {
@@ -6834,7 +6834,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     const row = l => `<button class="si" type="button" data-r="${l[0]}"${has(l) ? " disabled" : ""}>${compLogo(lg(l), 28)}<span class="grow">${escapeHtml((compOverride(l[0], l[1]) || {}).name || l[1])}<small>${escapeHtml(l[2])}</small></span>${has(l) ? `<span class="agb">já no Ctrl</span>` : icon("right", 18)}</button>`;
     const crestRaw = t => {
       const fb = `<b>${escapeHtml(initialsOf(t.name))}</b>`;
-      return `<span class="crest" style="--s:${CREST_L}px">${t.logo ? `<img src="${escapeHtml(t.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
+      return `<span class="crest${dkc(t.name)}" style="--s:${CREST_L}px">${t.logo ? `<img src="${escapeHtml(t.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
     };
     const draw = () => {
       if (pick) {
