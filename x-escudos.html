@@ -55,7 +55,8 @@ function analisa(im) {
     [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b]) => { const X=xx+a,Y=yy+b; if(X<0||Y<0||X>=N||Y>=N) return; const r=Y*N+X; if(dist[r] > dist[p] + 1){dist[r]=dist[p]+1; fq.push(r);} }); }
   let fb = 0, fd = 0;
   for (let i = 0; i < N * N; i++) if (!tr[i] && dist[i] <= 4) { fb++; const L = 0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2]; if (L < 75) fd++; }
-  return { faixa: fb ? Math.round(fd / fb * 100) : 0, op, maiorBuraco: +(maior / (N*N) * 100).toFixed(1), buracos: +(totalH / (N*N) * 100).toFixed(1), escuro: +(dk / op * 100).toFixed(0), bordaEscura: +(edgeDk / edge * 100).toFixed(0), claro: +(light / op * 100).toFixed(0) };
+  let cor = 0; for (let i = 0; i < N * N; i++) if (!tr[i]) { const mx = Math.max(d[i*4],d[i*4+1],d[i*4+2]), mn = Math.min(d[i*4],d[i*4+1],d[i*4+2]); if (mx - mn > 50) cor++; }
+  return { cor: Math.round(cor / op * 100), faixa: fb ? Math.round(fd / fb * 100) : 0, op, maiorBuraco: +(maior / (N*N) * 100).toFixed(1), buracos: +(totalH / (N*N) * 100).toFixed(1), escuro: +(dk / op * 100).toFixed(0), bordaEscura: +(edgeDk / edge * 100).toFixed(0), claro: +(light / op * 100).toFixed(0) };
 }
 function preenche(im) {
   const W = im.naturalWidth, Hh = im.naturalHeight;
@@ -92,12 +93,12 @@ function card(t, info) {
     im.src = "https://img.sofascore.com/api/v1/team/" + t.sofa_id + "/image";
   })));
   const H = res.filter(x => !x.erro && x.maiorBuraco >= 2).sort((a,b) => b.maiorBuraco - a.maiorBuraco);
-  const D = res.filter(x => false).sort((a,b) => b.bordaEscura - a.bordaEscura);
+  const D = res.filter(x => !x.erro && x.cor <= 8 && x.faixa >= 30).sort((a,b)=>a.cor-b.cor).sort((a,b) => b.bordaEscura - a.bordaEscura);
   const F = res.filter(x => x.erro);
   document.getElementById("holes").innerHTML = H.map(x => card(x.t, "b" + x.maiorBuraco) + `<div class="c"><img src="https://img.sofascore.com/api/v1/team/${x.t.sofa_id}/image" referrerpolicy="no-referrer" style="background:url(${x.fill}) center/contain no-repeat"><small>preenchido</small></div>`).join("");
   const T = res.filter(x => !x.erro).sort((a,b) => b.faixa - a.faixa);
   document.getElementById("all").innerHTML = T.map(x => card(x.t, "f" + x.faixa)).join("");
-  document.getElementById("dark").innerHTML = D.map(x => card(x.t, "e" + x.bordaEscura + " c" + x.claro)).join("");
+  document.getElementById("dark").innerHTML = D.map(x => card(x.t, "cor" + x.cor + " f" + x.faixa)).join("");
   document.getElementById("fail").innerHTML = F.slice(0, 60).map(x => card(x.t, x.erro)).join("");
   st.textContent = "pronto: " + res.length + " | buracos " + H.length + " | escuros " + D.length + " | falhas " + F.length;
   document.getElementById("out").textContent = JSON.stringify({ H: H.map(x => [x.t.sofa_id, x.t.nome, x.maiorBuraco]), T: res.filter(x=>!x.erro).sort((a,b)=>b.faixa-a.faixa).map(x => [x.t.sofa_id, x.t.nome, x.faixa]) });
