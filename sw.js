@@ -1,4 +1,4 @@
-const CACHE = "controle-v73";
+const CACHE = "controle-v74";
 const CACHE_PG = CACHE;
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
@@ -59,6 +59,45 @@ self.addEventListener("activate", event => {
       await self.clients.claim();
     })()
   );
+});
+
+// Logos do Sofascore e da ESPN guardadas no aparelho (sobrevive às versões novas do app).
+// Abre na hora pela cópia guardada; a cada 3 dias busca de novo em segundo plano.
+const CACHE_IMG = "ctrl-img-v1";
+const IMG_HOSTS = ["img.sofascore.com", "a.espncdn.com"];
+const IMG_VIDA = 3 * 24 * 3600 * 1000;
+const chaveTempo = u => "https://ctrl-img-tempo.invalid/" + encodeURIComponent(u);
+
+async function logoGuardada(event) {
+  const req = event.request;
+  const c = await caches.open(CACHE_IMG);
+  const busca = async () => {
+    try {
+      const r = await fetch(req);
+      if (r && (r.ok || r.type === "opaque")) {
+        await c.put(req.url, r.clone());
+        await c.put(chaveTempo(req.url), new Response(String(Date.now())));
+      }
+      return r;
+    } catch (e) {
+      return null;
+    }
+  };
+  const guardada = await c.match(req.url, { ignoreVary: true });
+  if (guardada) {
+    const t = await c.match(chaveTempo(req.url));
+    const quando = t ? Number(await t.text()) : 0;
+    if (Date.now() - quando > IMG_VIDA) event.waitUntil(busca());
+    return guardada;
+  }
+  return (await busca()) || Response.error();
+}
+
+// O app avisa quando uma logo não abriu: apaga a cópia para buscar de novo da próxima vez
+self.addEventListener("message", e => {
+  const d = e.data || {};
+  if (d.tipo !== "imgErro" || !d.url) return;
+  e.waitUntil(caches.open(CACHE_IMG).then(c => Promise.all([c.delete(d.url), c.delete(chaveTempo(d.url))])));
 });
 
 function isSupabaseApi(url) {
@@ -229,6 +268,11 @@ self.addEventListener("fetch", event => {
 
   if (sameOrigin && /\/manifest\.json$/.test(url.pathname)) {
     event.respondWith(fetch(request, { cache: "no-store" }).catch(() => caches.match(request, { ignoreSearch: true })));
+    return;
+  }
+
+  if (request.destination === "image" && IMG_HOSTS.includes(url.hostname)) {
+    event.respondWith(logoGuardada(event));
     return;
   }
 
