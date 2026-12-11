@@ -7130,8 +7130,9 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     const p = (state && state.profile) || {};
     return (
       (p.nome || "").trim() ||
-      (currentUser && currentUser.user_metadata && currentUser.user_metadata.name) ||
-      "Eduardo Levy"
+      ((currentUser && currentUser.user_metadata) || {}).nome ||
+      ((currentUser && currentUser.user_metadata) || {}).name ||
+      (currentUser && currentUser.email === "eduardolevy.it@gmail.com" ? "Eduardo Levy" : ((currentUser && currentUser.email) || "").split("@")[0])
     );
   }
 
