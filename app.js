@@ -4077,6 +4077,28 @@
     return espera ? Promise.race([todas, new Promise(ok => setTimeout(ok, espera))]) : todas;
   }
 
+  // Em segundo plano, baixa as logos dos jogos da semana (poucas por vez), para elas já estarem guardadas no aparelho
+  let aquecido = false;
+  function aquecerLogos() {
+    if (aquecido || !JOGOS.length) return;
+    aquecido = true;
+    const urls = new Set();
+    for (let i = -1; i <= 7; i++) {
+      const d = addDays(todayIso(), i);
+      let h = "";
+      try {
+        h = JOGOS.filter(j => j.data === d).map(j => jogoRow(j, true)).join("");
+      } catch (e) {}
+      for (const m of h.matchAll(/<img src="([^"]+)"/g)) urls.add(m[1].replace(/&amp;/g, "&"));
+    }
+    const fila = [...urls].filter(u => u && !LOGO_MEM.has(u));
+    const vai = () => {
+      const u = fila.shift();
+      if (u) carregaLogo(u).then(vai);
+    };
+    for (let k = 0; k < 6; k++) vai();
+  }
+
   function timeSofa(eid) {
     return (eid && TIMES[String(eid)]) || null;
   }
@@ -4291,6 +4313,7 @@
       }
       syncStarred();
       preloadLogos([todayIso()]);
+      setTimeout(aquecerLogos, 2500);
       if (currentTab === "analises") renderAnalises();
       if (currentTab === "jogos") refreshJogosView();
       if (currentTab === "tv") renderTv();
