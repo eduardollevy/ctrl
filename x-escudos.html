@@ -3,7 +3,7 @@
 <style>
 body{background:#0c0d10;color:#ddd;font:12px sans-serif;margin:8px}
 .g{display:flex;flex-wrap:wrap;gap:6px}
-.c{width:92px;text-align:center}
+.c{width:84px;text-align:center}
 .c img{width:56px;height:56px;object-fit:contain;display:block;margin:0 auto}
 .c small{display:block;font-size:10px;line-height:1.1;height:24px;overflow:hidden}
 h2{font-size:14px;margin:10px 0 4px}
@@ -12,7 +12,7 @@ pre{white-space:pre-wrap;font-size:10px;color:#9ab}
 <div id="st">carregando</div>
 <h2>Miolo vazado (buracos dentro)</h2><div class="g" id="holes"></div>
 <h2>Escuros (borda escura)</h2><div class="g" id="dark"></div>
-<h2>Falharam (sem CORS ou erro)</h2><div class="g" id="fail"></div>
+<h2>Todos (ordem: mais escuro primeiro)</h2><div class="g" id="all"></div><h2>Falharam (sem CORS ou erro)</h2><div class="g" id="fail"></div>
 <pre id="out"></pre>
 <script>
 const URL_ = "https://ccxiuaqirickchmrowrz.supabase.co/rest/v1/jogos_times?select=espn_id,nome,sofa_id&order=nome&limit=5000";
@@ -50,6 +50,24 @@ function analisa(im) {
   }
   return { op, maiorBuraco: +(maior / (N*N) * 100).toFixed(1), buracos: +(totalH / (N*N) * 100).toFixed(1), escuro: +(dk / op * 100).toFixed(0), bordaEscura: +(edgeDk / edge * 100).toFixed(0), claro: +(light / op * 100).toFixed(0) };
 }
+function preenche(im) {
+  const W = im.naturalWidth, Hh = im.naturalHeight;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = Hh;
+  const x = cv.getContext("2d"); x.drawImage(im, 0, 0);
+  const id = x.getImageData(0, 0, W, Hh), d = id.data, n = W * Hh;
+  const tr = new Uint8Array(n), seen = new Uint8Array(n);
+  for (let i = 0; i < n; i++) tr[i] = d[i*4+3] < 60 ? 1 : 0;
+  const q = [];
+  const push = p => { if (tr[p] && !seen[p]) { seen[p] = 1; q.push(p); } };
+  for (let i = 0; i < W; i++) { push(i); push((Hh-1)*W+i); }
+  for (let i = 0; i < Hh; i++) { push(i*W); push(i*W+W-1); }
+  while (q.length) { const p = q.pop(), xx = p % W, yy = (p / W) | 0;
+    if (xx > 0) push(p-1); if (xx < W-1) push(p+1); if (yy > 0) push(p-W); if (yy < Hh-1) push(p+W); }
+  const o = x.createImageData(W, Hh);
+  for (let i = 0; i < n; i++) if (!seen[i]) { o.data[i*4] = o.data[i*4+1] = o.data[i*4+2] = 255; o.data[i*4+3] = 255; }
+  x.putImageData(o, 0, 0);
+  return cv.toDataURL();
+}
 function card(t, info) {
   return `<div class="c"><img src="https://img.sofascore.com/api/v1/team/${t.sofa_id}/image" referrerpolicy="no-referrer"><small>${t.nome} ${t.sofa_id}<br>${info}</small></div>`;
 }
@@ -62,14 +80,16 @@ function card(t, info) {
   let feitos = 0;
   await Promise.all(lista.map(t => new Promise(ok => {
     const im = new Image(); im.crossOrigin = "anonymous"; im.referrerPolicy = "no-referrer";
-    im.onload = () => { try { res.push(Object.assign({ t }, analisa(im))); } catch (e) { res.push({ t, erro: String(e) }); } feitos++; st.textContent = feitos + "/" + lista.length; ok(); };
+    im.onload = () => { try { res.push(Object.assign({ t, fill: preenche(im) }, analisa(im))); } catch (e) { res.push({ t, erro: String(e) }); } feitos++; st.textContent = feitos + "/" + lista.length; ok(); };
     im.onerror = () => { res.push({ t, erro: "load" }); feitos++; ok(); };
     im.src = "https://img.sofascore.com/api/v1/team/" + t.sofa_id + "/image";
   })));
   const H = res.filter(x => !x.erro && x.maiorBuraco >= 2).sort((a,b) => b.maiorBuraco - a.maiorBuraco);
   const D = res.filter(x => !x.erro && x.bordaEscura >= 55).sort((a,b) => b.bordaEscura - a.bordaEscura);
   const F = res.filter(x => x.erro);
-  document.getElementById("holes").innerHTML = H.map(x => card(x.t, "b" + x.maiorBuraco)).join("");
+  document.getElementById("holes").innerHTML = H.map(x => card(x.t, "b" + x.maiorBuraco) + `<div class="c"><img src="https://img.sofascore.com/api/v1/team/${x.t.sofa_id}/image" referrerpolicy="no-referrer" style="background:url(${x.fill}) center/contain no-repeat"><small>preenchido</small></div>`).join("");
+  const T = res.filter(x => !x.erro).sort((a,b) => b.escuro - a.escuro);
+  document.getElementById("all").innerHTML = T.map(x => card(x.t, "e" + x.escuro + " c" + x.claro)).join("");
   document.getElementById("dark").innerHTML = D.map(x => card(x.t, "e" + x.bordaEscura + " c" + x.claro)).join("");
   document.getElementById("fail").innerHTML = F.slice(0, 60).map(x => card(x.t, x.erro)).join("");
   st.textContent = "pronto: " + res.length + " | buracos " + H.length + " | escuros " + D.length + " | falhas " + F.length;
