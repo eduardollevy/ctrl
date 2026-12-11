@@ -7018,3 +7018,13 @@ img{pointer-events:none}
   background: radial-gradient(circle closest-side, #fff 89%, transparent 90%);
   border-radius: 50%;
 }
+
+/* Queens Park Rangers: miolo do círculo branco (a imagem do Sofascore ocupa quase tudo; a da ESPN tem folga na borda) */
+.crest img[src*="sofascore.com/api/v1/team/1/image"] {
+  background: radial-gradient(circle closest-side, #fff 96%, transparent 97%);
+  border-radius: 50%;
+}
+.crest img[src*="soccer/500/334.png"] {
+  background: radial-gradient(circle closest-side, #fff 89%, transparent 90%);
+  border-radius: 50%;
+}
