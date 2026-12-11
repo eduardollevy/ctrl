@@ -7010,3 +7010,11 @@ img{pointer-events:none}
 /* Programação por horário: a linha do canal fica embaixo dos times; o placar sobe para ficar na altura de cada time */
 .tvln{height:17px}
 .jgr:has(.tvln) .jgsc{padding-bottom:24px}
+
+/* Escudos com o miolo vazado que deve ser branco: um disco branco atrás da imagem, um pouco menor que o anel.
+   Vale em todo lugar onde o escudo aparece. Para incluir outro, somar o endereço da imagem aqui. */
+.crest img[src*="sofascore.com/api/v1/team/2530/image"],
+.crest img[src*="soccer/500/133.png"] {
+  background: radial-gradient(circle closest-side, #fff 89%, transparent 90%);
+  border-radius: 50%;
+}
