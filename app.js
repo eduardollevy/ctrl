@@ -3680,6 +3680,10 @@
 
   // Se a imagem não carregar: tenta a reserva (data-alt); sem reserva, mostra o desenho padrão (data-fb)
   window.ctrlImgErr = function (img) {
+    try {
+      const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (sw && img.src) sw.postMessage({ tipo: "imgErro", url: img.src });
+    } catch (e) {}
     const alt = img.getAttribute("data-alt");
     if (alt) {
       img.removeAttribute("data-alt");
@@ -4041,6 +4045,38 @@
     TIMES = JSON.parse(localStorage.getItem("ctrl.times") || "{}") || {};
   } catch (e) {}
 
+  // Logos guardadas na memória: carregadas antes de aparecer na tela, para a lista entrar inteira de uma vez
+  const LOGO_MEM = new Map();
+  function carregaLogo(u) {
+    if (LOGO_MEM.has(u)) return LOGO_MEM.get(u).p;
+    const im = new Image();
+    im.referrerPolicy = "no-referrer";
+    im.decoding = "async";
+    const p = new Promise(ok => {
+      im.onload = () => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(ok);
+      im.onerror = () => ok();
+    });
+    im.src = u;
+    LOGO_MEM.set(u, { im, p });
+    return p;
+  }
+  // Carrega as logos dos jogos dos dias pedidos e as que já estão na tela; com "espera", desiste depois desse tempo
+  function preloadLogos(dias, espera) {
+    const urls = new Set();
+    (dias || []).forEach(d => {
+      let h = "";
+      try {
+        h = JOGOS.filter(j => j.data === d)
+          .map(j => jogoRow(j, true))
+          .join("");
+      } catch (e) {}
+      for (const m of h.matchAll(/<img src="([^"]+)"/g)) urls.add(m[1].replace(/&amp;/g, "&"));
+    });
+    document.querySelectorAll("#app img[src]").forEach(i => urls.add(i.getAttribute("src")));
+    const todas = Promise.all([...urls].filter(Boolean).map(carregaLogo));
+    return espera ? Promise.race([todas, new Promise(ok => setTimeout(ok, espera))]) : todas;
+  }
+
   function timeSofa(eid) {
     return (eid && TIMES[String(eid)]) || null;
   }
@@ -4253,6 +4289,7 @@
         persist();
       }
       syncStarred();
+      preloadLogos([todayIso()]);
       if (currentTab === "analises") renderAnalises();
       if (currentTab === "jogos") refreshJogosView();
       if (currentTab === "tv") renderTv();
@@ -4408,7 +4445,7 @@
     const t = teamOf(name);
     if (t && t.logo) return crest(name, 24);
     const fb = `<b>${escapeHtml(initialsOf(name))}</b>`;
-    return `<span class="crest${dkc(name)}" style="--s:${CREST_S}px">${logo ? `<img src="${escapeHtml(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
+    return `<span class="crest${dkc(name)}" style="--s:${CREST_S}px">${logo ? `<img src="${escapeHtml(logo)}" alt="" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
   }
 
   // ===== Placar ao vivo e resultados (scoreboard da ESPN, direto do aparelho) =====
@@ -5296,6 +5333,7 @@
     if (!jgDay) jgDay = todayIso();
     const shown = jgDay + "|" + jgMode;
     if (jgShown && shown !== jgShown) toTop(true);
+    if (shown !== jgShown) setTimeout(() => preloadLogos([addDays(jgDay, -1), addDays(jgDay, 1)]), 300);
     jgShown = shown;
     keepFocus(() => {
       const ws = weekStart(jgDay),
@@ -7947,7 +7985,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       hideAuthScreen();
       renderShell();
       showedCache = true;
-      hideSplash();
+      abreComLogos();
     }
     try {
       await loadSupabaseLib();
@@ -8102,5 +8140,11 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     setTimeout(() => el.remove(), 500);
   }
 
-  boot().finally(hideSplash);
+  function abreComLogos() {
+    const hoje = todayIso();
+    preloadLogos([addDays(hoje, -1), addDays(hoje, 1)]);
+    return preloadLogos([hoje], 3500).then(hideSplash, hideSplash);
+  }
+
+  boot().finally(abreComLogos);
 })();
