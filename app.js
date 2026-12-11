@@ -4472,9 +4472,14 @@
   // Estádio do jogo (ESPN), guardado para abrir na hora na partida e na análise
   const VENUES = {};
 
+  function venueDb(j) {
+    return j && j.estadio ? { fullName: j.estadio, address: { city: j.estadio_cidade || "", country: j.estadio_pais || "" } } : null;
+  }
+
   function venueOf(j) {
     if (!j) return Promise.resolve(null);
     if (VENUES[j.id] !== undefined) return Promise.resolve(VENUES[j.id]);
+    if (venueDb(j)) return Promise.resolve(venueDb(j));
     return espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id)
       .then(S => (VENUES[j.id] = (S && S.gameInfo && S.gameInfo.venue) || null))
       .catch(() => null);
@@ -4973,7 +4978,7 @@
       const L = LIVE[j.id] || jst(j);
       const hi = gameHeadInfo(j, L);
       const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: j.fase || "", placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
-      const v = (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
+      const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = !!starredOf(j.id);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
@@ -6142,7 +6147,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     };
     let VN = null;
     const jv = jogoOfRow(d) || j;
-    if (jv && VENUES[jv.id]) VN = VENUES[jv.id];
+    if (jv) VN = venueDb(jv) || VENUES[jv.id] || null;
     grid();
     if (jv && !VN)
       venueOf(jv).then(v => {
