@@ -3179,37 +3179,209 @@
   }
 
   const SHARE_BTN = `<button class="ib flat shb" data-share type="button" aria-label="Compartilhar">${icon("share", 21)}</button>`;
-  const IMG_LIB = "https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js";
-
-  function loadImgLib() {
-    if (window.htmlToImage) return Promise.resolve();
-    return new Promise((res, rej) => {
-      const s = document.createElement("script");
-      s.src = IMG_LIB;
-      s.onload = res;
-      s.onerror = rej;
-      document.head.appendChild(s);
+  function shareImgLoad(src) {
+    return new Promise(res => {
+      if (!src) return res(null);
+      const im = new Image();
+      const t = setTimeout(() => res(null), 4000);
+      im.crossOrigin = "anonymous";
+      im.referrerPolicy = "no-referrer";
+      im.onload = () => {
+        clearTimeout(t);
+        res(im);
+      };
+      im.onerror = () => {
+        clearTimeout(t);
+        res(null);
+      };
+      im.src = src + (/^data:/.test(src) ? "" : (src.includes("?") ? "&" : "?") + "cx=1");
     });
   }
 
-  async function shareImage(full) {
+  function shareData(full) {
     const node = full.querySelector(".blk");
-    if (!node) return null;
-    await loadImgLib();
-    const top = node.getBoundingClientRect().top;
-    const bot = Math.max(...[...node.children].filter(x => !x.classList.contains("anfx") && x.getClientRects().length).map(x => x.getBoundingClientRect().bottom));
-    const h = Math.ceil(bot - top + 20);
-    const o = {
-      height: h,
-      style: { flex: "none", height: h + "px", minHeight: "0" },
-      pixelRatio: 3,
-      cacheBust: false,
-      backgroundColor: [full.querySelector(".fbox"), full, document.documentElement].map(x => x && getComputedStyle(x).backgroundColor).find(c => c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) || "#0b0c0e",
-      imagePlaceholder: "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==",
-      filter: n => !(n.classList && (n.classList.contains("anfx") || n.classList.contains("tsm")))
+    const hd = node && node.querySelector(".anh");
+    if (!hd) return null;
+    const tx = x => (x ? x.textContent.replace(/\s+/g, " ").trim() : "");
+    const own = x => (x ? [...x.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").replace(/\s+/g, " ").trim() : "");
+    const anc = hd.querySelector(".anc");
+    const teams = [...hd.querySelectorAll(".anl .anm")].map(m => {
+      const g = m.querySelector(".ang"),
+        pen = g && g.querySelector(".pen"),
+        rc = m.querySelector(".rcd"),
+        nx = m.nextElementSibling;
+      return {
+        name: own(m.querySelector("b.grow")) || tx(m.querySelector("b.grow")),
+        img: (m.querySelector(".crest img") || {}).src || "",
+        ini: tx(m.querySelector(".crest > b")),
+        score: g ? own(g) : "",
+        pen: pen ? tx(pen) : "",
+        reds: rc ? Number(tx(rc)) || 1 : 0,
+        gols: nx && nx.classList.contains("jdgs") ? [...nx.querySelectorAll("span")].map(tx) : []
+      };
+    });
+    const rows = [];
+    node.querySelectorAll("#f-grid .fc").forEach(c => {
+      const v = c.querySelector(".fv");
+      if (!v || v.classList.contains("ph")) return;
+      const val = v.tagName === "INPUT" ? v.value.trim() : tx(v);
+      if (val) rows.push([tx(c.querySelector(".fk")), val]);
+    });
+    node.querySelectorAll(".jdir").forEach(r => {
+      const val = [tx(r.querySelector("b")), tx(r.querySelector("small"))].filter(Boolean).join(" · ");
+      if (val) rows.push([tx(r.querySelector("span")), val]);
+    });
+    return {
+      date: tx(hd.querySelector(".ant > span")).replace(/^./, c => c.toUpperCase()),
+      status: tx(hd.querySelector(".ant > b, .ant > .antb")),
+      live: !!node.querySelector(".jdlive"),
+      comp: anc ? tx(anc.querySelector("span:not(.crest):not(.chev)")) : "",
+      compImg: anc ? (anc.querySelector("img") || {}).src || "" : "",
+      fase: tx(hd.querySelector(".anfs")),
+      teams,
+      rows
     };
-    await window.htmlToImage.toBlob(node, o).catch(() => null);
-    const b = await window.htmlToImage.toBlob(node, o);
+  }
+
+  async function shareImage(full) {
+    const d = shareData(full);
+    if (!d) return null;
+    const W = 1080,
+      P = 72,
+      F = 'Inter, -apple-system, "Helvetica Neue", sans-serif';
+    const C = { bg: "#0b0c0e", card: "#16181c", text: "#eceef2", mut: "#8b909a", line: "rgba(237,238,242,0.10)", red: "#e5484d", blue: "#2f6bff" };
+    const imgs = await Promise.all([d.compImg, ...d.teams.map(t => t.img)].map(shareImgLoad));
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = 4000;
+    const x = cv.getContext("2d");
+    x.fillStyle = C.bg;
+    x.fillRect(0, 0, W, cv.height);
+    x.textBaseline = "alphabetic";
+    const font = (w, s) => (x.font = `${w} ${s}px ${F}`);
+    const fit = (t, max) => {
+      if (x.measureText(t).width <= max) return t;
+      while (t.length > 1 && x.measureText(t + "…").width > max) t = t.slice(0, -1);
+      return t.trimEnd() + "…";
+    };
+    const pic = (im, cx, cy, s, ini) => {
+      if (im) {
+        const r = Math.min(s / im.naturalWidth, s / im.naturalHeight);
+        const w = im.naturalWidth * r,
+          h = im.naturalHeight * r;
+        x.drawImage(im, cx - w / 2, cy - h / 2, w, h);
+        return;
+      }
+      x.fillStyle = C.card;
+      x.beginPath();
+      x.arc(cx, cy, s / 2, 0, Math.PI * 2);
+      x.fill();
+      if (ini) {
+        font(700, Math.round(s * 0.34));
+        x.fillStyle = C.mut;
+        x.textAlign = "center";
+        x.fillText(ini, cx, cy + s * 0.12);
+        x.textAlign = "left";
+      }
+    };
+    let y = P;
+    if (d.comp) {
+      pic(imgs[0], P + 30, y + 30, 60, "");
+      font(700, 40);
+      x.fillStyle = C.text;
+      x.fillText(fit(d.comp, W - P * 2 - 84), P + 84, y + 44);
+      y += 60;
+      if (d.fase) {
+        font(500, 30);
+        x.fillStyle = C.mut;
+        x.fillText(fit(d.fase, W - P * 2 - 84), P + 84, y + 26);
+        y += 40;
+      }
+      y += 28;
+    }
+    font(500, 32);
+    x.fillStyle = C.mut;
+    x.fillText(fit(d.date, W - P * 2 - 260), P, y + 32);
+    font(700, 34);
+    x.fillStyle = d.live ? C.red : C.text;
+    x.textAlign = "right";
+    x.fillText(d.status, W - P, y + 32);
+    x.textAlign = "left";
+    y += 64;
+    x.fillStyle = C.line;
+    x.fillRect(P, y, W - P * 2, 2);
+    y += 40;
+    d.teams.forEach((t, i) => {
+      const cy = y + 50;
+      pic(imgs[i + 1], P + 50, cy, 100, t.ini);
+      font(700, 52);
+      const sw = t.score ? x.measureText(t.score).width : 0;
+      font(700, 50);
+      const nmax = W - P * 2 - 132 - sw - 60 - (t.reds ? 50 : 0);
+      const nm = fit(t.name, nmax);
+      x.fillStyle = C.text;
+      x.fillText(nm, P + 132, cy + 18);
+      if (t.reds) {
+        const rx = P + 132 + x.measureText(nm).width + 18;
+        x.fillStyle = C.red;
+        x.beginPath();
+        x.roundRect ? x.roundRect(rx, cy - 20, 24, 34, 4) : x.rect(rx, cy - 20, 24, 34);
+        x.fill();
+        if (t.reds > 1) {
+          font(700, 22);
+          x.fillStyle = "#fff";
+          x.textAlign = "center";
+          x.fillText(String(t.reds), rx + 12, cy + 5);
+          x.textAlign = "left";
+        }
+      }
+      if (t.score) {
+        font(700, 52);
+        x.fillStyle = d.live ? C.red : C.text;
+        x.textAlign = "right";
+        x.fillText(t.score, W - P, cy + 19);
+        if (t.pen) {
+          font(600, 30);
+          x.fillStyle = C.mut;
+          x.fillText(t.pen, W - P - sw - 14, cy + 17);
+        }
+        x.textAlign = "left";
+      }
+      y += 100;
+      font(500, 30);
+      x.fillStyle = C.mut;
+      t.gols.forEach(g => {
+        x.fillText(fit(g, W - P * 2 - 132), P + 132, y + 30);
+        y += 42;
+      });
+      y += i ? 24 : 34;
+    });
+    if (d.rows.length) {
+      x.fillStyle = C.line;
+      x.fillRect(P, y, W - P * 2, 2);
+      y += 20;
+      d.rows.forEach(r => {
+        font(500, 28);
+        x.fillStyle = C.mut;
+        x.fillText(fit(r[0], W - P * 2), P, y + 46);
+        font(600, 36);
+        x.fillStyle = C.text;
+        x.fillText(fit(r[1], W - P * 2), P, y + 94);
+        y += 124;
+      });
+    }
+    y += 24;
+    font(700, 28);
+    x.fillStyle = C.mut;
+    x.textAlign = "right";
+    x.fillText("Ctrl", W - P, y + 28);
+    x.textAlign = "left";
+    y += 28 + P;
+    const out = document.createElement("canvas");
+    out.width = W;
+    out.height = Math.ceil(y);
+    out.getContext("2d").drawImage(cv, 0, 0);
+    const b = await new Promise(r => out.toBlob(r, "image/png"));
     return b ? new File([b], "ctrl.png", { type: "image/png" }) : null;
   }
 
