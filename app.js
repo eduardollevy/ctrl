@@ -8027,6 +8027,11 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         }
         EDGE.el.style.animation = "none";
         EDGE.el.style.transition = "none";
+        if (EDGE.wrap._back && EDGE.wrap.classList.contains("full")) {
+          EDGE.wrap._back();
+          const u = EDGE.wrap.previousElementSibling;
+          if (u && u.classList.contains("under")) EDGE.under = u;
+        }
         EDGE.back =
           !EDGE.el.classList.contains("sheet") &&
           document.querySelectorAll("#layer .full:not(.out)").length === 1 &&
@@ -8092,6 +8097,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
           });
         E.go();
       } else {
+        if (E.under) E.under.remove();
         E.el.style.transition = "";
         E.el.style.transform = "";
         E.el.style.animation = "";
