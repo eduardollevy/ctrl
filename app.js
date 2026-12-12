@@ -3028,7 +3028,7 @@
   function openSheet(title, inner) {
     const o = document.createElement("div");
     o.className = "ovl";
-    o.innerHTML = `<div class="sheet" role="dialog" aria-label="${escapeHtml(title)}"><div class="hd"><h2>${escapeHtml(title)}</h2><button class="ib flat" data-x type="button" aria-label="Fechar">${icon("x", 22)}</button></div>${inner}</div>`;
+    o.innerHTML = `<div class="sheet" role="dialog" aria-label="${escapeHtml(title)}"><div class="hd"><button class="ib" data-x type="button" aria-label="Voltar">${icon("left", 22)}</button><h2>${escapeHtml(title)}</h2></div>${inner}</div>`;
     byId("layer").appendChild(o);
     document.documentElement.classList.add("ov-open");
     o.addEventListener("click", e => {
@@ -5726,7 +5726,7 @@
         .join("");
     }
     el.innerHTML = `
- <div class="top">${isDesk() ? "" : `<button class="ib tvback" type="button" data-tvback aria-label="Voltar para Jogos">${icon("left", 20)}</button>`}<h1 class="ttl">Programação</h1></div>
+ <div class="top">${isDesk() ? "" : `<button class="ib tvback" type="button" data-tvback aria-label="Voltar para Jogos">${icon("left", 22)}</button>`}<h1 class="ttl">Programação</h1></div>
  <div class="tvbar"><div class="tvd">${chips}</div>${seg}</div>
  <div class="agbody v-tv">${body}</div>`;
     applySlide(el.querySelector(".agbody"));
@@ -7868,7 +7868,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       title = isC ? "Campeonatos" : "Clubes";
     let q = isC ? champSearch : clubSearch;
     const el =
-      openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 20)}</button><h1 class="ttl">${title}</h1><button class="ib flat mut" id="n-clr" type="button" aria-label="Limpar todos os ${title.toLowerCase()}">${icon("trash", 20)}</button></div>
+      openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">${title}</h1>`, `<button class="ib flat mut" id="n-clr" type="button" aria-label="Limpar todos os ${title.toLowerCase()}">${icon("trash", 20)}</button>`)}
   <div class="nadd"><input class="inp" id="n-new" autocomplete="off" placeholder="Novo ${kind}" aria-label="Novo ${kind}"><button class="pill on" id="n-add" type="button">Adicionar</button></div>
   <div class="srch">${icon("search", 18)}<input id="n-q" autocomplete="off" placeholder="Buscar ${kind}" aria-label="Buscar ${kind}" value="${escapeHtml(q)}"></div>
   <div id="n-list" class="nlist"></div></div></div>`);
