@@ -2258,7 +2258,7 @@ button.fc:active {
 }
 
 :root:not([data-theme="light"]) .splash {
-  background: #000;
+  background: #1c1c1e;
 }
 
 @keyframes spIn {
