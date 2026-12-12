@@ -3396,7 +3396,10 @@
         }
     });
     el.addEventListener("click", e => {
-      if (e.target.closest("[data-close]")) closeFull(el);
+      if (e.target.closest("[data-close]")) {
+        if (el._back) el._back();
+        closeFull(el);
+      }
     });
     el.querySelector("#f-save").onclick = () => {
       d.stake = parseBRL(stakeTxt);
@@ -5939,7 +5942,17 @@
     const b = a.linkedBetId ? state.bets.find(x => x.id === a.linkedBetId) : null;
     b ? openBet(b) : openBet(null, null, a);
     const top = byId("layer").lastElementChild;
-    if (top && from) top.classList.add("push");
+    if (top && from) {
+      top.classList.add("push");
+      top._back = () => {
+        const an = state.analyses.find(x => x.id === a.id);
+        if (!an) return;
+        openAn(an);
+        const back = byId("layer").lastElementChild;
+        back.classList.add("under");
+        byId("layer").insertBefore(back, top);
+      };
+    }
     if (from) setTimeout(() => from.remove(), 450);
     document.querySelectorAll("#layer .ovl").forEach(o => closeSheet(o));
     renderTabs();
