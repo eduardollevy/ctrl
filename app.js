@@ -5176,8 +5176,17 @@
     const cache = {};
     const anos = [];
     for (let y = Number(todayIso().slice(0, 4)) + 1; y >= ANO_INI; y--) anos.push(y);
-    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">${o.tipo}</h1>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : ""}<button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
+    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button><div class="ljmini">${o.mini}<b>${escapeHtml(o.nome)}</b></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : `<span class="ljfv"></span>`}</div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
     el.classList.add("ljf");
+    const sc = el.querySelector(".body"),
+      idb = el.querySelector(".ljid"),
+      tb = el.querySelector(".ftop");
+    if (sc && idb && tb)
+      sc.addEventListener(
+        "scroll",
+        () => el.classList.toggle("mini", sc.scrollTop > idb.offsetTop + idb.offsetHeight - tb.offsetHeight - 4),
+        { passive: true }
+      );
     const ord = j => j.inicio || j.data + "T" + (j.hora || "");
     let anim = "",
       topo = false;
@@ -5336,8 +5345,8 @@
     const nm = ligaNome(sl);
     openListaJogos({
       nome: nm,
-      tipo: "Competição",
       logo: compLogo(compRowOf(sl), 56, true),
+      mini: compLogo(compRowOf(sl), 22, true),
       liga: false,
       fav: {
         on: () => (state.favComps || []).includes(sl),
@@ -5359,7 +5368,6 @@
     const tn = teamNameOf(name, eid);
     openListaJogos({
       nome: name || "",
-      tipo: "Time",
       fav: tn
         ? {
             on: () => (state.favTeams || []).some(n => normTeam(n) === normTeam(tn)),
@@ -5370,6 +5378,7 @@
           }
         : null,
       logo: crest(name, 56, true),
+      mini: crest(name, 22, true),
       liga: true,
       filtro: j => (j.mandante_id === eid || j.visitante_id === eid) && cov.includes(j.slug),
       buscar: (de, ate) => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").or(`mandante_id.eq.${eid},visitante_id.eq.${eid}`).gte("data", de).lte("data", ate)) : Promise.resolve(JOGOS.filter(j => (j.mandante_id === eid || j.visitante_id === eid) && j.data >= de && j.data <= ate)))

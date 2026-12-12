@@ -6917,7 +6917,15 @@ a.tmc:hover * {
 .ljf .ljid{display:flex;align-items:center;gap:14px;padding:6px var(--px) 14px}
 .ljf .ljid > :first-child{flex:none}
 .ljf .ljid b{font-size:22px;font-weight:700;line-height:1.2;min-width:0;overflow-wrap:anywhere}
-.ljf .ftop .ljfv{color:var(--muted);margin-right:6px;transition:color .2s ease,transform .2s ease}
+.ljf .ftop{position:sticky;top:0;z-index:3;background:var(--bg);justify-content:space-between;box-shadow:0 1px 0 transparent;transition:box-shadow .25s ease}
+.ljf.mini .ftop{box-shadow:0 1px 0 var(--line)}
+.ljf .ljmini{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s ease;pointer-events:none}
+.ljf.mini .ljmini{opacity:1;transform:none}
+.ljf .ljmini > :first-child{flex:none}
+.ljf .ljmini b{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ljf .ljid{transition:opacity .25s ease}
+.ljf.mini .ljid{opacity:0}
+.ljf .ftop .ljfv{color:var(--muted);min-width:36px;transition:color .2s ease,transform .2s ease}
 .ljf .ftop .ljfv.on{color:#d9a400}
 .ljf .ftop .ljfv:active{transform:scale(.88)}
 .ljf .lja,.ljf .ljt,.ljf .ljl{padding-left:var(--px);padding-right:var(--px)}
