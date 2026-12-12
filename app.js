@@ -3178,8 +3178,7 @@
   }
 
   function topBar(mid, right) {
-    const d = isDesk();
-    return `<div class="top ftop${d ? "" : " bk"}">${d ? "" : `<button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button>`}${mid}${right || ""}${d ? `<button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button>` : ""}</div>`;
+    return `<div class="top ftop bk"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button>${mid}${right || ""}</div>`;
   }
 
   function formShell(title, saveLbl, edit, delLbl) {
@@ -6822,7 +6821,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       qc = "",
       tab = "c";
     const el = openFull(
-      `<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Favoritos</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div id="fv-l"></div></div></div>`
+      `<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">Favoritos</h1>`)}<div id="fv-l"></div></div></div>`
     );
     el.classList.add("cpf");
     const draw = () => {
@@ -6936,7 +6935,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       open = null,
       q = "";
     const el = openFull(
-      `<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Competições e times</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div id="cp-l"></div></div></div><div class="foot" id="cp-f"></div>`
+      `<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">Competições e times</h1>`)}<div id="cp-l"></div></div></div><div class="foot" id="cp-f"></div>`
     );
     el.classList.add("cpf");
     const prefetch = names => {
@@ -7381,7 +7380,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   function openProfile() {
     const email = (currentUser && currentUser.email) || "";
     const el =
-      openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Perfil</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div>
+      openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">Perfil</h1>`)}
   <div class="pf-top" id="pf-top"></div>
   <div class="fg pf-fg">${finp("Nome", "pf-nome", profName(), "Seu nome", "text", true)}${finp("E-mail", "pf-mail", email, "seu@email.com", "email", true)}</div>
   <div class="card grp pf-grp"><button class="row" type="button" id="pf-pw"><span class="sic">${icon("lock", 22)}</span><span class="grow"><span class="rt">Alterar senha</span></span><span class="chev">${icon("right", 20)}</span></button><button class="row" type="button" id="pf-zr"><span class="sic">${icon("reset", 22)}</span><span class="grow"><span class="rt">Zerar dados</span></span><span class="chev">${icon("right", 20)}</span></button><button class="row hold dng" type="button" id="pf-del"><span class="sic">${icon("trash", 22)}</span><span class="grow"><span class="rt hold-lbl">Excluir conta</span></span></button></div>
@@ -7766,7 +7765,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
 
   function openBank() {
     const el =
-      openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Investimento e stake</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div>
+      openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">Investimento e stake</h1>`)}
   ${bankSummary()}
   <p class="bkh">Configuração</p>
   <div class="fg">${finp("Investimento inicial", "b-ini", moneyTxt(state.bankrollInicial), "R$ 0,00", "decimal")}${finp("Stake (1 unidade)", "b-stk", moneyTxt(state.stakeUnit), "R$ 0,00", "decimal")}</div>
