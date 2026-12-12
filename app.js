@@ -4860,6 +4860,26 @@
     return j => favT.includes(nm(j.mandante)) || favT.includes(nm(j.visitante)) || favT.includes(nm(teamOf(j.mandante) ? teamOf(j.mandante).name : "")) || favT.includes(nm(teamOf(j.visitante) ? teamOf(j.visitante).name : ""));
   }
 
+  function horaSort(list) {
+    const favC = state.favComps || [];
+    const isFavT = favTeamCheck();
+    const hr = j => j.inicio || j.data + "T" + (j.hora || "");
+    const fj = j => isFavT(j) || !!starredOf(j.id);
+    const peso = {};
+    list.forEach(j => {
+      const k = hr(j) + "|" + j.slug,
+        v = favC.includes(j.slug) ? 0 : fj(j) ? 1 : 2;
+      peso[k] = Math.min(peso[k] ?? 2, v);
+    });
+    return list.slice().sort((a, b) => {
+      const ha = hr(a),
+        hb = hr(b);
+      if (ha !== hb) return ha.localeCompare(hb);
+      if (a.slug !== b.slug) return peso[ha + "|" + a.slug] - peso[hb + "|" + b.slug] || compCmp(a.slug, b.slug);
+      return fj(b) - fj(a);
+    });
+  }
+
   function jogosHtml(day, qq, rowFn, mode) {
     loadJogos();
     rowFn = rowFn || jogoRow;
@@ -4879,9 +4899,7 @@
     let list = mode === "live" ? JOGOS.filter(j => cov.includes(j.slug) && jst(j).state === "in") : JOGOS.filter(j => j.data === day && cov.includes(j.slug));
     if (!list.length) return `<div class="empty">${mode === "live" ? "Nenhum jogo ao vivo agora." : pastBusy ? "Carregando jogos..." : JOGOS.length ? "Nenhum jogo neste dia." : jogosLoading ? "Carregando jogos..." : "Nenhum jogo encontrado."}</div>`;
     if (mode === "hora")
-      return `<div class="aglist jgl">${list
-        .slice()
-        .sort((a, b) => (a.inicio || a.hora || "").localeCompare(b.inicio || b.hora || ""))
+      return `<div class="aglist jgl">${horaSort(list)
         .map(j => rowFn(j, false))
         .join("")}</div>`;
     const favC = state.favComps || [];
@@ -5686,9 +5704,8 @@
     if (tvShown && shown !== tvShown) toTop(true);
     tvShown = shown;
     const cov = coveredSlugs();
-    const ord = j => j.inicio || j.data + "T" + (j.hora || "");
     // Jogo encerrado sai da Programação (o canal continua no card da partida)
-    const list = JOGOS.filter(j => j.data === tvDay && tvTexto(TV[j.id]) && cov.includes(j.slug) && jst(j).state !== "post").sort((a, b) => ord(a).localeCompare(ord(b)));
+    const list = horaSort(JOGOS.filter(j => j.data === tvDay && tvTexto(TV[j.id]) && cov.includes(j.slug) && jst(j).state !== "post"));
     const chips = dias
       .map(d => {
         const x = new Date(d + "T12:00");
