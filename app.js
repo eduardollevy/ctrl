@@ -3240,7 +3240,7 @@
         d.oddManual !== undefined && d.oddManual !== null && d.oddManual !== "" ? Number(d.oddManual).toFixed(2) : "";
     const el = openFull(
       formShell(
-        edit ? "Entrada" : "Nova entrada",
+        edit || src ? "" : "Nova entrada",
         edit ? "Salvar" : "Adicionar entrada",
         edit,
         "Excluir entrada"
@@ -5100,7 +5100,7 @@
     if (!j) return;
     let S = null,
       stop = null;
-    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">Partida</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="blk" id="jd"></div></div></div>`);
+    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl"></h1><button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
     const draw = () => {
       if (!el.isConnected) return;
@@ -5109,10 +5109,13 @@
       const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j, S), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = !!starredOf(j.id);
+      const tb = el.querySelector(".jdtop");
+      tb.classList.toggle("on", st);
+      tb.innerHTML = STAR(st);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
  ${venueHtml(v)}${tvHtml(j.id)}
- <div class="anh anfx"><div class="ans anf"><button class="jdstar${st ? " on" : ""}" type="button" data-jds>${STAR(st)}${st ? "Na Agenda" : "Colocar na Agenda"}</button>${sofa}</div></div>`;
+ ${sofa ? `<div class="anh anfx"><div class="ans anf">${sofa}</div></div>` : ""}`;
       el.querySelector("#jd").innerHTML = html;
       putGoals(el.querySelector("#an-h"), L.g || (S ? goalsOf(S) : null));
     };
@@ -5150,7 +5153,7 @@
         stop && stop();
         const b = e.target.closest("[data-jds]");
         b.classList.add("on");
-        b.innerHTML = `${STAR(true)}Na Agenda`;
+        b.innerHTML = STAR(true);
         setTimeout(() => {
           if (!el.isConnected) return;
           openAn(r);
@@ -6297,7 +6300,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const d = r ? { ...r } : { ...jogoBase(j), sup: "", tags: [], sofa: "" };
     d.tags = tagIds(d).slice();
     delete d.tag;
-    const el = openFull(formShell(edit ? "Análise" : "Nova análise", edit ? "Salvar" : "Adicionar análise", edit, "Excluir análise"));
+    const el = openFull(formShell(edit ? "" : "Nova análise", edit ? "Salvar" : "Adicionar análise", edit, "Excluir análise"));
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
     inBlock(el);
     el.classList.add("two", "anx");
