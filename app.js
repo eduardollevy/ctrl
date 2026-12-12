@@ -3274,6 +3274,7 @@
         extra: ""
       });
       hd.classList.toggle("jdlive", !!(LV && LV.live));
+      putGoals(hd, GL);
       el.querySelector("#an-f").innerHTML = (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/#id:\d+/.test((an && an.sofa) || d.sofa || "") ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : "");
     };
     head();
