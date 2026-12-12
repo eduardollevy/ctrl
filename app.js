@@ -4843,6 +4843,7 @@
     const el = byId("view-jogos");
     if (!el || currentTab !== "jogos" || !el.querySelector(".agbody")) return renderJogos();
     const body = el.querySelector(".agbody");
+    if (jgAncora) requestAnimationFrame(() => ancoraJogos(el));
     const lc = el.querySelector(".jglc");
     if (lc && lc.textContent !== liveTxt()) lc.textContent = liveTxt();
     const tmp = document.createElement("div");
@@ -5701,13 +5702,37 @@
     pulling = false;
 
   let jgFx = null,
-    tvFx = null;
+    tvFx = null,
+    jgAncora = false,
+    jgSpH = 0;
+
+  function ancoraJogos(el) {
+    const sp = el.querySelector(".jgsp");
+    if (!jgAncora || jgMode !== "hora" || jgDay !== todayIso() || jgSearch.trim()) return;
+    const rows = [...el.querySelectorAll(".agbody .jgr[data-jd]")];
+    if (!rows.length) return;
+    jgAncora = false;
+    jgSpH = 0;
+    if (sp) sp.style.height = "0px";
+    const alvo = rows.find(r => r.classList.contains("lv")) || rows.find(r => !r.querySelector(".jgfim,.jgx"));
+    if (!alvo) return;
+    const lista = alvo.closest(".aglist"),
+      cab = lista && lista.firstElementChild === alvo && lista.previousElementSibling && lista.previousElementSibling.classList.contains("jgh") ? lista.previousElementSibling : alvo;
+    if (cab === rows[0] || (cab.nextElementSibling && cab.nextElementSibling.firstElementChild === rows[0])) return;
+    const se = document.scrollingElement || document.documentElement,
+      topo = cab.getBoundingClientRect().top + se.scrollTop - 8,
+      falta = innerHeight - (el.querySelector(".agbody").getBoundingClientRect().bottom - cab.getBoundingClientRect().top);
+    if (sp && falta > 0) sp.style.height = (jgSpH = Math.ceil(falta)) + "px";
+    se.scrollTo({ top: Math.max(0, topo), behavior: "auto" });
+  }
+
   function renderJogos() {
     const el = byId("view-jogos");
     if (!el) return;
     if (!jgDay) jgDay = todayIso();
     const shown = jgDay + "|" + jgMode;
-    if (jgShown && shown !== jgShown) toTop(true);
+    if (shown !== jgShown) jgAncora = jgMode === "hora" && jgDay === todayIso();
+    if (jgShown && shown !== jgShown && !jgAncora) toTop(true);
     if (shown !== jgShown) setTimeout(() => preloadLogos([addDays(jgDay, -1), addDays(jgDay, 1)]), 300);
     jgShown = shown;
     keepFocus(() => {
@@ -5736,7 +5761,7 @@
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
  ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase()}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
- <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
+ <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div><div class="jgsp" style="height:${jgMode === "hora" ? jgSpH : 0}px"></div>`;
       applySlide(el.querySelector(".agbody"));
       if (jgFx) trocaFx(el, ".agbody", jgFx[0], jgFx[1]);
       jgFx = null;
@@ -5796,7 +5821,10 @@
         if (c("[data-wk]", x => ((slideDir = Number(x.dataset.wk) > 0 ? "r" : "l"), (jgDay = addDays(jgDay, Number(x.dataset.wk))), renderJogos()))) return;
         if (c("[data-hoje]", () => pickDate(jgDay, v => ((jgDay = v), renderJogos()), "Calendário"))) return;
       };
-      requestAnimationFrame(() => agPlaceSel(el, jgDay, false));
+      requestAnimationFrame(() => {
+        agPlaceSel(el, jgDay, false);
+        ancoraJogos(el);
+      });
     });
   }
 
