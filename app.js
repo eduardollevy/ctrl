@@ -8486,6 +8486,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   toTop();
 
   const SPLASH_MIN = (() => {
+    if (document.documentElement.classList.contains("nosplash")) return 0;
     try {
       if (sessionStorage.getItem("app.upd")) {
         sessionStorage.removeItem("app.upd");
@@ -8523,7 +8524,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   function abreComLogos() {
     const hoje = todayIso();
     preloadLogos([addDays(hoje, -1), addDays(hoje, 1)]);
-    return preloadLogos([hoje], 3500).then(hideSplash, hideSplash);
+    return preloadLogos([hoje], document.documentElement.classList.contains("nosplash") ? 1500 : 3500).then(hideSplash, hideSplash);
   }
 
   boot().finally(abreComLogos);
