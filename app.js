@@ -5483,6 +5483,7 @@
         days = [...Array(7)].map((_, i) => addDays(ws, i)),
         sel = new Date(jgDay + "T12:00"),
         cov = coveredSlugs();
+      ensurePast(ws);
       const strip = days
         .map(d => {
           const x = new Date(d + "T12:00"),
