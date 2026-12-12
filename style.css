@@ -7143,16 +7143,22 @@ a.tmc:hover * {
 @keyframes fvIn{from{transform:scale(.85);opacity:.3}}
 @keyframes fvBye{from{transform:scale(1.05);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.stpop svg,.stoff svg,.string,.fvin,.fvbye{animation:none}}
-.jdf .jdtg{margin:6px 0 0;border-top:0}
-.jdf .jdtg .fc{padding:9px 0;border-bottom:0;min-height:0;gap:3px}
-.jdf .jdtg .fc .fk{font-size:12.5px;color:var(--muted)}
-.jdf .jdtg .fc .fv{font-size:15.5px;font-weight:600}
-.jdf .jdtg .fc .fv.ph{font-weight:500;color:var(--muted)}
-.jdf .jdtg .fc .tgs{gap:6px 16px}
 @media (min-width:900px){
 .full.two.inb .wrap,.jdf .wrap{max-width:none;margin:0}
 .full.two.inb .wrap > .top.ftop{padding:24px 24px 8px !important}
 .full.two.inb .blk{padding:0 24px 24px}
 .full.two.inb .foot{padding:0 24px 24px}
 }
-.full.jdf .jdtg .fc .fv{font-size:15.5px}
+.jtg{display:flex;flex-direction:column;gap:8px;margin:12px 0 0;min-width:0}
+.jtg .fk{font-size:12.5px;color:var(--muted)}
+.jtgl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1 * var(--px,0px));padding:2px var(--px,0px) 4px}
+.jtgl::-webkit-scrollbar{display:none}
+.jtp{flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line2);background:none;color:var(--muted);font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .25s,border-color .25s,color .25s,transform .2s var(--spring)}
+.jtp svg{flex:none;opacity:.45;transition:opacity .25s}
+.jtp.on{color:var(--text);border-color:var(--k);background:color-mix(in srgb,var(--k) 18%,transparent)}
+.jtp.on svg{opacity:1}
+.jtp:active{transform:scale(.94)}
+.jtp.add{padding:0 10px;border-style:dashed}
+.jtp.add svg{opacity:1}
+.tpop{animation:tPop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tPop{40%{transform:scale(1.1)}}

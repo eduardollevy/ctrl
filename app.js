@@ -5178,9 +5178,12 @@
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
  ${venueHtml(v)}${tvHtml(j.id)}
- <div class="fg jdtg"><button class="fc fw" type="button" data-jtag><span class="fk">Tags</span><span class="fv fvi${st && tagIds(st).length ? "" : " ph"}">${st && tagIds(st).length ? tagsFull(st, 18) : "Nenhuma"}</span></button></div>
- ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Fazer entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
+ <div class="jtg"><span class="fk">Tags</span><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>
+ ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Lançar entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
+      const ol = el.querySelector(".jtgl"),
+        sl = ol ? ol.scrollLeft : 0;
       el.querySelector("#jd").innerHTML = html;
+      if (sl) el.querySelector(".jtgl").scrollLeft = sl;
       putGoals(el.querySelector("#an-h"), L.g || (S ? goalsOf(S) : null));
     };
     draw();
@@ -5218,18 +5221,34 @@
         if (fz) fz.classList.add("fvin");
         return;
       }
-      if (e.target.closest("[data-jtag]")) {
-        const r0 = starredOf(j.id);
-        pickTags(r0 ? tagIds(r0) : [], v => {
-          if (!v.length && !starredOf(j.id)) return;
-          const r = starredOf(j.id) || toggleJogo(j.id);
-          if (!r) return;
-          r.tags = v;
-          delete r.tag;
-          persist();
-          renderTabs();
+      const tg = e.target.closest("[data-tg]");
+      if (tg) {
+        const novo = !starredOf(j.id);
+        const r = starredOf(j.id) || toggleJogo(j.id);
+        if (!r) return;
+        const id = tg.dataset.tg,
+          l = tagIds(r);
+        r.tags = l.includes(id) ? l.filter(x => x !== id) : [...l, id];
+        delete r.tag;
+        persist();
+        renderTabs();
+        draw();
+        const nb = el.querySelector(`[data-tg="${id}"]`);
+        if (nb) nb.classList.add("tpop");
+        if (novo) starPop(el.querySelector(".jdtop"), true);
+        return;
+      }
+      if (e.target.closest("[data-tgnew]")) {
+        const n0 = (state.tags || []).length;
+        editTag(null, () => {
           draw();
-          if (!r0) starPop(el.querySelector(".jdtop"), true);
+          if ((state.tags || []).length > n0) {
+            const x = el.querySelector(`[data-tg="${state.tags[state.tags.length - 1].id}"]`);
+            if (x) {
+              x.scrollIntoView({ inline: "nearest", block: "nearest" });
+              x.classList.add("tpop");
+            }
+          }
         });
         return;
       }
