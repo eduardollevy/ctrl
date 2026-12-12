@@ -7101,3 +7101,5 @@ a.tmc:hover * {
 :root:not([data-theme="light"]) .crest img[src$="/unique-tournament/182/image"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/9.png"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/96.png"]{filter:brightness(0) invert(1)}
+:root:not([data-theme="light"]) .crest:has(img[src$="/unique-tournament/17/image"])::before{content:"";position:absolute;inset:0;background:#fff;pointer-events:none;clip-path:polygon(35.8% 27.5%, 50.0% 23.3%, 60.0% 23.3%, 70.0% 27.5%, 74.2% 33.3%, 76.3% 40.0%, 75.3% 50.0%, 76.3% 60.0%, 75.0% 66.7%, 69.2% 70.0%, 62.5% 69.2%, 57.5% 61.7%, 53.3% 51.7%, 41.7% 40.8%, 37.0% 34.2%)}
+:root:not([data-theme="light"]) .crest img[src$="/unique-tournament/17/image"]{position:relative}
