@@ -2063,7 +2063,13 @@
     }, 1500);
   }
 
-  let sideCollapsed = true;
+  let sideCollapsed = (() => {
+    try {
+      return localStorage.getItem("ctrl.side") !== "0";
+    } catch (e) {
+      return true;
+    }
+  })();
   let sidePeekT = 0,
     sideNoPeek = false,
     sideTipT = 0,
@@ -2178,6 +2184,7 @@
       if (e.target === sb) sidePill();
     });
     document.documentElement.classList.toggle("sbcol", sideCollapsed);
+    setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove("notr"))), 300);
     sb.addEventListener("click", e => {
       hideSideTip();
       const t = e.target.closest("[data-t]");
