@@ -8504,21 +8504,14 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       return;
     }
     clearTimeout(SPLASH_T);
-    marcaVisto();
+    try {
+      sessionStorage.setItem("ctrl.aberto", "1");
+    } catch (e) {}
     const el = document.getElementById("splash");
     if (!el || el.classList.contains("hide")) return;
     el.classList.add("hide");
     setTimeout(() => el.remove(), 500);
   }
-
-  function marcaVisto() {
-    try {
-      localStorage.setItem("ctrl.visto", String(Date.now()));
-    } catch (e) {}
-  }
-  document.addEventListener("visibilitychange", marcaVisto);
-  window.addEventListener("pagehide", marcaVisto);
-  setInterval(() => document.visibilityState === "visible" && marcaVisto(), 60000);
 
   function abreComLogos() {
     const hoje = todayIso();
