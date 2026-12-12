@@ -3109,11 +3109,12 @@
     });
   }
 
-  function pickDate(cur, cb, title, marks) {
+  function pickDate(cur, cb, title, marks, legenda) {
     let v = new Date((cur || todayIso()) + "T12:00");
     v = new Date(v.getFullYear(), v.getMonth(), 1);
     const today = todayIso();
-    const sh = openSheet(title || "Data", `<div class="mcal"></div>`);
+    const sh = openSheet(title || "Data", `<div class="mcal mc2"></div>`);
+    sh.classList.add("topsh");
     const box = sh.querySelector(".mcal");
     const draw = () => {
       const y = v.getFullYear(),
@@ -3126,7 +3127,7 @@
         const ds = isoDate(y, m, d);
         g += `<button type="button" data-d="${ds}" class="${ds === cur ? "s" : ""}${ds === today ? " t" : ""}${marks && marks.has(ds) ? " mk" : ""}">${d}</button>`;
       }
-      box.innerHTML = `<div class="h"><b>${MONTHS[m]} de ${y}</b><button class="ib flat" type="button" data-m="-1" aria-label="Mês anterior">${icon("left", 20)}</button><button class="ib flat" type="button" data-m="1" aria-label="Próximo mês">${icon("right", 20)}</button></div><div class="g">${["S", "T", "Q", "Q", "S", "S", "D"].map(x => `<span>${x}</span>`).join("")}${g}</div><button class="btn o" type="button" data-d="${today}" style="margin-top:12px">Hoje</button>`;
+      box.innerHTML = `<div class="h"><button class="ib flat" type="button" data-m="-1" aria-label="Mês anterior">${icon("left", 22)}</button><b>${MONTHS[m].toLowerCase()} de ${y}</b><button class="ib flat" type="button" data-m="1" aria-label="Próximo mês">${icon("right", 22)}</button></div><div class="wk">${["seg.", "ter.", "qua.", "qui.", "sex.", "sáb.", "dom."].map(x => `<span>${x}</span>`).join("")}</div><div class="g">${g}</div>${legenda ? `<p class="lg"><i></i>${escapeHtml(legenda)}</p>` : ""}<div class="ft"><button class="hjb" type="button" data-d="${today}">Hoje</button></div>`;
     };
     draw();
     const move = (n, anim) => {
@@ -4866,6 +4867,13 @@
     return j => favT.includes(nm(j.mandante)) || favT.includes(nm(j.visitante)) || favT.includes(nm(teamOf(j.mandante) ? teamOf(j.mandante).name : "")) || favT.includes(nm(teamOf(j.visitante) ? teamOf(j.visitante).name : ""));
   }
 
+  function favDias() {
+    const favC = state.favComps || [],
+      isFavT = favTeamCheck(),
+      cov = coveredSlugs();
+    return new Set(JOGOS.filter(j => cov.includes(j.slug) && (favC.includes(j.slug) || isFavT(j) || !!starredOf(j.id))).map(j => j.data));
+  }
+
   function horaSort(list) {
     const favC = state.favComps || [];
     const isFavT = favTeamCheck();
@@ -5695,7 +5703,7 @@
         if (c("[data-jd]", x => openGame(x.dataset.jd))) return;
         if (c("[data-day]", x => ((slideDir = x.dataset.day > jgDay ? "r" : x.dataset.day < jgDay ? "l" : ""), (jgDay = x.dataset.day), renderJogos()))) return;
         if (c("[data-wk]", x => ((slideDir = Number(x.dataset.wk) > 0 ? "r" : "l"), (jgDay = addDays(jgDay, Number(x.dataset.wk))), renderJogos()))) return;
-        if (c("[data-hoje]", () => pickDate(jgDay, v => ((jgDay = v), renderJogos()), "Escolher data"))) return;
+        if (c("[data-hoje]", () => pickDate(jgDay, v => ((jgDay = v), renderJogos()), "Calendário", favDias(), "Dias com jogos dos seus favoritos"))) return;
       };
       requestAnimationFrame(() => agPlaceSel(el, jgDay, false));
     });
@@ -5935,7 +5943,7 @@
         if (c("[data-wk]", x => agGo(addDays(agDay, Number(x.dataset.wk))))) return;
         if (
           c("[data-hoje]", () =>
-            pickDate(agDay, v => agGo(v, agView === "lista" ? null : agView), "Escolher data", new Set(state.analyses.map(r => r.date)))
+            pickDate(agDay, v => agGo(v, agView === "lista" ? null : agView), "Calendário", new Set(state.analyses.map(r => r.date)), "Dias com análises")
           )
         )
           return;
