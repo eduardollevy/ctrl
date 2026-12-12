@@ -2403,7 +2403,8 @@
   function setupNavDrag() {
     const nav = byId("nav");
     nav.addEventListener("pointerdown", e => {
-      if (e.button > 0 || e.target.closest(".bplus")) {
+      const bn = nav.querySelector(".bn");
+      if (e.button > 0 || e.target.closest(".bplus") || (bn && e.clientY > bn.getBoundingClientRect().bottom)) {
         navDrag.g = null;
         return;
       }
@@ -2464,11 +2465,11 @@
           } catch (_) {}
       }
     });
-    const end = () => {
+    const end = e => {
       const g = navDrag.g;
       navDrag.g = null;
       if (!g || !g.drag) return;
-      const t = g.hot;
+      const t = e && e.type === "pointerup" ? g.hot : null;
       nav.classList.remove("dragging");
       byId("navInd").style.transform = "";
       nav.querySelectorAll(".bn.hot").forEach(b => b.classList.remove("hot"));
@@ -2851,7 +2852,10 @@
       }
     };
     w.onpointerup = end;
-    w.onpointercancel = end;
+    w.onpointercancel = () => {
+      if (g) g.dx = 0;
+      end();
+    };
   }
 
   let entradasSearchOpen = false,
@@ -5473,11 +5477,12 @@
       },
       { passive: true }
     );
-    const end = () => {
+    const end = e => {
       if (!t) return;
       const el = t;
       t = null;
       if (lock !== "x") return;
+      if (e && e.type === "touchcancel") dx = 0;
       const dir = dx < 0 ? 1 : -1;
       if (Math.abs(dx) > 60 && can(dir)) {
         el.style.transition = "transform .16s cubic-bezier(.4,0,1,1), opacity .16s";
@@ -8084,13 +8089,13 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
 
   let EDGE_ANIM = 0;
 
-  function edgeEnd() {
+  function edgeEnd(e) {
     const E = EDGE;
     EDGE = null;
     if (!E || E.axis !== "x") return;
     EDGE_ANIM++;
     const w = innerWidth,
-      commit = E.dx > w * 0.33 || (E.v > 0.35 && E.dx > 30);
+      commit = !(e && e.type === "touchcancel") && (E.dx > w * 0.33 || (E.v > 0.35 && E.dx > 30));
     const left = commit ? w - E.dx : E.dx,
       ms = Math.round(Math.max(160, Math.min(340, (left / Math.max(0.9, Math.abs(E.v))) * 1.4))),
       ease = "cubic-bezier(.25,.9,.3,1)";
@@ -8182,7 +8187,18 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   document.addEventListener("touchend", () => healSoon(), { passive: true });
   document.addEventListener("touchcancel", () => healSoon(), { passive: true });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) healSoon(50);
+    if (!document.hidden) return healSoon(50);
+    const nav = byId("nav");
+    if (navDrag.g) {
+      navDrag.g = null;
+      if (nav) {
+        nav.classList.remove("dragging");
+        nav.querySelectorAll(".bn.hot").forEach(b => b.classList.remove("hot"));
+      }
+      byId("navInd") && (byId("navInd").style.transform = "");
+      placeInd();
+    }
+    if (EDGE) edgeEnd({ type: "touchcancel" });
   });
   addEventListener("pageshow", () => healSoon(50));
   addEventListener("resize", () => healSoon(200));
