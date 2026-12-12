@@ -2254,22 +2254,16 @@ button.fc:active {
 }
 
 .splash > * {
-  animation: spIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: spIn 0.7s ease-out both;
 }
 
-.splash > .sp-t {
-  animation-delay: 0.08s;
-}
-
-.splash.hide > * {
-  transform: scale(1.04);
-  transition: transform 0.45s ease;
+:root:not([data-theme="light"]) .splash {
+  background: #000;
 }
 
 @keyframes spIn {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.94);
   }
 }
 
