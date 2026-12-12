@@ -7149,3 +7149,10 @@ a.tmc:hover * {
 .jdf .jdtg .fc .fv{font-size:15.5px;font-weight:600}
 .jdf .jdtg .fc .fv.ph{font-weight:500;color:var(--muted)}
 .jdf .jdtg .fc .tgs{gap:6px 16px}
+@media (min-width:900px){
+.full.two.inb .wrap,.jdf .wrap{max-width:none;margin:0}
+.full.two.inb .wrap > .top.ftop{padding:24px 24px 8px !important}
+.full.two.inb .blk{padding:0 24px 24px}
+.full.two.inb .foot{padding:0 24px 24px}
+}
+.full.jdf .jdtg .fc .fv{font-size:15.5px}

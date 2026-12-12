@@ -2123,7 +2123,6 @@
       analises: "Agenda " + K("g", "a"),
       entradas: "Entradas " + K("g", "e"),
       config: "Ajustes " + K("g", "j"),
-      new: "Colocar jogo na Agenda " + K("n"),
       today: `Ir para hoje <em>${WDAY[n.getDay()].slice(0, 3)}, ${pad2(n.getDate())}/${pad2(n.getMonth() + 1)}</em> ` + K("t"),
       abrir: "Abrir barra lateral " + K("ctrl", "\\"),
       toggle: "Recolher barra lateral " + K("ctrl", "\\")
@@ -2995,11 +2994,10 @@
     notifyUndoable(k === "w" ? "Entrada ganha" : k === "v" ? "Entrada devolvida" : "Entrada perdida");
   }
 
-  let swapOpen = false;
 
   function openFull(html) {
     const el = document.createElement("div");
-    el.className = "full" + (swapOpen ? " swap" : "");
+    el.className = "full";
     el.innerHTML = `<div class="fbox">${html}</div>`;
     byId("layer").appendChild(el);
     document.documentElement.classList.add("ov-open", "fopen");
@@ -3255,7 +3253,7 @@
 
   function openBet(b, j, src) {
     const edit = !!b;
-    if (!b && !j && !src) return pickJogo("bet");
+    if (!b && !j && !src) return;
     const d = b
       ? { ...b }
       : {
@@ -3805,36 +3803,6 @@
     const alt = compAlt(c, src);
     const first = src || alt;
     return `<span class="crest cl" style="--s:${s}px">${first ? `<img src="${escapeHtml(first)}" alt="" referrerpolicy="no-referrer"${src && alt ? ` data-alt="${escapeHtml(alt)}"` : ""} data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
-  }
-
-  function titleSwitch(el, kind, j) {
-    const h = el.querySelector(".ftop .ttl");
-    if (!h) return;
-    h.innerHTML = `<button class="tsw" type="button" aria-haspopup="menu">${kind === "an" ? "Nova análise" : "Nova entrada"}${icon("down", 18)}</button>`;
-    h.querySelector(".tsw").onclick = e => {
-      e.stopPropagation();
-      const old = el.querySelector(".tsm");
-      if (old) return old.remove();
-      h.insertAdjacentHTML("beforeend", `<div class="tsm" role="menu">${[["an", "Nova análise"], ["bet", "Nova entrada"]].map(o => `<button type="button" role="menuitem" data-sw="${o[0]}" class="${o[0] === kind ? "on" : ""}">${escapeHtml(o[1])}${o[0] === kind ? icon("check", 16) : ""}</button>`).join("")}</div>`);
-      const m = h.querySelector(".tsm");
-      const off = ev => {
-        if (!m.contains(ev.target)) {
-          m.remove();
-          document.removeEventListener("pointerdown", off, true);
-        }
-      };
-      document.addEventListener("pointerdown", off, true);
-      m.onclick = ev => {
-        const b = ev.target.closest("[data-sw]");
-        if (!b) return;
-        document.removeEventListener("pointerdown", off, true);
-        if (b.dataset.sw === kind) return m.remove();
-        swapOpen = true;
-        b.dataset.sw === "an" ? openAn(null, j) : openBet(null, j);
-        swapOpen = false;
-        el.remove();
-      };
-    };
   }
 
   function stackTeams(h, a) {
@@ -5210,7 +5178,7 @@
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
  ${venueHtml(v)}${tvHtml(j.id)}
- ${st ? `<div class="fg jdtg"><button class="fc fw" type="button" data-jtag><span class="fk">Tags</span><span class="fv fvi${tagIds(st).length ? "" : " ph"}">${tagIds(st).length ? tagsFull(st, 18) : "Nenhuma"}</span></button></div>` : ""}
+ <div class="fg jdtg"><button class="fc fw" type="button" data-jtag><span class="fk">Tags</span><span class="fv fvi${st && tagIds(st).length ? "" : " ph"}">${st && tagIds(st).length ? tagsFull(st, 18) : "Nenhuma"}</span></button></div>
  ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Fazer entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
       el.querySelector("#jd").innerHTML = html;
       putGoals(el.querySelector("#an-h"), L.g || (S ? goalsOf(S) : null));
@@ -5251,14 +5219,17 @@
         return;
       }
       if (e.target.closest("[data-jtag]")) {
-        const r = starredOf(j.id);
-        if (!r) return;
-        pickTags(tagIds(r), v => {
+        const r0 = starredOf(j.id);
+        pickTags(r0 ? tagIds(r0) : [], v => {
+          if (!v.length && !starredOf(j.id)) return;
+          const r = starredOf(j.id) || toggleJogo(j.id);
+          if (!r) return;
           r.tags = v;
           delete r.tag;
           persist();
           renderTabs();
           draw();
+          if (!r0) starPop(el.querySelector(".jdtop"), true);
         });
         return;
       }
@@ -5911,52 +5882,6 @@
     }
   }
 
-  // + : escolhe o jogo da lista coberta e abre a análise (ou entrada) já preenchida
-  function pickJogo(kind) {
-    loadJogos();
-    let day = todayIso(),
-      q = "";
-    const row = j => {
-      const st = starredOf(j.id);
-      return `<button class="jgr pkr" type="button" data-pj="${j.id}"><span class="agrt num">${escapeHtml(j.hora || "")}</span><span class="agst jgst"><span>${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em>${escapeHtml(j.mandante)}</em></span><span>${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em>${escapeHtml(j.visitante)}</em></span></span>${st ? `<span class="jgstar on">${STAR(true)}</span>` : ""}</button>`;
-    };
-    const sh = openSheet(kind === "bet" ? "Nova entrada" : "Colocar na Agenda", `<div class="srch">${icon("search", 18)}<input id="pj-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar"></div><div class="pjd"></div><div class="pjl"></div>`);
-    sh.classList.add("pjsh");
-    const draw = () => {
-      const days = [...Array(8)].map((_, i) => addDays(todayIso(), i - 1));
-      sh.querySelector(".pjd").innerHTML = days
-        .map(d => {
-          const x = new Date(d + "T12:00");
-          return `<button class="tf${d === day ? " on" : ""}" type="button" data-pd="${d}">${d === todayIso() ? "Hoje" : DOW[(x.getDay() + 6) % 7] + " " + x.getDate()}</button>`;
-        })
-        .join("");
-      sh.querySelector(".pjl").innerHTML = jogosHtml(day, q, row);
-    };
-    draw();
-    sh.querySelector("#pj-q").oninput = e => {
-      q = e.target.value;
-      draw();
-    };
-    sh.addEventListener("click", e => {
-      const d = e.target.closest("[data-pd]");
-      if (d) {
-        day = d.dataset.pd;
-        return draw();
-      }
-      const b = e.target.closest("[data-pj]");
-      if (!b) return;
-      const j = JOGOS.find(x => x.id === b.dataset.pj);
-      if (!j) return;
-      closeSheet(sh);
-      setTimeout(() => {
-        if (kind === "bet") return openBet(null, j);
-        if (!starredOf(j.id)) toggleJogo(j.id);
-        openJogo(j.id);
-      }, 120);
-    });
-  }
-
-  // Período da semana mostrada na lista (exemplo: 7 a 13 dez, ou 29 dez a 4 jan)
   function weekRange(ws) {
     const a = new Date(ws + "T12:00"),
       b = new Date(addDays(ws, 6) + "T12:00");
@@ -6444,7 +6369,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const jg = r ? jogoOfRow(r) : j;
     if (jg && JOGOS.some(x => x.id === jg.id)) return openJogo(jg.id);
     const edit = !!r;
-    if (!r && !j) return pickJogo("an");
+    if (!r && !j) return;
     const d = r ? { ...r } : { ...jogoBase(j), sup: "", tags: [], sofa: "" };
     d.tags = tagIds(d).slice();
     delete d.tag;
@@ -6454,7 +6379,6 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     el.classList.add("two", "anx");
     // Estádio logo abaixo das tags (tags ficam entre os times e o estádio)
     el.querySelector("#f-grid").insertAdjacentHTML("afterend", `<div id="an-v"></div>`);
-    if (!edit) titleSwitch(el, "an", j);
     const cellI = (k, key, html, ph, full) => `<button class="fc${full ? " fw" : ""}" type="button" data-k="${key}"><span class="fk">${k}</span><span class="fv fvi${html ? "" : " ph"}">${html || ph}</span></button>`;
     let LV = null,
       GL = null;
