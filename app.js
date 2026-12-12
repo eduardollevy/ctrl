@@ -4607,7 +4607,28 @@
       hr = reds.h || 0;
       ar = reds.a || 0;
     }
-    return { state: t.state || "pre", clock: (st && st.displayClock) || "", det: t.shortDetail || "", ht: /HALFTIME/i.test(t.name || ""), nm: t.name || "", hs: h ? h.score : "", as: a ? a.score : "", hp: sh(h), ap: sh(a), hr, ar };
+    const v = { state: t.state || "pre", clock: (st && st.displayClock) || "", det: t.shortDetail || "", ht: /HALFTIME/i.test(t.name || ""), nm: t.name || "", hs: h ? h.score : "", as: a ? a.score : "", hp: sh(h), ap: sh(a), hr, ar };
+    if (Array.isArray(reds)) {
+      const g = goalsDet(reds, tid(h));
+      if (g.h.length + g.a.length === 0 ? Number(v.hs || 0) + Number(v.as || 0) === 0 : g.n === Number(v.hs || 0) + Number(v.as || 0)) v.g = { h: g.h, a: g.a };
+    }
+    return v;
+  }
+
+  function goalsDet(det, hid) {
+    const gl = { h: [], a: [], n: 0 };
+    det.forEach(d => {
+      if (!d || !d.scoringPlay || d.shootout) return;
+      const nm = ((d.athletesInvolved || [])[0] || {}).displayName || "Gol";
+      const ex = d.ownGoal ? " (contra)" : d.penaltyKick ? " (pên.)" : "";
+      const arr = gl[String((d.team && d.team.id) || "") === hid ? "h" : "a"];
+      const min = ((d.clock && d.clock.displayValue) || "") + ex;
+      const p = arr.find(x => x.n === nm);
+      if (p) p.m.push(min);
+      else arr.push({ n: nm, m: [min] });
+      gl.n++;
+    });
+    return gl;
   }
 
   // Vencedor do jogo encerrado: pelo placar ou, se empatou, pelos pênaltis ("h", "a" ou "")
@@ -4674,7 +4695,7 @@
           a = c.competitors.find(x => x.homeAway === "away");
         const v = liveFrom(e.status, h, a, c.details || []);
         const o = LIVE[e.id];
-        if (!o || o.state !== v.state || o.hs !== v.hs || o.as !== v.as || o.clock !== v.clock || o.nm !== v.nm || o.hp !== v.hp || o.ap !== v.ap || o.hr !== v.hr || o.ar !== v.ar) {
+        if (!o || o.state !== v.state || o.hs !== v.hs || o.as !== v.as || o.clock !== v.clock || o.nm !== v.nm || o.hp !== v.hp || o.ap !== v.ap || o.hr !== v.hr || o.ar !== v.ar || JSON.stringify(o.g) !== JSON.stringify(v.g)) {
           LIVE[e.id] = v;
           ch = true;
         }
@@ -4987,7 +5008,11 @@
       if (comp) {
         const h = comp.competitors.find(x => x.homeAway === "home"),
           a = comp.competitors.find(x => x.homeAway === "away");
+        const g0 = LIVE[j.id] && LIVE[j.id].g;
         LIVE[j.id] = liveFrom(comp.status, h, a, comp.details && comp.details.length ? comp.details : redsOf(S, h, a));
+        const g = goalsOf(S);
+        if (g.h.length + g.a.length || !(Number(LIVE[j.id].hs || 0) + Number(LIVE[j.id].as || 0))) LIVE[j.id].g = g;
+        else if (!LIVE[j.id].g && g0) LIVE[j.id].g = g0;
         saveLive();
       }
       if (!el.isConnected) return;
@@ -5005,8 +5030,8 @@
     const j = jogoOfRow(d);
     if (!j || j.data > todayIso()) return;
     const L0 = LIVE[j.id];
-    if (L0) cb(gameHeadInfo(j, L0, d.hora), null);
-    watchGame(j, el, (S, L) => cb(gameHeadInfo(j, L, d.hora), S ? goalsOf(S) : null));
+    if (L0) cb(gameHeadInfo(j, L0, d.hora), L0.g || null);
+    watchGame(j, el, (S, L) => cb(gameHeadInfo(j, L, d.hora), L.g || (S ? goalsOf(S) : null)));
   }
 
   // Texto e placar do cabeçalho conforme a situação do jogo
@@ -5064,7 +5089,7 @@
  ${venueHtml(v)}${tvHtml(j.id)}
  <div class="anh anfx"><div class="ans anf"><button class="jdstar${st ? " on" : ""}" type="button" data-jds>${STAR(st)}${st ? "Na Agenda" : "Colocar na Agenda"}</button>${sofa}</div></div>`;
       el.querySelector("#jd").innerHTML = html;
-      if (S) putGoals(el.querySelector("#an-h"), goalsOf(S));
+      putGoals(el.querySelector("#an-h"), L.g || (S ? goalsOf(S) : null));
     };
     draw();
     stop = watchGame(j, el, x => {
