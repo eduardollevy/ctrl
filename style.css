@@ -7172,3 +7172,4 @@ a.tmc:hover * {
 @media (max-width:899px){.full.two.inb #an-h{margin-top:10px}}
 .crest{overflow:visible !important}
 .jglg > span:not(.crest),.tvln > span:not(.crest),.jdttl > span:not(.crest){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.notr .sb,html.notr .shell,html.notr .sb-ind,html.notr .sb *{transition:none !important}
