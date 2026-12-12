@@ -4843,7 +4843,6 @@
     const el = byId("view-jogos");
     if (!el || currentTab !== "jogos" || !el.querySelector(".agbody")) return renderJogos();
     const body = el.querySelector(".agbody");
-    if (jgAncora) requestAnimationFrame(() => ancoraJogos(el));
     const lc = el.querySelector(".jglc");
     if (lc && lc.textContent !== liveTxt()) lc.textContent = liveTxt();
     const tmp = document.createElement("div");
@@ -4934,19 +4933,26 @@
     let list = mode === "live" ? JOGOS.filter(j => cov.includes(j.slug) && jst(j).state === "in") : JOGOS.filter(j => j.data === day && cov.includes(j.slug));
     if (!list.length) return `<div class="empty">${mode === "live" ? "Nenhum jogo ao vivo agora." : pastBusy ? "Carregando jogos..." : JOGOS.length ? "Nenhum jogo neste dia." : jogosLoading ? "Carregando jogos..." : "Nenhum jogo encontrado."}</div>`;
     if (mode === "hora") {
-      const hs = horaSort(list),
-        bl = [];
-      hs.forEach(j => {
-        const u = bl[bl.length - 1];
-        if (u && u.sl === j.slug) u.js.push(j);
-        else bl.push({ sl: j.slug, js: [j] });
-      });
-      return bl
-        .map(b => {
-          const nm = ligaNome(b.sl);
-          return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(b.sl)}" aria-label="Ver jogos de ${escapeHtml(nm)}">${compLogo(compRowOf(b.sl), 22)}<b>${escapeHtml(nm)}</b></button></div><div class="aglist jgl">${b.js.map(x => rowFn(x, false)).join("")}</div>`;
-        })
-        .join("");
+      const hs = horaSort(list);
+      const blocos = js => {
+        const bl = [];
+        js.forEach(j => {
+          const u = bl[bl.length - 1];
+          if (u && u.sl === j.slug) u.js.push(j);
+          else bl.push({ sl: j.slug, js: [j] });
+        });
+        return bl
+          .map(b => {
+            const nm = ligaNome(b.sl);
+            return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(b.sl)}" aria-label="Ver jogos de ${escapeHtml(nm)}">${compLogo(compRowOf(b.sl), 22)}<b>${escapeHtml(nm)}</b></button></div><div class="aglist jgl">${b.js.map(x => rowFn(x, false)).join("")}</div>`;
+          })
+          .join("");
+      };
+      let k = rowFn === jogoRow && day === todayIso() ? hs.findIndex(j => jst(j).state === "in") : -1;
+      if (k < 0 && rowFn === jogoRow && day === todayIso()) k = hs.findIndex(j => jst(j).state !== "post");
+      if (k <= 0) return blocos(hs);
+      const ocultos = jgOcultar;
+      return `<div class="jgold"${ocultos ? " hidden" : ""}>${blocos(hs.slice(0, k))}</div>${ocultos ? `<button class="jgver" type="button" data-jgver>${icon("down", 14)}${k} ${k === 1 ? "jogo encerrado" : "jogos encerrados"}</button>` : ""}${blocos(hs.slice(k))}`;
     }
     const favC = state.favComps || [];
     const isFavT = favTeamCheck();
@@ -5703,27 +5709,20 @@
 
   let jgFx = null,
     tvFx = null,
-    jgAncora = false,
-    jgSpH = 0;
+    jgOcultar = false;
 
-  function ancoraJogos(el) {
-    const sp = el.querySelector(".jgsp");
-    if (!jgAncora || jgMode !== "hora" || jgDay !== todayIso() || jgSearch.trim()) return;
-    const rows = [...el.querySelectorAll(".agbody .jgr[data-jd]")];
-    if (!rows.length) return;
-    jgAncora = false;
-    jgSpH = 0;
-    if (sp) sp.style.height = "0px";
-    const alvo = rows.find(r => r.classList.contains("lv")) || rows.find(r => !r.querySelector(".jgfim,.jgx"));
-    if (!alvo) return;
-    const lista = alvo.closest(".aglist"),
-      cab = lista && lista.firstElementChild === alvo && lista.previousElementSibling && lista.previousElementSibling.classList.contains("jgh") ? lista.previousElementSibling : alvo;
-    if (cab === rows[0] || (cab.nextElementSibling && cab.nextElementSibling.firstElementChild === rows[0])) return;
-    const se = document.scrollingElement || document.documentElement,
-      topo = cab.getBoundingClientRect().top + se.scrollTop - 8,
-      falta = innerHeight - (el.querySelector(".agbody").getBoundingClientRect().bottom - cab.getBoundingClientRect().top);
-    if (sp && falta > 0) sp.style.height = (jgSpH = Math.ceil(falta)) + "px";
-    se.scrollTo({ top: Math.max(0, topo), behavior: "auto" });
+  function revelaEncerrados(el) {
+    const old = el && el.querySelector(".jgold[hidden]");
+    if (!old) return false;
+    jgOcultar = false;
+    const bt = el.querySelector(".jgver");
+    const y = pageY();
+    old.hidden = false;
+    const h = old.offsetHeight - (bt ? bt.offsetHeight : 0);
+    if (bt) bt.remove();
+    window.scrollTo(0, y + h);
+    document.body.scrollTop = y + h;
+    return true;
   }
 
   function renderJogos() {
@@ -5731,8 +5730,8 @@
     if (!el) return;
     if (!jgDay) jgDay = todayIso();
     const shown = jgDay + "|" + jgMode;
-    if (shown !== jgShown) jgAncora = jgMode === "hora" && jgDay === todayIso();
-    if (jgShown && shown !== jgShown && !jgAncora) toTop(true);
+    if (shown !== jgShown) jgOcultar = jgMode === "hora" && jgDay === todayIso();
+    if (jgShown && shown !== jgShown) toTop(true);
     if (shown !== jgShown) setTimeout(() => preloadLogos([addDays(jgDay, -1), addDays(jgDay, 1)]), 300);
     jgShown = shown;
     keepFocus(() => {
@@ -5761,12 +5760,24 @@
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
  ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase()}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
- <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div><div class="jgsp" style="height:${jgMode === "hora" ? jgSpH : 0}px"></div>`;
+ <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
       applySlide(el.querySelector(".agbody"));
       if (jgFx) trocaFx(el, ".agbody", jgFx[0], jgFx[1]);
       jgFx = null;
       if (!el.dataset.sw) {
         el.dataset.sw = "1";
+        let ty = 0,
+          rev = false;
+        el.addEventListener("wheel", e => e.deltaY < 0 && pageY() <= 0 && revelaEncerrados(el), { passive: true });
+        el.addEventListener("touchstart", e => ((ty = e.touches[0].clientY), (rev = false)), { capture: true, passive: true });
+        el.addEventListener(
+          "touchmove",
+          e => {
+            if (!rev && pageY() <= 0 && e.touches[0].clientY - ty > 6 && revelaEncerrados(el)) rev = true;
+            if (rev) e.stopPropagation();
+          },
+          { capture: true, passive: true }
+        );
         swipeNav(
           el,
           ".agbody",
@@ -5814,6 +5825,7 @@
           })
         )
           return;
+        if (c("[data-jgver]", () => revelaEncerrados(el))) return;
         if (c("[data-jg]", x => toggleJogo(x.dataset.jg))) return;
         if (c("[data-cmp]", x => openCompJogos(x.dataset.cmp))) return;
         if (c("[data-jd]", x => openGame(x.dataset.jd))) return;
@@ -5821,10 +5833,7 @@
         if (c("[data-wk]", x => ((slideDir = Number(x.dataset.wk) > 0 ? "r" : "l"), (jgDay = addDays(jgDay, Number(x.dataset.wk))), renderJogos()))) return;
         if (c("[data-hoje]", () => pickDate(jgDay, v => ((jgDay = v), renderJogos()), "Calendário"))) return;
       };
-      requestAnimationFrame(() => {
-        agPlaceSel(el, jgDay, false);
-        ancoraJogos(el);
-      });
+      requestAnimationFrame(() => agPlaceSel(el, jgDay, false));
     });
   }
 
