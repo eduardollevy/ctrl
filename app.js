@@ -2123,7 +2123,7 @@
       analises: "Agenda " + K("g", "a"),
       entradas: "Entradas " + K("g", "e"),
       config: "Ajustes " + K("g", "j"),
-      new: "Nova análise " + K("n"),
+      new: "Colocar jogo na Agenda " + K("n"),
       today: `Ir para hoje <em>${WDAY[n.getDay()].slice(0, 3)}, ${pad2(n.getDate())}/${pad2(n.getMonth() + 1)}</em> ` + K("t"),
       abrir: "Abrir barra lateral " + K("ctrl", "\\"),
       toggle: "Recolher barra lateral " + K("ctrl", "\\")
@@ -3279,7 +3279,6 @@
         "Excluir entrada"
       )
     );
-    if (!edit && !src) titleSwitch(el, "bet", j);
     el.classList.add("two");
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
     inBlock(el);
@@ -5204,14 +5203,15 @@
       const hi = gameHeadInfo(j, L);
       const head = evHead({ date: j.data, kick: j.hora, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j, S), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
-      const st = !!starredOf(j.id);
+      const st = starredOf(j.id);
       const tb = el.querySelector(".jdtop");
-      tb.classList.toggle("on", st);
-      tb.innerHTML = STAR(st);
+      tb.classList.toggle("on", !!st);
+      tb.innerHTML = STAR(!!st);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
  ${venueHtml(v)}${tvHtml(j.id)}
- ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st ? `<button class="sendb" type="button" data-fzan>Fazer análise${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
+ ${st ? `<div class="fg jdtg"><button class="fc fw" type="button" data-jtag><span class="fk">Tags</span><span class="fv fvi${tagIds(st).length ? "" : " ph"}">${tagIds(st).length ? tagsFull(st, 18) : "Nenhuma"}</span></button></div>` : ""}
+ ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Fazer entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
       el.querySelector("#jd").innerHTML = html;
       putGoals(el.querySelector("#an-h"), L.g || (S ? goalsOf(S) : null));
     };
@@ -5250,14 +5250,23 @@
         if (fz) fz.classList.add("fvin");
         return;
       }
+      if (e.target.closest("[data-jtag]")) {
+        const r = starredOf(j.id);
+        if (!r) return;
+        pickTags(tagIds(r), v => {
+          r.tags = v;
+          delete r.tag;
+          persist();
+          renderTabs();
+          draw();
+        });
+        return;
+      }
       if (e.target.closest("[data-fzan]")) {
         const r = starredOf(j.id);
         if (!r) return;
         stop && stop();
-        openAn(r);
-        const top = byId("layer").lastElementChild;
-        if (top && top !== el) top.classList.add("push");
-        setTimeout(() => el.remove(), 450);
+        goEntrada(r, el);
       }
     });
   }
@@ -5911,7 +5920,7 @@
       const st = starredOf(j.id);
       return `<button class="jgr pkr" type="button" data-pj="${j.id}"><span class="agrt num">${escapeHtml(j.hora || "")}</span><span class="agst jgst"><span>${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em>${escapeHtml(j.mandante)}</em></span><span>${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em>${escapeHtml(j.visitante)}</em></span></span>${st ? `<span class="jgstar on">${STAR(true)}</span>` : ""}</button>`;
     };
-    const sh = openSheet(kind === "bet" ? "Nova entrada" : "Nova análise", `<div class="srch">${icon("search", 18)}<input id="pj-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar"></div><div class="pjd"></div><div class="pjl"></div>`);
+    const sh = openSheet(kind === "bet" ? "Nova entrada" : "Colocar na Agenda", `<div class="srch">${icon("search", 18)}<input id="pj-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar"></div><div class="pjd"></div><div class="pjl"></div>`);
     sh.classList.add("pjsh");
     const draw = () => {
       const days = [...Array(8)].map((_, i) => addDays(todayIso(), i - 1));
@@ -5941,8 +5950,8 @@
       closeSheet(sh);
       setTimeout(() => {
         if (kind === "bet") return openBet(null, j);
-        const ex = starredOf(j.id);
-        ex ? openAn(ex) : openAn(null, j);
+        if (!starredOf(j.id)) toggleJogo(j.id);
+        openJogo(j.id);
       }, 120);
     });
   }
@@ -6432,6 +6441,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
   }
 
   function openAn(r, j) {
+    const jg = r ? jogoOfRow(r) : j;
+    if (jg && JOGOS.some(x => x.id === jg.id)) return openJogo(jg.id);
     const edit = !!r;
     if (!r && !j) return pickJogo("an");
     const d = r ? { ...r } : { ...jogoBase(j), sup: "", tags: [], sofa: "" };
