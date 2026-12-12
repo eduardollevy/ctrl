@@ -1855,7 +1855,6 @@
   }
 
   const ICN = {
-    share: '<path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
     swap: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/>',
     bola: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.6 2.6-1.4 4.3H9.8l-1.4-4.3z"/><path d="M12 3v4.6M15.6 10.2l4.8-1.5M14.2 14.5l2.9 4M9.8 14.5l-2.9 4M8.4 10.2 3.6 8.7"/>',
@@ -3178,252 +3177,6 @@
     });
   }
 
-  const SHARE_BTN = `<button class="ib flat shb" data-share type="button" aria-label="Compartilhar">${icon("share", 21)}</button>`;
-  function shareImgLoad(src) {
-    return new Promise(res => {
-      if (!src) return res(null);
-      const im = new Image();
-      const t = setTimeout(() => res(null), 4000);
-      im.crossOrigin = "anonymous";
-      im.referrerPolicy = "no-referrer";
-      im.onload = () => {
-        clearTimeout(t);
-        res(im);
-      };
-      im.onerror = () => {
-        clearTimeout(t);
-        res(null);
-      };
-      im.src = src + (/^data:/.test(src) ? "" : (src.includes("?") ? "&" : "?") + "cx=1");
-    });
-  }
-
-  function shareData(full) {
-    const node = full.querySelector(".blk");
-    const hd = node && node.querySelector(".anh");
-    if (!hd) return null;
-    const tx = x => (x ? x.textContent.replace(/\s+/g, " ").trim() : "");
-    const own = x => (x ? [...x.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").replace(/\s+/g, " ").trim() : "");
-    const anc = hd.querySelector(".anc");
-    const teams = [...hd.querySelectorAll(".anl .anm")].map(m => {
-      const g = m.querySelector(".ang"),
-        pen = g && g.querySelector(".pen"),
-        rc = m.querySelector(".rcd"),
-        nx = m.nextElementSibling;
-      return {
-        name: own(m.querySelector("b.grow")) || tx(m.querySelector("b.grow")),
-        img: (m.querySelector(".crest img") || {}).src || "",
-        ini: tx(m.querySelector(".crest > b")),
-        score: g ? own(g) : "",
-        pen: pen ? tx(pen) : "",
-        reds: rc ? Number(tx(rc)) || 1 : 0,
-        gols: nx && nx.classList.contains("jdgs") ? [...nx.querySelectorAll("span")].map(tx) : []
-      };
-    });
-    const rows = [];
-    node.querySelectorAll("#f-grid .fc").forEach(c => {
-      const v = c.querySelector(".fv");
-      if (!v || v.classList.contains("ph")) return;
-      const val = v.tagName === "INPUT" ? v.value.trim() : tx(v);
-      if (val) rows.push([tx(c.querySelector(".fk")), val]);
-    });
-    node.querySelectorAll(".jdir").forEach(r => {
-      const val = [tx(r.querySelector("b")), tx(r.querySelector("small"))].filter(Boolean).join(" · ");
-      if (val) rows.push([tx(r.querySelector("span")), val]);
-    });
-    return {
-      date: tx(hd.querySelector(".ant > span")).replace(/^./, c => c.toUpperCase()),
-      status: tx(hd.querySelector(".ant > b, .ant > .antb")),
-      live: !!node.querySelector(".jdlive"),
-      comp: anc ? tx(anc.querySelector("span:not(.crest):not(.chev)")) : "",
-      compImg: anc ? (anc.querySelector("img") || {}).src || "" : "",
-      fase: tx(hd.querySelector(".anfs")),
-      teams,
-      rows
-    };
-  }
-
-  async function shareImage(full) {
-    const d = shareData(full);
-    if (!d) return null;
-    const W = 1080,
-      P = 72,
-      F = 'Inter, -apple-system, "Helvetica Neue", sans-serif';
-    const C = { bg: "#0b0c0e", card: "#16181c", text: "#eceef2", mut: "#8b909a", line: "rgba(237,238,242,0.10)", red: "#e5484d", blue: "#2f6bff" };
-    const imgs = await Promise.all([d.compImg, ...d.teams.map(t => t.img)].map(shareImgLoad));
-    const cv = document.createElement("canvas");
-    cv.width = W;
-    cv.height = 4000;
-    const x = cv.getContext("2d");
-    x.fillStyle = C.bg;
-    x.fillRect(0, 0, W, cv.height);
-    x.textBaseline = "alphabetic";
-    const font = (w, s) => (x.font = `${w} ${s}px ${F}`);
-    const fit = (t, max) => {
-      if (x.measureText(t).width <= max) return t;
-      while (t.length > 1 && x.measureText(t + "…").width > max) t = t.slice(0, -1);
-      return t.trimEnd() + "…";
-    };
-    const pic = (im, cx, cy, s, ini) => {
-      if (im) {
-        const r = Math.min(s / im.naturalWidth, s / im.naturalHeight);
-        const w = im.naturalWidth * r,
-          h = im.naturalHeight * r;
-        x.drawImage(im, cx - w / 2, cy - h / 2, w, h);
-        return;
-      }
-      x.fillStyle = C.card;
-      x.beginPath();
-      x.arc(cx, cy, s / 2, 0, Math.PI * 2);
-      x.fill();
-      if (ini) {
-        font(700, Math.round(s * 0.34));
-        x.fillStyle = C.mut;
-        x.textAlign = "center";
-        x.fillText(ini, cx, cy + s * 0.12);
-        x.textAlign = "left";
-      }
-    };
-    let y = P;
-    if (d.comp) {
-      pic(imgs[0], P + 30, y + 30, 60, "");
-      font(700, 40);
-      x.fillStyle = C.text;
-      x.fillText(fit(d.comp, W - P * 2 - 84), P + 84, y + 44);
-      y += 60;
-      if (d.fase) {
-        font(500, 30);
-        x.fillStyle = C.mut;
-        x.fillText(fit(d.fase, W - P * 2 - 84), P + 84, y + 26);
-        y += 40;
-      }
-      y += 28;
-    }
-    font(500, 32);
-    x.fillStyle = C.mut;
-    x.fillText(fit(d.date, W - P * 2 - 260), P, y + 32);
-    font(700, 34);
-    x.fillStyle = d.live ? C.red : C.text;
-    x.textAlign = "right";
-    x.fillText(d.status, W - P, y + 32);
-    x.textAlign = "left";
-    y += 64;
-    x.fillStyle = C.line;
-    x.fillRect(P, y, W - P * 2, 2);
-    y += 40;
-    d.teams.forEach((t, i) => {
-      const cy = y + 50;
-      pic(imgs[i + 1], P + 50, cy, 100, t.ini);
-      font(700, 52);
-      const sw = t.score ? x.measureText(t.score).width : 0;
-      font(700, 50);
-      const nmax = W - P * 2 - 132 - sw - 60 - (t.reds ? 50 : 0);
-      const nm = fit(t.name, nmax);
-      x.fillStyle = C.text;
-      x.fillText(nm, P + 132, cy + 18);
-      if (t.reds) {
-        const rx = P + 132 + x.measureText(nm).width + 18;
-        x.fillStyle = C.red;
-        x.beginPath();
-        x.roundRect ? x.roundRect(rx, cy - 20, 24, 34, 4) : x.rect(rx, cy - 20, 24, 34);
-        x.fill();
-        if (t.reds > 1) {
-          font(700, 22);
-          x.fillStyle = "#fff";
-          x.textAlign = "center";
-          x.fillText(String(t.reds), rx + 12, cy + 5);
-          x.textAlign = "left";
-        }
-      }
-      if (t.score) {
-        font(700, 52);
-        x.fillStyle = d.live ? C.red : C.text;
-        x.textAlign = "right";
-        x.fillText(t.score, W - P, cy + 19);
-        if (t.pen) {
-          font(600, 30);
-          x.fillStyle = C.mut;
-          x.fillText(t.pen, W - P - sw - 14, cy + 17);
-        }
-        x.textAlign = "left";
-      }
-      y += 100;
-      font(500, 30);
-      x.fillStyle = C.mut;
-      t.gols.forEach(g => {
-        x.fillText(fit(g, W - P * 2 - 132), P + 132, y + 30);
-        y += 42;
-      });
-      y += i ? 24 : 34;
-    });
-    if (d.rows.length) {
-      x.fillStyle = C.line;
-      x.fillRect(P, y, W - P * 2, 2);
-      y += 20;
-      d.rows.forEach(r => {
-        font(500, 28);
-        x.fillStyle = C.mut;
-        x.fillText(fit(r[0], W - P * 2), P, y + 46);
-        font(600, 36);
-        x.fillStyle = C.text;
-        x.fillText(fit(r[1], W - P * 2), P, y + 94);
-        y += 124;
-      });
-    }
-    y += 24;
-    font(700, 28);
-    x.fillStyle = C.mut;
-    x.textAlign = "right";
-    x.fillText("Ctrl", W - P, y + 28);
-    x.textAlign = "left";
-    y += 28 + P;
-    const out = document.createElement("canvas");
-    out.width = W;
-    out.height = Math.ceil(y);
-    out.getContext("2d").drawImage(cv, 0, 0);
-    const b = await new Promise(r => out.toBlob(r, "image/png"));
-    return b ? new File([b], "ctrl.png", { type: "image/png" }) : null;
-  }
-
-  document.addEventListener("click", async e => {
-    const btn = e.target.closest && e.target.closest("[data-share]");
-    if (!btn) return;
-    const full = btn.closest(".full");
-    if (!full || btn.dataset.busy) return;
-    const send = async f => {
-      if (navigator.canShare && navigator.canShare({ files: [f] })) {
-        try {
-          await navigator.share({ files: [f] });
-          full._shareFile = null;
-        } catch (err) {
-          if (err && err.name === "NotAllowedError") {
-            full._shareFile = f;
-            showToast("Imagem pronta. Toque de novo para compartilhar");
-          }
-        }
-        return;
-      }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(f);
-      a.download = f.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    };
-    if (full._shareFile) return send(full._shareFile);
-    btn.dataset.busy = "1";
-    try {
-      const f = await shareImage(full);
-      if (!f) return showToast("Não consegui gerar a imagem");
-      await send(f);
-    } catch (err) {
-      showToast("Não consegui gerar a imagem");
-    } finally {
-      delete btn.dataset.busy;
-    }
-  });
-
   function topBar(mid, right) {
     return `<div class="top ftop bk"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button>${mid}${right || ""}</div>`;
   }
@@ -3501,7 +3254,6 @@
     el.classList.add("two");
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
     inBlock(el);
-    el.querySelector(".ftop").insertAdjacentHTML("beforeend", SHARE_BTN);
     const an = edit ? state.analyses.find(r => r.linkedBetId === b.id) : src || null;
     let LV = null,
       GL = null;
@@ -5352,7 +5104,7 @@
     if (!j) return;
     let S = null,
       stop = null;
-    const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `${SHARE_BTN}<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
+    const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
     const draw = () => {
       if (!el.isConnected) return;
@@ -6555,7 +6307,6 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const el = openFull(formShell(edit ? "" : "Nova análise", edit ? "Salvar" : "Adicionar análise", edit, "Excluir análise"));
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
     inBlock(el);
-    el.querySelector(".ftop").insertAdjacentHTML("beforeend", SHARE_BTN);
     el.classList.add("two", "anx");
     // Estádio logo abaixo das tags (tags ficam entre os times e o estádio)
     el.querySelector("#f-grid").insertAdjacentHTML("afterend", `<div id="an-v"></div>`);
