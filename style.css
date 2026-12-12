@@ -7143,3 +7143,9 @@ a.tmc:hover * {
 @keyframes fvIn{from{transform:scale(.85);opacity:.3}}
 @keyframes fvBye{from{transform:scale(1.05);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.stpop svg,.stoff svg,.string,.fvin,.fvbye{animation:none}}
+.jdf .jdtg{margin:6px 0 0;border-top:0}
+.jdf .jdtg .fc{padding:9px 0;border-bottom:0;min-height:0;gap:3px}
+.jdf .jdtg .fc .fk{font-size:12.5px;color:var(--muted)}
+.jdf .jdtg .fc .fv{font-size:15.5px;font-weight:600}
+.jdf .jdtg .fc .fv.ph{font-weight:500;color:var(--muted)}
+.jdf .jdtg .fc .tgs{gap:6px 16px}
