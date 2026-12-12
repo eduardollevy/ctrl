@@ -2650,6 +2650,7 @@
     if (fx === "prev" || fx === "next")
       el.querySelectorAll(".msl").forEach(x => x.classList.add(fx === "next" ? "slL" : "slR"));
     if (fx === "vals") el.querySelectorAll(".cv").forEach(x => x.classList.add("fl"));
+    if (fx === "rank") el.querySelectorAll(".rkg").forEach(x => x.classList.add(rankingScope === "all" ? "slL" : "slR"));
     segKnob("seg-v", fx ? prevV : null);
     segKnob("seg-rk", fx ? prevR : null);
     odo(byId("pval"), main);
@@ -2873,6 +2874,7 @@
       : "";
   }
 
+  let entFx = false;
   function renderEntradas() {
     const el = byId("view-entradas");
     if (!el) return;
@@ -2921,27 +2923,34 @@
             entradasFilterDate || todayIso(),
             d => {
               entradasFilterDate = d;
+              entFx = true;
               renderEntradas();
             },
             "Filtrar por data"
           );
       byId("ent-today").onclick = () => {
         entradasFilterDate = entradasFilterDate === todayIso() ? null : todayIso();
+        entFx = true;
         renderEntradas();
       };
       byId("ent-mand").onclick = () => {
         entradasMandante = !entradasMandante;
+        entFx = true;
         renderEntradas();
       };
       byId("ent-vis").onclick = () => {
         entradasVisitante = !entradasVisitante;
+        entFx = true;
         renderEntradas();
       };
       if (byId("ent-clear"))
         byId("ent-clear").onclick = () => {
           entradasFilterDate = null;
+          entFx = true;
           renderEntradas();
         };
+      if (entFx) trocaFx(el, "#ent-list", null, 1);
+      entFx = false;
       byId("ent-list").onclick = e => {
         const r = e.target.closest("[data-id]");
         if (!r) return;
@@ -3523,8 +3532,9 @@
   function agGo(day, view) {
     const od = agDay;
     if (view && view !== agView) {
+      const V = isDesk() ? AG_VIEWS : ["dia", "lista"];
+      agAnim = V.indexOf(view) > V.indexOf(agView) ? "vr" : "vl";
       agView = view;
-      agAnim = "f";
       toTop(true);
     }
     if (day && day !== od) {
@@ -3575,13 +3585,21 @@
       body = el.querySelector(".agbody"),
       wk = el.querySelector(".agweek");
     if (a && body) {
-      const c = a === "f" ? "a-f" : a.endsWith("l") ? "a-l" : "a-r";
-      body.classList.add(c);
-      if (a[0] === "w" && wk) wk.classList.add(c);
-      [...body.querySelectorAll(".agp, .aglh, .aglist > .agr")].slice(0, 28).forEach((x, i) => {
-        x.style.setProperty("--i", i);
-        x.classList.add("pin");
-      });
+      if (a[0] === "v") {
+        body.classList.add(a === "vr" ? "slL" : "slR");
+        [...body.querySelectorAll(".agp, .aglh, .aglist > .agr")].slice(0, 24).forEach((x, i) => {
+          x.style.setProperty("--pi", i);
+          x.classList.add("pin2");
+        });
+      } else {
+        const c = a === "f" ? "a-f" : a.endsWith("l") ? "a-l" : "a-r";
+        body.classList.add(c);
+        if (a[0] === "w" && wk) wk.classList.add(c);
+        [...body.querySelectorAll(".agp, .aglh, .aglist > .agr")].slice(0, 28).forEach((x, i) => {
+          x.style.setProperty("--i", i);
+          x.classList.add("pin");
+        });
+      }
     }
     agAnim = null;
     agPrevView = agView;
@@ -5471,6 +5489,24 @@
   // ===== Deslizar para os lados (dias na Agenda/Jogos, abas da partida) =====
   let slideDir = "";
 
+  function trocaFx(root, sel, de, para) {
+    const body = root && root.querySelector(sel);
+    if (!body || de === para) return;
+    const k = root.querySelector(".seg3 .k3");
+    if (k && typeof de === "number") {
+      k.style.transition = "none";
+      k.style.setProperty("--i", de);
+      void k.offsetWidth;
+      k.style.transition = "";
+      k.style.setProperty("--i", para);
+    }
+    body.classList.add(typeof de !== "number" ? "fl" : para > de ? "slL" : "slR");
+    [...body.querySelectorAll(".jgr,.jgh,.aglh,.jgdiv,.row.er,.agr,.agp")].slice(0, 24).forEach((x, i) => {
+      x.style.setProperty("--pi", i);
+      x.classList.add("pin2");
+    });
+  }
+
   function applySlide(t) {
     if (!t || !slideDir) return;
     t.classList.add("sin-" + slideDir);
@@ -5632,6 +5668,8 @@
   let jgShown = "",
     pulling = false;
 
+  let jgFx = null,
+    tvFx = null;
   function renderJogos() {
     const el = byId("view-jogos");
     if (!el) return;
@@ -5668,6 +5706,8 @@
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
       applySlide(el.querySelector(".agbody"));
+      if (jgFx) trocaFx(el, ".agbody", jgFx[0], jgFx[1]);
+      jgFx = null;
       if (!el.dataset.sw) {
         el.dataset.sw = "1";
         swipeNav(
@@ -5706,6 +5746,9 @@
         };
         if (
           c("[data-jm]", x => {
+            if (x.dataset.jm === jgMode) return;
+            const ids = ["liga", "hora", "live"];
+            jgFx = [ids.indexOf(jgMode), ids.indexOf(x.dataset.jm)];
             jgMode = x.dataset.jm;
             try {
               localStorage.setItem("ctrl.jgmode", jgMode);
@@ -5792,6 +5835,8 @@
  <div class="tvbar"><div class="tvd">${chips}</div>${seg}</div>
  <div class="agbody v-tv">${body}</div>`;
     applySlide(el.querySelector(".agbody"));
+    if (tvFx) trocaFx(el, ".agbody", tvFx[0], tvFx[1]);
+    tvFx = null;
     const on = el.querySelector(".tvd .tf.on"),
       bar = el.querySelector(".tvd");
     if (on && bar) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
@@ -5819,6 +5864,7 @@
         const m = t.closest("[data-tvm]");
         if (m) {
           if (m.dataset.tvm === tvMode) return;
+          tvFx = [tvMode === "canal" ? 1 : 0, m.dataset.tvm === "canal" ? 1 : 0];
           tvMode = m.dataset.tvm;
           try {
             localStorage.setItem("ctrl.tvmode", tvMode);

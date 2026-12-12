@@ -7129,3 +7129,5 @@ a.tmc:hover * {
 }
 @keyframes popDn{from{opacity:0;transform:translateY(-6px) scale(.96)}}
 .jglc{display:flex;align-items:center;min-height:32px;margin-left:auto;font-size:14px;font-weight:700;color:var(--neg);white-space:nowrap}
+.pin2{animation:agPop .42s var(--out) both;animation-delay:calc(var(--pi,0) * 18ms)}
+@media (prefers-reduced-motion:reduce){.pin2{animation:none}}
