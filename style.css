@@ -7107,3 +7107,24 @@ a.tmc:hover * {
 .ovl.topsh .sheet .hd{background:var(--bg);padding-top:10px;padding-bottom:6px}
 .ovl.topsh .sheet .hd h2{font-size:20px}
 @media (min-width:900px){.ovl.topsh .sheet{width:min(560px,100%)}}
+@media (min-width:900px){
+.ovl.topsh.pop{display:block;background:transparent !important;animation:none !important}
+.ovl.topsh.pop.out{animation:fadeOut .2s ease forwards !important}
+.ovl.topsh.pop .sheet{position:absolute;width:300px;padding:0;border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.35);transform-origin:top center;animation:popDn .28s var(--out)}
+.ovl.topsh.pop .sheet.up{transform-origin:bottom center}
+.ovl.topsh.pop.out .sheet{animation:none}
+.ovl.topsh.pop .sheet{overflow:hidden}
+.ovl.topsh.pop .sheet .hd{padding:10px 12px 2px;gap:6px;border-bottom:0;background:none}
+.ovl.topsh.pop .sheet .hd h2{font-size:15px}
+.ovl.topsh.pop .sheet .hd .ib{width:30px;height:30px}
+.ovl.topsh.pop .mcal.mc2{--px:10px;padding:0 0 10px}
+.ovl.topsh.pop .mc2 .h b{font-size:14px}
+.ovl.topsh.pop .mc2 .h .ib{width:30px;height:30px}
+.ovl.topsh.pop .mc2 .wk{padding:2px var(--px)}
+.ovl.topsh.pop .mc2 .wk span{font-size:11px}
+.ovl.topsh.pop .mc2 .g{row-gap:0}
+.ovl.topsh.pop .mc2 .g button{width:32px;height:32px;font-size:13.5px}
+.ovl.topsh.pop .mc2 .ft{margin-top:6px}
+.ovl.topsh.pop .mc2 .hjb{padding:6px 18px;font-size:13px;border-radius:8px}
+}
+@keyframes popDn{from{opacity:0;transform:translateY(-6px) scale(.96)}}

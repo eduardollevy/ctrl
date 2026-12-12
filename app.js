@@ -3047,7 +3047,7 @@
     setTimeout(() => {
       o.remove();
       if (!byId("layer").children.length) document.documentElement.classList.remove("ov-open");
-    }, o.classList.contains("topsh") ? 500 : 300);
+    }, o.classList.contains("pop") ? 220 : o.classList.contains("topsh") ? 500 : 300);
   }
 
   function closeTopLayer() {
@@ -3109,12 +3109,27 @@
     });
   }
 
+  let toqueEl = null;
+  document.addEventListener("pointerdown", e => (toqueEl = e.target), true);
+
   function pickDate(cur, cb, title) {
     let v = new Date((cur || todayIso()) + "T12:00");
     v = new Date(v.getFullYear(), v.getMonth(), 1);
     const today = todayIso();
     const sh = openSheet(title || "Data", `<div class="mcal mc2"></div>`);
     sh.classList.add("topsh");
+    const ae = toqueEl && toqueEl.closest && toqueEl.closest("button,[role=button],.hj");
+    if (isDesk() && ae && ae.isConnected) {
+      const r = ae.getBoundingClientRect(),
+        bx = sh.querySelector(".sheet"),
+        w = 300;
+      sh.classList.add("pop");
+      bx.style.left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 12)) + "px";
+      const h = bx.offsetHeight;
+      const top = r.bottom + 8 + h > innerHeight - 12 ? Math.max(12, r.top - 8 - h) : r.bottom + 8;
+      bx.style.top = top + "px";
+      if (top < r.top) bx.classList.add("up");
+    }
     const box = sh.querySelector(".mcal");
     const draw = () => {
       const y = v.getFullYear(),
