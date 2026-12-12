@@ -6574,18 +6574,18 @@ a.tmc:hover * {
 .full.two.inb .wrap{display:flex;flex-direction:column;flex:1;width:100%;max-width:640px;margin:0 auto}
 .full.two.inb .blk{flex:1;display:flex;flex-direction:column;padding:4px var(--px) 8px}
 .full.two.inb .anh{margin:0;padding:0;box-shadow:none;border:0;background:none;border-radius:0}
-.full.two.inb .ant{padding-bottom:14px;margin-bottom:6px;font-size:14px}
+.full.two.inb .ant{padding-bottom:10px;margin-bottom:6px;font-size:14px}
 .full.two.inb .ant b{font-size:17px}
-.full.two.inb .anc{padding:12px 0 6px;font-size:14px}
-.full.two.inb .anm{padding:10px 0;gap:14px}
-.full.two.inb .anm .crest{--s:46px !important}
+.full.two.inb .anc{padding:8px 0 4px;font-size:14px}
+.full.two.inb .anm{padding:8px 0;gap:14px}
+.full.two.inb .anm .crest{--s:42px !important}
 .full.two.inb .anm b{font-size:19px;font-weight:650}
-.full.two.inb #f-grid{margin:12px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;overflow:visible;column-gap:20px}
-.full.two.inb .fc{padding:12px 0;min-height:0;border-right:0;border-bottom:1px solid var(--line);gap:6px}
+.full.two.inb #f-grid{margin:8px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;overflow:visible;column-gap:20px}
+.full.two.inb .fc{padding:8px 0;min-height:0;border-right:0;border-bottom:1px solid var(--line);gap:6px}
 .full.two.inb .fc .fk{font-size:13px}
-.full.two.inb .fc .fv{font-size:18px}
+.full.two.inb .fc .fv{font-size:17px}
 .full.two.inb .fc .tgrow{gap:8px}
-.full.two.inb .anfx{margin-top:0;padding-top:14px}
+.full.two.inb .anfx{margin-top:0;padding-top:10px}
 .full.two.inb .anf{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0;padding:0 0 4px;border:0}
 .full.two.inb .anf:empty{display:none}
 .full.two.inb .anf .sfl{margin-left:auto}
@@ -6868,7 +6868,7 @@ a.tmc:hover * {
 
 /* Análise: times, tags, estádio. Tags no mesmo tamanho do bloco do estádio e sem linhas entre os blocos */
 .full.two.inb.anx #f-grid{margin:10px 0 0;border-top:0}
-.full.two.inb.anx .fc{padding:14px 0;border-bottom:0;gap:3px}
+.full.two.inb.anx .fc{padding:10px 0;border-bottom:0;gap:3px}
 .full.two.inb.anx .fc .fk{font-size:12.5px;color:var(--muted)}
 .full.two.inb.anx .fc .fv{font-size:15.5px;font-weight:600}
 .full.two.inb.anx .fc .fv.ph{font-weight:500;color:var(--muted)}
@@ -6877,6 +6877,7 @@ a.tmc:hover * {
 .full.two.inb .jdinfo{padding-top:0}
 .full.two.inb .jdir{border-bottom:0}
 .full.two.inb.anx .jdinfo:empty{display:none}
+.full.two.inb.anx .jdir{padding:10px 0}
 
 /* Agenda em lista: no celular as tags ficam à direita, no lugar dos botões; no computador, botões com as tags ao lado */
 .agr .agtf{display:none}
@@ -7094,3 +7095,5 @@ a.tmc:hover * {
 .jdf .ftop .jdtop:active{transform:scale(.88)}
 .ftop .shb{color:var(--muted)}
 .ftop .shb[data-busy]{opacity:.45}
+.full.two.inb .jdgs{padding-bottom:4px}
+@media (max-width:899px){.full.two .foot{flex-direction:row;align-items:center;gap:8px}.full.two .foot .btn.p{flex:1}.full.two .foot .btn.r{width:auto;height:52px;padding:0 12px;flex:none}}
