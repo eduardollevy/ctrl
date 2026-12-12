@@ -4779,7 +4779,7 @@
     if (s.k === "x") return `${h}<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
     if (s.k === "ft") return `${h}<span class="jgfim">FT</span>`;
     if (s.k === "lv") return `${h}<em class="live">${escapeHtml(s.t)}</em>`;
-    return escapeHtml(s.t);
+    return s.t ? `<span class="jghr">${escapeHtml(s.t)}</span>` : "";
   }
 
   function jogoRow(j, liga, extra) {
