@@ -4716,9 +4716,16 @@
 
   setInterval(tickScores, 30000);
 
-  // Ao voltar para o app, atualiza na hora (o celular pausa o app em segundo plano)
   document.addEventListener("visibilitychange", () => {
     if (document.hidden || !state) return;
+    const t = todayIso();
+    if ((jgDay && jgDay !== t) || (agDay && agDay !== t) || (tvDay && tvDay !== t)) {
+      jgDay = agDay = tvDay = t;
+      if (["jogos", "analises", "tv"].includes(currentTab)) {
+        renderTabs();
+        toTop();
+      }
+    }
     loadJogos();
     tickScores();
   });
