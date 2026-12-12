@@ -7093,3 +7093,9 @@ a.tmc:hover * {
 .jdf .ftop .jdtop.on{color:#d9a400}
 .jdf .ftop .jdtop:active{transform:scale(.88)}
 .full.under,.full.under .fbox,.full.under .wrap,.full.under .foot{animation:none !important}
+.jgr .agrt:has(.jghr){flex-direction:column;gap:2px}
+.jgr .agrt .jghr{font-size:12px;line-height:1.1}
+:root:not([data-theme="light"]) .crest img[src$="/unique-tournament/34/image"],
+:root:not([data-theme="light"]) .crest img[src$="/unique-tournament/182/image"],
+:root:not([data-theme="light"]) .crest img[src*="soccer/500/9.png"],
+:root:not([data-theme="light"]) .crest img[src*="soccer/500/96.png"]{filter:brightness(0) invert(1)}

@@ -4774,9 +4774,10 @@
   function jogoTime(j) {
     const L = jst(j),
       s = stLabel(L, j.hora);
-    if (s.k === "x") return `<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
-    if (s.k === "ft") return `<span class="jgfim">FT</span>`;
-    if (s.k === "lv") return `<em class="live">${escapeHtml(s.t)}</em>`;
+    const h = j.hora ? `<span class="jghr">${escapeHtml(j.hora)}</span>` : "";
+    if (s.k === "x") return `${h}<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
+    if (s.k === "ft") return `${h}<span class="jgfim">FT</span>`;
+    if (s.k === "lv") return `${h}<em class="live">${escapeHtml(s.t)}</em>`;
     return escapeHtml(s.t);
   }
 
@@ -4902,10 +4903,21 @@
     const pastBusy = mode !== "live" && ensurePast(day);
     let list = mode === "live" ? JOGOS.filter(j => cov.includes(j.slug) && jst(j).state === "in") : JOGOS.filter(j => j.data === day && cov.includes(j.slug));
     if (!list.length) return `<div class="empty">${mode === "live" ? "Nenhum jogo ao vivo agora." : pastBusy ? "Carregando jogos..." : JOGOS.length ? "Nenhum jogo neste dia." : jogosLoading ? "Carregando jogos..." : "Nenhum jogo encontrado."}</div>`;
-    if (mode === "hora")
-      return `<div class="aglist jgl">${horaSort(list)
-        .map(j => rowFn(j, false))
-        .join("")}</div>`;
+    if (mode === "hora") {
+      const hs = horaSort(list),
+        bl = [];
+      hs.forEach(j => {
+        const u = bl[bl.length - 1];
+        if (u && u.sl === j.slug) u.js.push(j);
+        else bl.push({ sl: j.slug, js: [j] });
+      });
+      return bl
+        .map(b => {
+          const nm = ligaNome(b.sl);
+          return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(b.sl)}" aria-label="Ver jogos de ${escapeHtml(nm)}">${compLogo(compRowOf(b.sl), 22)}<b>${escapeHtml(nm)}</b></button></div><div class="aglist jgl">${b.js.map(x => rowFn(x, false)).join("")}</div>`;
+        })
+        .join("");
+    }
     const favC = state.favComps || [];
     const isFavT = favTeamCheck();
     const ord = sl => {
@@ -5135,7 +5147,7 @@
       if (!el.isConnected) return;
       const L = LIVE[j.id] || jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j, S), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
+      const head = evHead({ date: j.data, kick: j.hora, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j, S), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = !!starredOf(j.id);
       const tb = el.querySelector(".jdtop");
@@ -6220,7 +6232,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
 
   function evHead(o) {
     const x = o.date ? new Date(o.date + "T12:00") : null;
-    const when = x ? WDAY[x.getDay()] + ", " + fmtDay(o.date) : "";
+    const when = x ? WDAY[x.getDay()] + ", " + fmtDay(o.date) + (o.kick ? " • " + o.kick : "") : "";
     const sc = String(o.placar || "").split(/\s*x\s*/);
     const ps = o.pen ? String(o.pen).split(/\s*x\s*/) : null;
     // Gols, com os pênaltis da disputa entre parênteses, e os cartões vermelhos de cada time
