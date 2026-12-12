@@ -5162,7 +5162,9 @@
     const j = JOGOS.find(x => x.id === id);
     if (!j) return;
     let S = null,
-      stop = null;
+      stop = null,
+      tgOpen = false,
+      tgAnim = false;
     const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
     const draw = () => {
@@ -5178,12 +5180,13 @@
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
  ${venueHtml(v)}${tvHtml(j.id)}
- <div class="jtg"><span class="fk">Tags</span><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>
+ <div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div>
  ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Lançar entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
-      const ol = el.querySelector(".jtgl"),
-        sl = ol ? ol.scrollLeft : 0;
       el.querySelector("#jd").innerHTML = html;
-      if (sl) el.querySelector(".jtgl").scrollLeft = sl;
+      tgAnim = false;
+      const pop = el.querySelector(".jtpop"),
+        box = el.querySelector(".fbox");
+      if (pop && box && pop.getBoundingClientRect().bottom > Math.min(box.getBoundingClientRect().bottom, innerHeight) - 8) pop.classList.add("up");
       putGoals(el.querySelector("#an-h"), L.g || (S ? goalsOf(S) : null));
     };
     draw();
@@ -5220,6 +5223,15 @@
         const fz = el.querySelector("[data-fzan]");
         if (fz) fz.classList.add("fvin");
         return;
+      }
+      if (e.target.closest("[data-tgopen]")) {
+        tgOpen = !tgOpen;
+        tgAnim = tgOpen;
+        return draw();
+      }
+      if (tgOpen && !e.target.closest(".jtpop")) {
+        tgOpen = false;
+        draw();
       }
       const tg = e.target.closest("[data-tg]");
       if (tg) {
