@@ -6704,8 +6704,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     if (!h || !a || h.id === a.id) return "";
     const x = sofaEnc(Math.min(h.id, a.id)),
       y = sofaEnc(Math.max(h.id, a.id));
-    if (x.length === 1 && y.length === 1) return "";
-    return "https://www.sofascore.com/pt/football/match/" + h.slug + "-" + a.slug + "/" + x + "s" + y;
+    return "https://www.sofascore.com/pt/football/match/" + h.slug + "-" + a.slug + "/" + x + (x.length === 1 && y.length === 1 ? "" : "s") + y;
   }
 
   function goUrl(w, u) {
