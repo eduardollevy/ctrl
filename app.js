@@ -1855,6 +1855,7 @@
   }
 
   const ICN = {
+    share: '<path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
     swap: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/>',
     bola: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.6 2.6-1.4 4.3H9.8l-1.4-4.3z"/><path d="M12 3v4.6M15.6 10.2l4.8-1.5M14.2 14.5l2.9 4M9.8 14.5l-2.9 4M8.4 10.2 3.6 8.7"/>',
@@ -3177,6 +3178,80 @@
     });
   }
 
+  const SHARE_BTN = `<button class="ib flat shb" data-share type="button" aria-label="Compartilhar">${icon("share", 21)}</button>`;
+  const IMG_LIB = "https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js";
+
+  function loadImgLib() {
+    if (window.htmlToImage) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = IMG_LIB;
+      s.onload = res;
+      s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function shareImage(full) {
+    const node = full.querySelector(".blk");
+    if (!node) return null;
+    await loadImgLib();
+    const top = node.getBoundingClientRect().top;
+    const bot = Math.max(...[...node.children].filter(x => !x.classList.contains("anfx") && x.getClientRects().length).map(x => x.getBoundingClientRect().bottom));
+    const h = Math.ceil(bot - top + 20);
+    const o = {
+      height: h,
+      style: { flex: "none", height: h + "px", minHeight: "0" },
+      pixelRatio: 3,
+      cacheBust: false,
+      backgroundColor: [full.querySelector(".fbox"), full, document.documentElement].map(x => x && getComputedStyle(x).backgroundColor).find(c => c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) || "#0b0c0e",
+      imagePlaceholder: "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==",
+      filter: n => !(n.classList && (n.classList.contains("anfx") || n.classList.contains("tsm")))
+    };
+    await window.htmlToImage.toBlob(node, o).catch(() => null);
+    const b = await window.htmlToImage.toBlob(node, o);
+    return b ? new File([b], "ctrl.png", { type: "image/png" }) : null;
+  }
+
+  document.addEventListener("click", async e => {
+    const btn = e.target.closest && e.target.closest("[data-share]");
+    if (!btn) return;
+    const full = btn.closest(".full");
+    if (!full || btn.dataset.busy) return;
+    const send = async f => {
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        try {
+          await navigator.share({ files: [f] });
+          full._shareFile = null;
+        } catch (err) {
+          if (err && err.name === "NotAllowedError") {
+            full._shareFile = f;
+            showToast("Imagem pronta. Toque de novo para compartilhar");
+          }
+        }
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(f);
+      a.download = f.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    };
+    if (full._shareFile) return send(full._shareFile);
+    btn.dataset.busy = "1";
+    try {
+      const f = await shareImage(full);
+      if (!f) return showToast("Não consegui gerar a imagem");
+      await send(f);
+    } catch (err) {
+      showToast("Não consegui gerar a imagem");
+    } finally {
+      delete btn.dataset.busy;
+    }
+  });
+
   function topBar(mid, right) {
     return `<div class="top ftop bk"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button>${mid}${right || ""}</div>`;
   }
@@ -3254,6 +3329,7 @@
     el.classList.add("two");
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
     inBlock(el);
+    el.querySelector(".ftop").insertAdjacentHTML("beforeend", SHARE_BTN);
     const an = edit ? state.analyses.find(r => r.linkedBetId === b.id) : src || null;
     let LV = null,
       GL = null;
@@ -5104,7 +5180,7 @@
     if (!j) return;
     let S = null,
       stop = null;
-    const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
+    const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `${SHARE_BTN}<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
     const draw = () => {
       if (!el.isConnected) return;
@@ -6307,6 +6383,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const el = openFull(formShell(edit ? "" : "Nova análise", edit ? "Salvar" : "Adicionar análise", edit, "Excluir análise"));
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
     inBlock(el);
+    el.querySelector(".ftop").insertAdjacentHTML("beforeend", SHARE_BTN);
     el.classList.add("two", "anx");
     // Estádio logo abaixo das tags (tags ficam entre os times e o estádio)
     el.querySelector("#f-grid").insertAdjacentHTML("afterend", `<div id="an-v"></div>`);
