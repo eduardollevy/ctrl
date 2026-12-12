@@ -3177,8 +3177,13 @@
     });
   }
 
+  function topBar(mid, right) {
+    const d = isDesk();
+    return `<div class="top ftop${d ? "" : " bk"}">${d ? "" : `<button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button>`}${mid}${right || ""}${d ? `<button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button>` : ""}</div>`;
+  }
+
   function formShell(title, saveLbl, edit, delLbl) {
-    return `<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">${title}</h1><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="fg" id="f-grid"></div></div></div>
+    return `<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">${title}</h1>`)}<div class="fg" id="f-grid"></div></div></div>
  <div class="foot"><button class="btn p" id="f-save" type="button">${saveLbl}</button>${edit ? `<button class="btn r" id="f-del" type="button">${icon("trash", 18)}${delLbl}</button>` : ""}</div>`;
   }
 
@@ -5100,7 +5105,7 @@
     if (!j) return;
     let S = null,
       stop = null;
-    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl"></h1><button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="blk" id="jd"></div></div></div>`);
+    const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
     const draw = () => {
       if (!el.isConnected) return;
