@@ -4716,10 +4716,15 @@
 
   setInterval(tickScores, 30000);
 
+  let saiuEm = 0;
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden || !state) return;
+    if (document.hidden) {
+      saiuEm = Date.now();
+      return;
+    }
+    if (!state) return;
     const t = todayIso();
-    if ((jgDay && jgDay !== t) || (agDay && agDay !== t) || (tvDay && tvDay !== t)) {
+    if (saiuEm && Date.now() - saiuEm >= 300000 && ((jgDay && jgDay !== t) || (agDay && agDay !== t) || (tvDay && tvDay !== t))) {
       jgDay = agDay = tvDay = t;
       if (["jogos", "analises", "tv"].includes(currentTab)) {
         renderTabs();
