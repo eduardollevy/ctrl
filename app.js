@@ -4952,7 +4952,7 @@
       if (k < 0 && rowFn === jogoRow && day === todayIso()) k = hs.findIndex(j => jst(j).state !== "post");
       if (k <= 0) return blocos(hs);
       const ocultos = jgOcultar;
-      return `<div class="jgold"${ocultos ? " hidden" : ""}>${blocos(hs.slice(0, k))}</div>${ocultos ? `<button class="jgver" type="button" data-jgver>${icon("down", 14)}${k} ${k === 1 ? "jogo encerrado" : "jogos encerrados"}</button>` : ""}${blocos(hs.slice(k))}`;
+      return `<div class="jgold"${ocultos ? " hidden" : ""}>${blocos(hs.slice(0, k))}</div>${blocos(hs.slice(k))}`;
     }
     const favC = state.favComps || [];
     const isFavT = favTeamCheck();
@@ -5711,17 +5711,21 @@
     tvFx = null,
     jgOcultar = false;
 
-  function revelaEncerrados(el) {
+  function revelaEncerrados(el, rola) {
     const old = el && el.querySelector(".jgold[hidden]");
     if (!old) return false;
     jgOcultar = false;
-    const bt = el.querySelector(".jgver");
     const y = pageY();
     old.hidden = false;
-    const h = old.offsetHeight - (bt ? bt.offsetHeight : 0);
-    if (bt) bt.remove();
+    const h = old.offsetHeight;
     window.scrollTo(0, y + h);
     document.body.scrollTop = y + h;
+    const rows = [...old.querySelectorAll(".jgh,.jgr")].reverse();
+    rows.slice(0, 16).forEach((x, i) => {
+      x.style.setProperty("--pi", i);
+      x.classList.add("jgup");
+    });
+    if (rola) requestAnimationFrame(() => window.scrollTo({ top: y + h - Math.min(h, Math.round(innerHeight * 0.35)), behavior: "smooth" }));
     return true;
   }
 
@@ -5768,7 +5772,7 @@
         el.dataset.sw = "1";
         let ty = 0,
           rev = false;
-        el.addEventListener("wheel", e => e.deltaY < 0 && pageY() <= 0 && revelaEncerrados(el), { passive: true });
+        el.addEventListener("wheel", e => e.deltaY < 0 && pageY() <= 0 && revelaEncerrados(el, true), { passive: true });
         el.addEventListener("touchstart", e => ((ty = e.touches[0].clientY), (rev = false)), { capture: true, passive: true });
         el.addEventListener(
           "touchmove",
@@ -5825,7 +5829,6 @@
           })
         )
           return;
-        if (c("[data-jgver]", () => revelaEncerrados(el))) return;
         if (c("[data-jg]", x => toggleJogo(x.dataset.jg))) return;
         if (c("[data-cmp]", x => openCompJogos(x.dataset.cmp))) return;
         if (c("[data-jd]", x => openGame(x.dataset.jd))) return;
