@@ -3266,6 +3266,7 @@
       hd.innerHTML = evHead({
         ...linkInfo(d),
         date: d.date,
+        kick: d.hora || (an && an.hora) || "",
         time: LV && LV.time ? LV.time : d.hora || (an && an.hora) || "",
         home: d.home,
         away: d.away,
@@ -6258,6 +6259,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     return evHead({
       ...linkInfo(d),
       date: ok ? d.date : "",
+      kick: d.hora || "",
       time: lv && lv.time ? lv.time : d.hora || "",
       placar: lv ? lv.placar : "",
       pen: lv ? lv.pen : "",
