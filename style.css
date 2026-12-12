@@ -7092,3 +7092,5 @@ a.tmc:hover * {
 .jdf .ftop .jdtop{color:var(--muted);transition:color .2s ease,transform .2s ease}
 .jdf .ftop .jdtop.on{color:#d9a400}
 .jdf .ftop .jdtop:active{transform:scale(.88)}
+.ftop .shb{color:var(--muted)}
+.ftop .shb[data-busy]{opacity:.45}
