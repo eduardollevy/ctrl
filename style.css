@@ -1209,15 +1209,15 @@ button.row:active {
 }
 
 .slL {
-  animation: slideL 0.45s var(--out) both;
+  animation: slideL 0.65s var(--out) both;
 }
 
 .slR {
-  animation: slideR 0.45s var(--out) both;
+  animation: slideR 0.65s var(--out) both;
 }
 
 .fl {
-  animation: blurIn 0.38s var(--out) both;
+  animation: blurIn 0.55s var(--out) both;
 }
 
 .lst > .card.grp {
@@ -5068,7 +5068,7 @@ html {
   background: var(--bg);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--line);
   transform: translateX(calc(var(--i, 0) * 100%));
-  transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1);
+  transition: transform 0.55s cubic-bezier(0.3, 1.25, 0.5, 1);
 }
 
 :root:not([data-theme="light"]) .k3 {
@@ -7129,5 +7129,5 @@ a.tmc:hover * {
 }
 @keyframes popDn{from{opacity:0;transform:translateY(-6px) scale(.96)}}
 .jglc{display:flex;align-items:center;min-height:32px;margin-left:auto;font-size:14px;font-weight:700;color:var(--neg);white-space:nowrap}
-.pin2{animation:agPop .42s var(--out) both;animation-delay:calc(var(--pi,0) * 18ms)}
+.pin2{animation:agPop .6s var(--out) both;animation-delay:calc(var(--pi,0) * 30ms)}
 @media (prefers-reduced-motion:reduce){.pin2{animation:none}}
