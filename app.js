@@ -400,7 +400,7 @@
   }
 
   let state = null;
-  let currentTab = "analises";
+  let currentTab = "jogos";
 
   try {
     var __lastTab = sessionStorage.getItem("lastTab");
@@ -1950,9 +1950,9 @@
   const LEIT_TAG = { "Leitura pró favorito": "t-blue", "Favorito sob risco": "t-red", "Leitura dinâmica": "t-yel" };
 
   const TABS = [
-    ["analises", "Agenda", "cal"],
     ["jogos", "Jogos", "bola"],
     ["tv", "Programação", "tv"],
+    ["analises", "Agenda", "cal"],
     ["entradas", "Entradas", "star"],
     ["dashboard", "Painel", "chart"],
     ["config", "Ajustes", "sliders"]
@@ -2307,7 +2307,7 @@
 
   function renderTabs() {
     if (!byId("nav")) return;
-    if (!tabsNow().some(x => x[0] === currentTab)) currentTab = "analises";
+    if (!tabsNow().some(x => x[0] === currentTab)) currentTab = "jogos";
     try {
       sessionStorage.setItem("lastTab", currentTab);
     } catch (e) {}
@@ -4968,13 +4968,13 @@
       return i < 0 ? 999 : i;
     };
     const nome = sl => ligaNome(sl);
+    const ft = list.filter(j => isFavT(j) || !!starredOf(j.id));
+    list = list.filter(j => !ft.includes(j));
     const slugs = [...new Set(list.map(j => j.slug))];
     const favS = slugs.filter(sl => favC.includes(sl)).sort(compCmp);
     const rest = slugs.filter(sl => !favC.includes(sl)).sort(compCmp);
-    // Favoritos no topo: jogos dos times favoritos e jogos marcados com estrela (na Agenda)
-    const ft = list.filter(j => isFavT(j) || !!starredOf(j.id));
     const grp = (sl, nm, js) => {
-      if (sl === "fav") return `<div class="jgh"><span class="jgfav">${STAR(true)}</span><b>${escapeHtml(nm)}</b></div><div class="aglist jgl">${js.map(x => rowFn(x)).join("")}</div>`;
+      if (sl === "fav") return `<div class="jgh"><span class="jgfav">${STAR(true)}</span><b>${escapeHtml(nm)}</b></div><div class="aglist jgl">${js.map(x => rowFn(x, true)).join("")}</div>`;
       const c = compRowOf(sl);
       const inner = `${compLogo(c, 22)}<b>${escapeHtml(nm)}</b>`;
       return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver jogos de ${escapeHtml(nm)}">${inner}</button></div><div class="aglist jgl">${js.map(x => rowFn(x)).join("")}</div>`;
