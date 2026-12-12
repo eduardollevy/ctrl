@@ -4894,6 +4894,18 @@
     return { slug: sl, logo: id ? (/^https?:|^logos\//.test(id) ? id : leagueLogo(id)) : "" };
   }
 
+  function starPop(b, on) {
+    if (!b) return;
+    b.classList.remove("stpop", "stoff");
+    void b.offsetWidth;
+    b.classList.add(on ? "stpop" : "stoff");
+    if (!on) return;
+    const r = document.createElement("i");
+    r.className = "string";
+    b.appendChild(r);
+    setTimeout(() => r.remove(), 650);
+  }
+
   const STAR = on => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
 
   function favTeamCheck() {
@@ -5238,13 +5250,14 @@
         const b = e.target.closest("[data-jds]");
         b.classList.add("on");
         b.innerHTML = STAR(true);
+        starPop(b, true);
         setTimeout(() => {
           if (!el.isConnected) return;
           openAn(r);
           const top = byId("layer").lastElementChild;
           if (top && top !== el) top.classList.add("push");
           setTimeout(() => el.remove(), 450);
-        }, 160);
+        }, 520);
       }
     });
   }
@@ -5359,6 +5372,7 @@
         const on = o.fav.on();
         fv.classList.toggle("on", on);
         fv.innerHTML = STAR(on);
+        starPop(fv, on);
         return;
       }
       const an = e.target.closest("[data-ano]");
@@ -7017,6 +7031,12 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         n.setSelectionRange(pos, pos);
       };
     };
+    const favFx = (attr, val, on) => {
+      const c = el.querySelector(`[${attr}="${CSS.escape(val)}"]`);
+      if (!c) return;
+      c.classList.add(on ? "fvin" : "fvbye");
+      starPop(c.querySelector(".fvst"), on);
+    };
     draw();
     el.addEventListener("click", e => {
       if (e.target.closest("[data-close]")) {
@@ -7036,7 +7056,8 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         state.favComps = l.includes(sl) ? l.filter(x => x !== sl) : [...l, sl];
         state.favInit = true;
         persist();
-        return draw();
+        draw();
+        return favFx("data-fc", sl, !l.includes(sl));
       }
       const t = e.target.closest("[data-ft]");
       if (t) {
@@ -7044,7 +7065,8 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
           l = state.favTeams || [];
         state.favTeams = l.includes(n) ? l.filter(x => x !== n) : [...l, n];
         persist();
-        return draw();
+        draw();
+        return favFx("data-ft", n, !l.includes(n));
       }
     });
   }
