@@ -4550,6 +4550,7 @@
   // no jogo aberto (card, análise ou entrada), a cada 30 segundos enquanto estiver em andamento;
   // e sempre que o app volta a ficar visível.
   let LIVE = {};
+  const liveSubs = new Set();
   const liveAt = {};
   try {
     LIVE = JSON.parse(localStorage.getItem("ctrl.live") || "{}") || {};
@@ -4703,6 +4704,7 @@
     );
     if (!ch) return;
     saveLive();
+    liveSubs.forEach(f => f());
     finalsToAnalyses();
     if (currentTab === "jogos") refreshJogosView();
     if (currentTab === "analises") renderAnalises();
@@ -5005,34 +5007,57 @@
         S = await espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id);
       } catch (e) {}
       const comp = S && S.header && S.header.competitions && S.header.competitions[0];
+      let atras = false;
       if (comp) {
         const h = comp.competitors.find(x => x.homeAway === "home"),
           a = comp.competitors.find(x => x.homeAway === "away");
-        const g0 = LIVE[j.id] && LIVE[j.id].g;
-        LIVE[j.id] = liveFrom(comp.status, h, a, comp.details && comp.details.length ? comp.details : redsOf(S, h, a));
+        const old = LIVE[j.id];
+        const nv = liveFrom(comp.status, h, a, comp.details && comp.details.length ? comp.details : redsOf(S, h, a));
+        const tot = x => Number(x.hs || 0) + Number(x.as || 0);
+        const ord = x => ({ pre: 0, in: 1, post: 2 })[x.state] || 0;
+        atras = !!old && (ord(nv) < ord(old) || (old.state !== "pre" && tot(nv) < tot(old)));
         const g = goalsOf(S);
-        if (g.h.length + g.a.length || !(Number(LIVE[j.id].hs || 0) + Number(LIVE[j.id].as || 0))) LIVE[j.id].g = g;
-        else if (!LIVE[j.id].g && g0) LIVE[j.id].g = g0;
+        const ng = g.h.length + g.a.length;
+        if (atras) {
+          if (ng && g.h.reduce((n, x) => n + x.m.length, 0) + g.a.reduce((n, x) => n + x.m.length, 0) === tot(old)) old.g = g;
+        } else {
+          LIVE[j.id] = nv;
+          if (ng || !tot(nv)) nv.g = g;
+          else if (old && old.g) nv.g = old.g;
+        }
         saveLive();
       }
       if (!el.isConnected) return;
       onData(S, LIVE[j.id] || jst(j));
       clearTimeout(timer);
       const L = LIVE[j.id] || jst(j);
-      if (L.state === "in") timer = setTimeout(go, 30000);
+      if (atras) timer = setTimeout(go, 8000);
+      else if (L.state === "in") timer = setTimeout(go, 30000);
     };
     go();
     return () => clearTimeout(timer);
   }
 
   // Placar e gols dentro da análise ou da entrada, quando o jogo já começou
-  function liveInto(el, d, cb) {
+  function liveInto(el, d, put) {
     const j = jogoOfRow(d);
     if (!j || j.data > todayIso()) return;
+    let last = null;
+    const cb = (lv, gl) => {
+      if (gl) last = gl;
+      put(lv, last);
+    };
     const L0 = LIVE[j.id];
     if (L0) cb(gameHeadInfo(j, L0, d.hora), L0.g || null);
+    const sub = () => {
+      if (!el.isConnected) return liveSubs.delete(sub);
+      const L = LIVE[j.id];
+      if (L) cb(gameHeadInfo(j, L, d.hora), L.g || null);
+    };
+    liveSubs.add(sub);
     watchGame(j, el, (S, L) => cb(gameHeadInfo(j, L, d.hora), L.g || (S ? goalsOf(S) : null)));
   }
+
 
   // Texto e placar do cabeçalho conforme a situação do jogo
   function faseTxt(j, S) {
@@ -5092,6 +5117,8 @@
       putGoals(el.querySelector("#an-h"), L.g || (S ? goalsOf(S) : null));
     };
     draw();
+    const sub = () => (el.isConnected ? draw() : liveSubs.delete(sub));
+    liveSubs.add(sub);
     stop = watchGame(j, el, x => {
       S = x || S;
       if (S && S.gameInfo) VENUES[j.id] = S.gameInfo.venue || null;
