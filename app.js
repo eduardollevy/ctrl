@@ -5176,7 +5176,7 @@
     const cache = {};
     const anos = [];
     for (let y = Number(todayIso().slice(0, 4)) + 1; y >= ANO_INI; y--) anos.push(y);
-    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><div class="ljh">${o.logo}<h1 class="ttl">${escapeHtml(o.nome)}</h1></div><button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
+    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><div class="ljh">${o.logo}<h1 class="ttl">${escapeHtml(o.nome)}</h1></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : ""}<button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
     el.classList.add("ljf");
     const ord = j => j.inicio || j.data + "T" + (j.hora || "");
     let anim = "",
@@ -5256,6 +5256,15 @@
         if (currentTab === "jogos") refreshJogosView();
         return;
       }
+      const fv = e.target.closest("[data-ljfv]");
+      if (fv) {
+        o.fav.toggle();
+        persist();
+        const on = o.fav.on();
+        fv.classList.toggle("on", on);
+        fv.innerHTML = STAR(on);
+        return;
+      }
       const an = e.target.closest("[data-ano]");
       if (an) {
         const novo = Number(an.dataset.ano);
@@ -5329,6 +5338,14 @@
       nome: nm,
       logo: compLogo(compRowOf(sl), 30, true),
       liga: false,
+      fav: {
+        on: () => (state.favComps || []).includes(sl),
+        toggle: () => {
+          const l = state.favComps || [];
+          state.favComps = l.includes(sl) ? l.filter(x => x !== sl) : [...l, sl];
+          state.favInit = true;
+        }
+      },
       filtro: j => j.slug === sl,
       buscar: (de, ate) => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").eq("slug", sl).gte("data", de).lte("data", ate)) : Promise.resolve(JOGOS.filter(j => j.slug === sl && j.data >= de && j.data <= ate)))
     });
@@ -5338,8 +5355,18 @@
     eid = String(eid || "");
     if (!eid) return;
     const cov = coveredSlugs();
+    const tn = teamNameOf(name, eid);
     openListaJogos({
       nome: name || "",
+      fav: tn
+        ? {
+            on: () => (state.favTeams || []).some(n => normTeam(n) === normTeam(tn)),
+            toggle: () => {
+              const l = state.favTeams || [];
+              state.favTeams = l.some(n => normTeam(n) === normTeam(tn)) ? l.filter(n => normTeam(n) !== normTeam(tn)) : [...l, tn];
+            }
+          }
+        : null,
       logo: crest(name, 30),
       liga: true,
       filtro: j => (j.mandante_id === eid || j.visitante_id === eid) && cov.includes(j.slug),
