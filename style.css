@@ -6581,7 +6581,7 @@ a.tmc:hover * {
 .full.two.inb .anm .crest{--s:46px !important}
 .full.two.inb .anm b{font-size:19px;font-weight:650}
 .full.two.inb #f-grid{margin:12px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;overflow:visible;column-gap:20px}
-.full.two.inb .fc{padding:12px 0;min-height:0;border-right:0;border-bottom:1px solid var(--line);gap:6px}
+.full.two.inb .fc{padding:7px 0;min-height:0;border-right:0;border-bottom:1px solid var(--line);gap:6px}
 .full.two.inb .fc .fk{font-size:13px}
 .full.two.inb .fc .fv{font-size:18px}
 .full.two.inb .fc .tgrow{gap:8px}
@@ -6868,14 +6868,14 @@ a.tmc:hover * {
 
 /* Análise: times, tags, estádio. Tags no mesmo tamanho do bloco do estádio e sem linhas entre os blocos */
 .full.two.inb.anx #f-grid{margin:10px 0 0;border-top:0}
-.full.two.inb.anx .fc{padding:14px 0;border-bottom:0;gap:3px}
+.full.two.inb.anx .fc{padding:9px 0;border-bottom:0;gap:3px}
 .full.two.inb.anx .fc .fk{font-size:12.5px;color:var(--muted)}
 .full.two.inb.anx .fc .fv{font-size:15.5px;font-weight:600}
 .full.two.inb.anx .fc .fv.ph{font-weight:500;color:var(--muted)}
 .full.two.inb.anx .fc .tgs{gap:6px 16px}
 .full.two.inb.anx .fc .tgf{gap:7px}
 .full.two.inb .jdinfo{padding-top:0}
-.full.two.inb .jdir{border-bottom:0}
+.full.two.inb .jdir{border-bottom:0;padding:9px 0}
 .full.two.inb.anx .jdinfo:empty{display:none}
 
 /* Agenda em lista: no celular as tags ficam à direita, no lugar dos botões; no computador, botões com as tags ao lado */
