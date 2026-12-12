@@ -7128,3 +7128,4 @@ a.tmc:hover * {
 .ovl.topsh.pop .mc2 .hjb{padding:6px 18px;font-size:13px;border-radius:8px}
 }
 @keyframes popDn{from{opacity:0;transform:translateY(-6px) scale(.96)}}
+.jglc{display:flex;align-items:center;min-height:32px;margin-left:auto;font-size:14px;font-weight:700;color:var(--neg);white-space:nowrap}
