@@ -5211,7 +5211,7 @@
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
  ${venueHtml(v)}${tvHtml(j.id)}
- ${sofa ? `<div class="anh anfx"><div class="ans anf">${sofa}</div></div>` : ""}`;
+ ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st ? `<button class="sendb" type="button" data-fzan>Fazer análise${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
       el.querySelector("#jd").innerHTML = html;
       putGoals(el.querySelector("#an-h"), L.g || (S ? goalsOf(S) : null));
     };
@@ -5243,21 +5243,21 @@
         return;
       }
       if (e.target.closest("[data-jds]")) {
-        const r = toggleJogo(j.id);
-        if (!r) return draw();
-        // Colocou na Agenda: passa direto para a análise do jogo, com a mesma animação de avanço do app
+        toggleJogo(j.id);
+        draw();
+        starPop(el.querySelector(".jdtop"), !!starredOf(j.id));
+        const fz = el.querySelector("[data-fzan]");
+        if (fz) fz.classList.add("fvin");
+        return;
+      }
+      if (e.target.closest("[data-fzan]")) {
+        const r = starredOf(j.id);
+        if (!r) return;
         stop && stop();
-        const b = e.target.closest("[data-jds]");
-        b.classList.add("on");
-        b.innerHTML = STAR(true);
-        starPop(b, true);
-        setTimeout(() => {
-          if (!el.isConnected) return;
-          openAn(r);
-          const top = byId("layer").lastElementChild;
-          if (top && top !== el) top.classList.add("push");
-          setTimeout(() => el.remove(), 450);
-        }, 520);
+        openAn(r);
+        const top = byId("layer").lastElementChild;
+        if (top && top !== el) top.classList.add("push");
+        setTimeout(() => el.remove(), 450);
       }
     });
   }
