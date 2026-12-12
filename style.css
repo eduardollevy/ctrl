@@ -6914,8 +6914,9 @@ a.tmc:hover * {
 .anm.lk:active,.anc.lk:active{opacity:.6}
 
 /* Tela de jogos de uma competição ou de um time */
-.ljf .ftop .ljh{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.ljf .ftop .ljh .ttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ljf .ljid{display:flex;align-items:center;gap:14px;padding:6px var(--px) 14px}
+.ljf .ljid > :first-child{flex:none}
+.ljf .ljid b{font-size:22px;font-weight:700;line-height:1.2;min-width:0;overflow-wrap:anywhere}
 .ljf .ftop .ljfv{color:var(--muted);margin-right:6px;transition:color .2s ease,transform .2s ease}
 .ljf .ftop .ljfv.on{color:#d9a400}
 .ljf .ftop .ljfv:active{transform:scale(.88)}
@@ -6928,7 +6929,7 @@ a.tmc:hover * {
 .lja{position:relative;display:flex;gap:6px;overflow-x:auto;margin:4px 0 6px;scrollbar-width:none;scroll-padding:0 var(--px)}
 .lja::-webkit-scrollbar{display:none}
 .lja .tf{flex:none}
-@media (min-width:900px){.ljf .lja,.ljf .ljt,.ljf .ljl{padding-left:20px;padding-right:20px}}
+@media (min-width:900px){.ljf .lja,.ljf .ljt,.ljf .ljl,.ljf .ljid{padding-left:20px;padding-right:20px}}
 
 /* Cartão vermelho ao lado do nome do time (com número quando for mais de um) */
 .rcd{display:inline-flex;align-items:center;justify-content:center;flex:none;width:10px;height:13px;border-radius:2px;background:#d7262e;color:#fff;font-style:normal;font-size:9px;font-weight:700;line-height:1;vertical-align:middle;margin-left:6px}

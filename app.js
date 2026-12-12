@@ -3718,8 +3718,8 @@
   const CREST_DK = ["juventus", "preston north end", "preston", "oud-heverlee leuven", "oud heverlee leuven", "oh leuven"];
   const dkc = n => (CREST_DK.includes(String(n || "").trim().toLowerCase()) ? " dk" : "");
 
-  function crest(name, s) {
-    s = (s || 0) > 30 ? CREST_L : CREST_S;
+  function crest(name, s, exact) {
+    s = exact ? s : (s || 0) > 30 ? CREST_L : CREST_S;
     const t = teamOf(name);
     const src = t && t.logo ? lsrc(t.logo) : "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
@@ -5176,7 +5176,7 @@
     const cache = {};
     const anos = [];
     for (let y = Number(todayIso().slice(0, 4)) + 1; y >= ANO_INI; y--) anos.push(y);
-    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><div class="ljh">${o.logo}<h1 class="ttl">${escapeHtml(o.nome)}</h1></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : ""}<button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
+    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><h1 class="ttl">${o.tipo}</h1>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : ""}<button class="ib" data-close type="button" aria-label="Fechar">${icon("x", 20)}</button></div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
     el.classList.add("ljf");
     const ord = j => j.inicio || j.data + "T" + (j.hora || "");
     let anim = "",
@@ -5336,7 +5336,8 @@
     const nm = ligaNome(sl);
     openListaJogos({
       nome: nm,
-      logo: compLogo(compRowOf(sl), 30, true),
+      tipo: "Competição",
+      logo: compLogo(compRowOf(sl), 56, true),
       liga: false,
       fav: {
         on: () => (state.favComps || []).includes(sl),
@@ -5358,6 +5359,7 @@
     const tn = teamNameOf(name, eid);
     openListaJogos({
       nome: name || "",
+      tipo: "Time",
       fav: tn
         ? {
             on: () => (state.favTeams || []).some(n => normTeam(n) === normTeam(tn)),
@@ -5367,7 +5369,7 @@
             }
           }
         : null,
-      logo: crest(name, 30),
+      logo: crest(name, 56, true),
       liga: true,
       filtro: j => (j.mandante_id === eid || j.visitante_id === eid) && cov.includes(j.slug),
       buscar: (de, ate) => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").or(`mandante_id.eq.${eid},visitante_id.eq.${eid}`).gte("data", de).lte("data", ate)) : Promise.resolve(JOGOS.filter(j => (j.mandante_id === eid || j.visitante_id === eid) && j.data >= de && j.data <= ate)))
