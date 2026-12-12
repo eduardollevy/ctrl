@@ -6581,7 +6581,7 @@ a.tmc:hover * {
 .full.two.inb .anm .crest{--s:46px !important}
 .full.two.inb .anm b{font-size:19px;font-weight:650}
 .full.two.inb #f-grid{margin:12px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;overflow:visible;column-gap:20px}
-.full.two.inb .fc{padding:7px 0;min-height:0;border-right:0;border-bottom:1px solid var(--line);gap:6px}
+.full.two.inb .fc{padding:8px 0;min-height:0;border-right:0;border-bottom:1px solid var(--line);gap:6px}
 .full.two.inb .fc .fk{font-size:13px}
 .full.two.inb .fc .fv{font-size:18px}
 .full.two.inb .fc .tgrow{gap:8px}
@@ -7092,3 +7092,4 @@ a.tmc:hover * {
 .jdf .ftop .jdtop{color:var(--muted);transition:color .2s ease,transform .2s ease}
 .jdf .ftop .jdtop.on{color:#d9a400}
 .jdf .ftop .jdtop:active{transform:scale(.88)}
+.full.under,.full.under .fbox,.full.under .wrap,.full.under .foot{animation:none !important}
