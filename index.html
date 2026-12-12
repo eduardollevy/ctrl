@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark light">
-<style>html,body{background:#000;margin:0}html[data-theme="light"],html[data-theme="light"] body{background:#fff}.splash{position:fixed;inset:0;z-index:200;background:#000}html[data-theme="light"] .splash{background:#fff}</style>
+<style>html,body{background:#000;margin:0}html[data-theme="light"],html[data-theme="light"] body{background:#fff}.splash{position:fixed;inset:0;z-index:200;background:#000}html[data-theme="light"] .splash{background:#fff}html.nosplash .splash{display:none}</style>
 <script>
+try{if(Date.now()-Number(localStorage.getItem("ctrl.visto")||0)<1800000)document.documentElement.classList.add("nosplash")}catch(e){}
 (function () {
   var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
   function mode() {
@@ -113,7 +114,7 @@ document.addEventListener(
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="overrides.js?v=96b91f2e"></script>
-<script src="app.js?v=59df8c8b"></script>
+<script src="app.js?v=3a0802fc"></script>
 <script>
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () {
