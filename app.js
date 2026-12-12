@@ -4324,7 +4324,8 @@
     if (jogosLoading || !supabase || (!force && Date.now() - jogosAt < 15 * 60000)) return;
     jogosLoading = true;
     try {
-      const lo = addDays(todayIso(), -1),
+      const ws0 = weekStart(todayIso()),
+        lo = addDays(ws0, -7),
         hi = addDays(todayIso(), 14);
       const [rows, b, tm, tv] = await Promise.all([
         jogosRange(lo, hi),
@@ -4347,6 +4348,7 @@
         } catch (e) {}
       }
       if (rows) JOGOS = rows.concat(FAR.filter(j => j.data > hi), JOGOS.filter(j => j.data < lo));
+      if (rows) pastWeeks[ws0] = pastWeeks[lo] = 2;
       setTimeout(() => loadFar(force), 1500);
       // A busca de times no Sofascore pelo celular foi desligada: o Sofascore recusa os pedidos vindos do app.
       // O vínculo fica na tabela jogos_times, feito fora do app.
