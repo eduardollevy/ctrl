@@ -7145,7 +7145,7 @@ a.tmc:hover * {
 @media (prefers-reduced-motion:reduce){.stpop svg,.stoff svg,.string,.fvin,.fvbye{animation:none}}
 @media (min-width:900px){
 .full.two.inb .wrap,.jdf .wrap{max-width:none;margin:0}
-.full.two.inb .wrap > .top.ftop{padding:24px 24px 8px !important}
+.full.two.inb .wrap > .top.ftop{padding:24px 24px 20px !important}
 .full.two.inb .blk{padding:0 24px 24px}
 .full.two.inb .foot{padding:0 24px 24px}
 }
@@ -7162,3 +7162,4 @@ a.tmc:hover * {
 .jtp.add svg{opacity:1}
 .tpop{animation:tPop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes tPop{40%{transform:scale(1.1)}}
+@media (max-width:899px){.full.two.inb #an-h{margin-top:10px}}
