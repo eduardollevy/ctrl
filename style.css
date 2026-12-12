@@ -6584,12 +6584,12 @@ a.tmc:hover * {
 .full.two.inb .anm{padding:10px 0;gap:14px}
 .full.two.inb .anm .crest{--s:46px !important}
 .full.two.inb .anm b{font-size:19px;font-weight:650}
-.full.two.inb #f-grid{margin:18px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;overflow:visible;column-gap:20px}
-.full.two.inb .fc{padding:15px 0;min-height:0;border-right:0;border-bottom:1px solid var(--line);gap:6px}
+.full.two.inb #f-grid{margin:12px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;overflow:visible;column-gap:20px}
+.full.two.inb .fc{padding:12px 0;min-height:0;border-right:0;border-bottom:1px solid var(--line);gap:6px}
 .full.two.inb .fc .fk{font-size:13px}
 .full.two.inb .fc .fv{font-size:18px}
 .full.two.inb .fc .tgrow{gap:8px}
-.full.two.inb .anfx{margin-top:0;padding-top:22px}
+.full.two.inb .anfx{margin-top:0;padding-top:14px}
 .full.two.inb .anf{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0;padding:0 0 4px;border:0}
 .full.two.inb .anf:empty{display:none}
 .full.two.inb .anf .sfl{margin-left:auto}
