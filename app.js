@@ -4752,8 +4752,12 @@
 
   const RED_EM_CAMPO = {};
 
+  function atsOf(d) {
+    return (d && (d.athletesInvolved || (d.participants || []).map(p => p && p.athlete).filter(Boolean))) || [];
+  }
+
   function redConta(d) {
-    const ats = (d && d.athletesInvolved) || [];
+    const ats = atsOf(d);
     if (!ats.length) return false;
     return ats.some(x => RED_EM_CAMPO[String(x.id)] !== false);
   }
@@ -4765,7 +4769,7 @@
     const p = {};
     ros.forEach(t => (t.roster || []).forEach(x => x.athlete && (p[String(x.athlete.id)] = x)));
     det.forEach(d =>
-      ((d && d.redCard && d.athletesInvolved) || []).forEach(x => {
+      (d && d.redCard ? atsOf(d) : []).forEach(x => {
         const r = p[String(x.id)];
         if (r) RED_EM_CAMPO[String(x.id)] = !!((r.starter || r.subbedIn) && !r.subbedOut);
       })
@@ -4777,9 +4781,9 @@
 
   function confereVermelhos(sl, e, day) {
     const c = (e.competitions || [])[0];
-    const novos = ((c && c.details) || []).filter(d => d && d.redCard && (d.athletesInvolved || []).some(x => RED_EM_CAMPO[String(x.id)] === undefined && !redVisto.has(e.id + ":" + x.id)));
+    const novos = ((c && c.details) || []).filter(d => d && d.redCard && atsOf(d).some(x => RED_EM_CAMPO[String(x.id)] === undefined && !redVisto.has(e.id + ":" + x.id)));
     if (!novos.length) return;
-    novos.forEach(d => d.athletesInvolved.forEach(x => redVisto.add(e.id + ":" + x.id)));
+    novos.forEach(d => atsOf(d).forEach(x => redVisto.add(e.id + ":" + x.id)));
     espnJson(ESPN_SITE + sl + "/summary?event=" + e.id)
       .then(S => {
         marcaEmCampo(S);
@@ -4822,7 +4826,7 @@
     const gl = { h: [], a: [], n: 0 };
     det.forEach(d => {
       if (!d || !d.scoringPlay || d.shootout) return;
-      const nm = ((d.athletesInvolved || [])[0] || {}).displayName || "Gol";
+      const nm = (atsOf(d)[0] || {}).displayName || "Gol";
       const ex = d.ownGoal ? " (contra)" : d.penaltyKick ? " (pên.)" : "";
       const arr = gl[String((d.team && d.team.id) || "") === hid ? "h" : "a"];
       const min = ((d.clock && d.clock.displayValue) || "") + ex;
