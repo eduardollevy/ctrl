@@ -4566,7 +4566,7 @@
     if (!j) return;
     const ex = starredOf(id);
     if (ex) {
-      if (ex.linkedBetId) return;
+      if (ex.linkedBetId || favTeamCheck()(j)) return ex;
       agSkip(ex.jogo);
       state.analyses = state.analyses.filter(r => r !== ex);
       persist();
