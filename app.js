@@ -4901,7 +4901,7 @@
   function jogoTime(j, dt) {
     const L = jst(j),
       s = stLabel(L, j.hora);
-    const dd = dt && j.data && j.data !== todayIso() ? j.data.slice(8, 10) + "/" + j.data.slice(5, 7) + "/" + j.data.slice(0, 4) : "";
+    const dd = dt && j.data && j.data !== todayIso() ? j.data.slice(8, 10) + "/" + j.data.slice(5, 7) : "";
     const h = dd || j.hora ? `<span class="jghr">${escapeHtml(dd || j.hora)}</span>` : "";
     if (dd && L.state === "pre" && s.k !== "x") return h;
     if (s.k === "x") return `${h}<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
