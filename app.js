@@ -4149,14 +4149,21 @@
         const c = b.sl ? compRowOf(b.sl) : (state.comps || []).find(x => x.name === b.nm) || {};
         const inner = `${compLogo(c, 22)}<b>${escapeHtml(b.nm)}</b>`;
         const head = !b.nm ? "" : b.sl ? `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(b.sl)}" aria-label="Ver jogos de ${escapeHtml(b.nm)}">${inner}</button></div>` : `<div class="jgh"><span class="jghl">${inner}</span></div>`;
-        return `${head}<div class="aglist jgl">${b.rs.map(listRow).join("")}</div>`;
+        return `${head}<div class="aglist jgl">${b.rs.map(r => listRow(r, true)).join("")}</div>`;
       })
       .join("");
   }
 
-  function listRow(r) {
+  function listRow(r, dt) {
     const sent = !!r.linkedBetId;
-    return `<div class="agr" data-id="${r.id}"><span class="agrt num">${escapeHtml(r.hora || "00:00")}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b></span><span class="agrg">${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
+    const j = dt ? jogoOfRow(r) : null;
+    const L = j ? jst(j) : null;
+    const sc = L && L.state !== "pre" && L.hs !== undefined && L.hs !== "";
+    const win = sc ? winnerOf(L) : "";
+    const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
+    const tm = j ? jogoTime(j, true) : `<span class="jghr">${escapeHtml(dt && r.date && r.date !== todayIso() ? r.date.slice(8, 10) + "/" + r.date.slice(5, 7) : r.hora || "00:00")}</span>`;
+    const pl = sc ? `<span class="jgsc agsc num${L.state === "in" ? " lv" : ""}"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : "";
+    return `<div class="agr${dt ? " agdt" : ""}" data-id="${r.id}"><span class="agrt num">${dt ? tm : escapeHtml(r.hora || "00:00")}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b></span><span class="agrg">${dt ? pl : ""}${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
   }
 
   // ===== Jogos (tabela jogos no Supabase, atualizada todo dia às 4h) =====
@@ -4875,6 +4882,7 @@
     if (document.hidden || !state) return;
     if (currentTab === "jogos" && (jgDay === todayIso() || jgMode === "live")) fetchScores(todayIso(), true).catch(() => {});
     if (currentTab === "jogos" && jgMode === "live") fetchScores(addDays(todayIso(), -1)).catch(() => {});
+    if (currentTab === "analises" && agView === "lista") fetchScores(todayIso(), true).catch(() => {});
   }
 
   setInterval(tickScores, 30000);
@@ -6169,8 +6177,9 @@
       let body;
       if (agView === "lista") {
         const ds = days.filter(d => all.some(r => r.date === d));
+        if (ds.includes(todayIso())) fetchScores(todayIso()).catch(() => {});
         body = ds.length
-          ? ds.map(d => `<div class="aglh"><b>${dayLabel(d)}</b></div>${agCompBlocks(dayRows(all, d))}`).join("")
+          ? agCompBlocks(ds.flatMap(d => dayRows(all, d)))
           : `<div class="empty">Nenhuma partida nesta semana.</div>`;
       } else if (agView === "semana") body = gridHtml(days, all, D ? 72 : 56, { mode: "short", split: D ? 2 : 1, compact: !D, splitMini: true, small: true });
       else body = today.length ? gridHtml([agDay], all, 76, { mode: "full", split: D ? 3 : 2, compact: false, big: D, groupH: D ? 150 : 0 }) : `<div class="empty">Nenhuma partida neste dia.</div>`;
@@ -6274,7 +6283,7 @@
   function openGroup(ids) {
     const rows = ids.map(i => state.analyses.find(r => r.id === i)).filter(Boolean);
     if (!rows.length) return;
-    const sh = openSheet(`${hhmm(minOf(rows[0].hora))} · ${rows.length} jogos`, `<div class="aglist insheet">${rows.map(listRow).join("")}</div>`);
+    const sh = openSheet(`${hhmm(minOf(rows[0].hora))} · ${rows.length} jogos`, `<div class="aglist insheet">${rows.map(r => listRow(r)).join("")}</div>`);
     sh.querySelector(".aglist").addEventListener("click", e => {
       if (e.target.closest("a.sofa")) return;
       const sd = e.target.closest("[data-send]");
