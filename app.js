@@ -1935,29 +1935,11 @@
     dedoT = setTimeout(soltou, 6000);
   }
 
-  // Volta a tela para o topo. suave: com uma leve animação (troca de dia, de semana ou de modo)
-  let topoT = 0;
-  function toTop(suave) {
-    if (dedos) return semDedo(() => toTop(suave), "toTop");
-    if (!suave) {
-      window.scrollTo(0, 0);
-      document.body.scrollTop = 0;
-      return;
-    }
-    const y0 = pageY();
-    cancelAnimationFrame(topoT);
-    if (y0 <= 0) return;
-    const t0 = performance.now(),
-      dur = Math.min(480, 260 + y0 / 8);
-    const passo = now => {
-      if (dedos) return;
-      const k = Math.min(1, (now - t0) / dur),
-        y = Math.round(y0 * Math.pow(1 - k, 3));
-      window.scrollTo(0, y);
-      document.body.scrollTop = y;
-      if (k < 1) topoT = requestAnimationFrame(passo);
-    };
-    topoT = requestAnimationFrame(passo);
+  // Volta a tela para o topo na hora, sem passar pelo conteúdo; a troca do conteúdo já tem a própria animação
+  function toTop() {
+    if (dedos) return semDedo(toTop, "toTop");
+    window.scrollTo(0, 0);
+    document.body.scrollTop = 0;
   }
 
   const deskMQ = window.matchMedia("(min-width:900px)");
@@ -2304,7 +2286,6 @@
   function fitView() {
     cancelAnimationFrame(fitT);
     fitT = requestAnimationFrame(() => {
-      if (jgPuxando) return;
       const root = document.documentElement;
       const v = byId("view-" + currentTab);
       if (v && fitRO && !fitVistos.has(v)) {
@@ -2356,8 +2337,9 @@
     if (t === currentTab) return;
     clearSearches();
     currentTab = t;
-    renderTabs();
+    if (t === "jogos") jgAgora = true;
     toTop();
+    renderTabs();
   }
 
   function renderTabs() {
@@ -3588,12 +3570,12 @@
       const V = isDesk() ? AG_VIEWS : ["dia", "lista"];
       agAnim = V.indexOf(view) > V.indexOf(agView) ? "vr" : "vl";
       agView = view;
-      toTop(true);
+      toTop();
     }
     if (day && day !== od) {
       agDay = day;
       agAnim = weekStart(day) !== weekStart(od) ? (day < od ? "wl" : "wr") : day < od ? "l" : "r";
-      toTop(true);
+      toTop();
     }
     renderAnalises();
   }
@@ -4923,9 +4905,16 @@
     tmp.innerHTML = jogosHtml(jgDay, jgSearch, null, jgMode);
     const ids = x => [...x.querySelectorAll("[data-jd]")].map(r => r.dataset.jd).join(",");
     if (ids(tmp) !== ids(body) || tmp.querySelectorAll(".jgh").length !== body.querySelectorAll(".jgh").length) {
-      if (pulling || jgPuxando) return;
+      if (pulling) return;
+      const ref = [...body.querySelectorAll(".jgr[data-jd]")].find(r => r.getBoundingClientRect().bottom > 0),
+        y0 = ref ? ref.getBoundingClientRect().top : 0;
       body.innerHTML = tmp.innerHTML;
-      preparaEncerrados(el);
+      const novo = ref && body.querySelector(`.jgr[data-jd="${ref.dataset.jd}"]`);
+      if (novo && pageY() > 0) {
+        const y = Math.max(0, pageY() + novo.getBoundingClientRect().top - y0);
+        window.scrollTo(0, y);
+        document.body.scrollTop = y;
+      }
       return;
     }
     body.querySelectorAll(".jgr[data-jd]").forEach(r => {
@@ -5026,8 +5015,7 @@
       let k = rowFn === jogoRow && day === todayIso() ? hs.findIndex(j => jst(j).state === "in") : -1;
       if (k < 0 && rowFn === jogoRow && day === todayIso()) k = hs.findIndex(j => jst(j).state !== "post");
       if (k <= 0) return blocos(hs);
-      const ocultos = jgOcultar;
-      return `<div class="jgold"${ocultos ? " hidden" : ""}>${blocos(hs.slice(0, k))}</div>${blocos(hs.slice(k))}`;
+      return `<div class="jgold">${blocos(hs.slice(0, k))}</div>${blocos(hs.slice(k))}`;
     }
     const favC = state.favComps || [];
     const isFavT = favTeamCheck();
@@ -5784,37 +5772,29 @@
 
   let jgFx = null,
     tvFx = null,
-    jgOcultar = false,
-    jgPuxando = false;
+    jgAgora = true,
+    jgPad = ["", ""];
 
-  function preparaEncerrados(el) {
-    el.querySelectorAll(".jgold[hidden] img").forEach(im => {
-      im.decoding = "sync";
-      if (im.decode) im.decode().catch(() => {});
-    });
-  }
-
-  function revelaEncerrados(el, rola) {
-    if (!el || !el.querySelector(".jgold[hidden]")) return false;
-    jgOcultar = false;
-    semDedo(() => abreEncerrados(el, rola), "encerrados");
-    return true;
-  }
-
-  function abreEncerrados(el, rola) {
-    const old = el.querySelector(".jgold[hidden]");
-    if (!old) return;
-    const y = pageY();
-    old.hidden = false;
-    const h = old.offsetHeight;
-    window.scrollTo(0, y + h);
-    document.body.scrollTop = y + h;
-    const rows = [...old.querySelectorAll(".jgh,.jgr")].reverse();
-    rows.slice(0, 16).forEach((x, i) => {
-      x.style.setProperty("--pi", i);
-      x.classList.add("jgup");
-    });
-    if (rola) requestAnimationFrame(() => window.scrollTo({ top: y + h - Math.min(h, Math.round(innerHeight * 0.35)), behavior: "smooth" }));
+  // Hoje, por horário: a lista já vem com os encerrados e abre parada nos jogos de agora; subir é a rolagem comum
+  function irAgora(el) {
+    if (jgMode !== "hora" || jgDay !== todayIso() || jgSearch.trim()) return (jgAgora = false);
+    const body = el && el.querySelector(".agbody");
+    if (!body || !body.querySelector(".jgr")) return;
+    jgAgora = false;
+    const o = body.querySelector(".jgold"),
+      a = o && o.nextElementSibling;
+    if (!a) return;
+    if (dedos) return semDedo(() => irAgora(el), "agora");
+    body.style.paddingBottom = "";
+    const nav = byId("nav"),
+      navTop = nav && nav.offsetHeight && !isDesk() ? nav.getBoundingClientRect().top : innerHeight;
+    const y = Math.max(0, Math.round(pageY() + a.getBoundingClientRect().top - 10));
+    const falta = Math.ceil(y + navTop - (pageY() + body.getBoundingClientRect().bottom));
+    if (falta > 0) body.style.paddingBottom = falta + "px";
+    jgPad = [jgShown, body.style.paddingBottom];
+    document.documentElement.classList.remove("nos");
+    window.scrollTo(0, y);
+    document.body.scrollTop = y;
   }
 
   function renderJogos() {
@@ -5822,8 +5802,8 @@
     if (!el) return;
     if (!jgDay) jgDay = todayIso();
     const shown = jgDay + "|" + jgMode;
-    if (shown !== jgShown) jgOcultar = jgMode === "hora" && jgDay === todayIso();
-    if (jgShown && shown !== jgShown) toTop(true);
+    if (shown !== jgShown) jgAgora = true;
+    if (jgShown && shown !== jgShown) toTop();
     if (shown !== jgShown) setTimeout(() => preloadLogos([addDays(jgDay, -1), addDays(jgDay, 1)]), 300);
     jgShown = shown;
     keepFocus(() => {
@@ -5854,76 +5834,12 @@
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
       applySlide(el.querySelector(".agbody"));
-      preparaEncerrados(el);
       if (jgFx) trocaFx(el, ".agbody", jgFx[0], jgFx[1]);
       jgFx = null;
+      if (jgAgora) irAgora(el);
+      else if (jgPad[0] === shown) el.querySelector(".agbody").style.paddingBottom = jgPad[1];
       if (!el.dataset.sw) {
         el.dataset.sw = "1";
-        let puxa = null;
-        el.addEventListener("wheel", e => e.deltaY < 0 && pageY() <= 0 && revelaEncerrados(el, true), { passive: true });
-        el.addEventListener(
-          "touchstart",
-          e => {
-            puxa = null;
-            const o = el.querySelector(".jgold[hidden]");
-            if (!o || e.touches.length !== 1 || pageY() > 0) return;
-            const t = e.touches[0];
-            puxa = { o, y0: t.clientY, x0: t.clientX, ly: t.clientY, lt: performance.now(), v: 0, h: 0, on: false };
-          },
-          { capture: true, passive: true }
-        );
-        el.addEventListener(
-          "touchmove",
-          e => {
-            if (!puxa) return;
-            const t = e.touches[0],
-              d = t.clientY - puxa.y0,
-              dx = t.clientX - puxa.x0;
-            if (!puxa.on) {
-              if (Math.abs(d) < 6 && Math.abs(dx) < 6) return;
-              if (d <= 0 || Math.abs(dx) > Math.abs(d)) return (puxa = null);
-              const o = puxa.o;
-              jgOcultar = false;
-              jgPuxando = true;
-              o.classList.add("jgpx");
-              o.hidden = false;
-              puxa.H = o.scrollHeight;
-              puxa.d0 = d;
-              puxa.on = true;
-            }
-            if (e.cancelable) e.preventDefault();
-            e.stopPropagation();
-            const now = performance.now();
-            puxa.v = puxa.v * 0.4 + ((t.clientY - puxa.ly) / Math.max(1, now - puxa.lt)) * 0.6;
-            puxa.ly = t.clientY;
-            puxa.lt = now;
-            puxa.h = Math.max(0, Math.min(puxa.H, d - puxa.d0));
-            puxa.o.style.height = puxa.h + "px";
-            puxa.o.scrollTop = puxa.H;
-          },
-          { capture: true, passive: false }
-        );
-        const soltaPuxa = () => {
-          const p = puxa;
-          puxa = null;
-          if (!p || !p.on) return;
-          jgPuxando = false;
-          const o = p.o,
-            anc = o.nextElementSibling,
-            a0 = anc ? anc.getBoundingClientRect().top : 0;
-          o.classList.remove("jgpx");
-          o.style.height = "";
-          o.scrollTop = 0;
-          const y = Math.max(0, pageY() + (anc ? anc.getBoundingClientRect().top - a0 : o.offsetHeight - p.h));
-          document.documentElement.classList.remove("nos");
-          window.scrollTo(0, y);
-          document.body.scrollTop = y;
-          fitView();
-          const mais = performance.now() - p.lt < 80 ? Math.max(0, p.v) * 320 : 0;
-          if (mais > 10 && y > 0) requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, y - mais), behavior: "smooth" }));
-        };
-        el.addEventListener("touchend", soltaPuxa, { capture: true, passive: true });
-        el.addEventListener("touchcancel", soltaPuxa, { capture: true, passive: true });
         swipeNav(
           el,
           ".agbody",
@@ -6000,7 +5916,7 @@
     if (!tvDay || tvDay < t0 || tvDay > dias[7]) tvDay = t0;
     // Trocou o dia (deslizando ou tocando) ou o modo: volta ao topo com animação
     const shown = tvDay + "|" + tvMode;
-    if (tvShown && shown !== tvShown) toTop(true);
+    if (tvShown && shown !== tvShown) toTop();
     tvShown = shown;
     const cov = coveredSlugs();
     // Jogo encerrado sai da Programação (o canal continua no card da partida)
