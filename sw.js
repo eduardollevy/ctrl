@@ -1,3 +1,4 @@
+const CACHE = "controle-v180";
 
 const CACHE_PG = CACHE;
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
