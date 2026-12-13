@@ -6061,7 +6061,7 @@
       if (agView === "lista") {
         const ds = days.filter(d => all.some(r => r.date === d));
         body = ds.length
-          ? ds.map(d => `<div class="aglh"><b>${dayLabel(d)}</b><span>${dayRows(all, d).length}</span></div><div class="aglist">${dayRows(all, d).map(listRow).join("")}</div>`).join("")
+          ? ds.map(d => `<div class="aglh"><b>${dayLabel(d)}</b></div><div class="aglist">${dayRows(all, d).map(listRow).join("")}</div>`).join("")
           : `<div class="empty">Nenhuma partida nesta semana.</div>`;
       } else if (agView === "semana") body = gridHtml(days, all, D ? 72 : 56, { mode: "short", split: D ? 2 : 1, compact: !D, splitMini: true, small: true });
       else body = today.length ? gridHtml([agDay], all, 76, { mode: "full", split: D ? 3 : 2, compact: false, big: D, groupH: D ? 150 : 0 }) : `<div class="empty">Nenhuma partida neste dia.</div>`;
