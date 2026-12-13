@@ -5257,19 +5257,33 @@
 
 
   // Texto e placar do cabeçalho conforme a situação do jogo
-  function faseTxt(j, S) {
+  function faseTxt(j) {
     const f = j.fase || "";
-    if (!f || (j.perna !== 1 && j.perna !== 2)) return f;
-    if (j.perna === 1) return f + ", ida";
-    const g = aggOf(j, S);
-    return f + ", volta" + (g ? (g.ida ? " · ida " : " · agregado ") + g.h + " x " + g.a : "");
+    if (!f) return "";
+    if (j.perna === 1 || j.perna === 2) return f + " · Ida e volta";
+    return /final|semi|quarta|oitava|playoff|play-off|mata|avos|repescagem|eliminat|decis|rodada de \d|knockout/i.test(f) ? f + " · Jogo único" : f;
+  }
+
+  function idaOf(j) {
+    return j.perna === 2 ? JOGOS.find(x => x.slug === j.slug && x.perna === 1 && x.mandante_id === j.visitante_id && x.visitante_id === j.mandante_id) || null : null;
+  }
+
+  function legsHtml(j, S) {
+    if (!j || j.perna !== 2) return "";
+    const g = aggOf(j, S),
+      i = idaOf(j);
+    const cr = (n, id, lg) => jogoCrest(n, jlogo(id, lg));
+    const tem = i && i.gols_m !== null && i.gols_m !== undefined && i.gols_m !== "" && i.gols_v !== null && i.gols_v !== undefined && i.gols_v !== "";
+    const ida = tem ? `<button class="lgb lk" type="button" data-jgo="${escapeHtml(i.id)}" aria-label="Ver jogo de ida"><span class="lgt">Jogo de ida</span><span class="lgs">${cr(i.mandante, i.mandante_id, i.mandante_logo)}<b class="num nw">${escapeHtml(i.gols_m)} - ${escapeHtml(i.gols_v)}</b>${cr(i.visitante, i.visitante_id, i.visitante_logo)}<span class="lgc">${icon("right", 14)}</span></span></button>` : "";
+    const agr = g ? `<div class="lgb"><span class="lgt">Agregado</span><span class="lgs">${cr(j.mandante, j.mandante_id, j.mandante_logo)}<b class="num nw">${escapeHtml(g.h)} - ${escapeHtml(g.a)}</b>${cr(j.visitante, j.visitante_id, j.visitante_logo)}</span></div>` : "";
+    return ida || agr ? `<div class="lgw">${ida}${agr}</div>` : "";
   }
 
   function aggOf(j, S) {
     const c = S && S.header && S.header.competitions && S.header.competitions[0];
     const ser = c && (Array.isArray(c.series) ? c.series[0] : c.series);
     const L = jst(j);
-    const i = JOGOS.find(x => x.slug === j.slug && x.perna === 1 && x.mandante_id === j.visitante_id && x.visitante_id === j.mandante_id);
+    const i = idaOf(j);
     const n = x => (x === null || x === undefined || x === "" ? NaN : Number(x));
     const v = id => ser && ser.competitors && (ser.competitors.find(x => String(x.id) === String(id)) || {}).aggregateScore;
     const sh = v(j.mandante_id),
@@ -5310,7 +5324,7 @@
       if (!el.isConnected) return;
       const L = jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, kick: j.hora, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j, S), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
+      const head = evHead({ date: j.data, kick: j.hora, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra, extra: legsHtml(j, S) });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = starredOf(j.id);
       const tb = el.querySelector(".jdtop");
@@ -5563,6 +5577,8 @@
     if (!layer || !e.target.closest || !layer.contains(e.target)) return;
     const cm = e.target.closest("[data-cmp]");
     if (cm) return openCompJogos(cm.dataset.cmp);
+    const jg = e.target.closest("[data-jgo]");
+    if (jg) return openGame(jg.dataset.jgo);
     const tm = e.target.closest("[data-tid]");
     if (tm) openTimeJogos(tm.dataset.tid, tm.dataset.tn);
   });
@@ -6459,7 +6475,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       home: d.home,
       away: d.away,
       champ: d.champ,
-      tag: tagOf(d)
+      tag: tagOf(d),
+      extra: legsHtml(jogoOfRow(d))
     });
   }
 
