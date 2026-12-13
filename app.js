@@ -3338,7 +3338,8 @@
         ra: LV ? LV.ra : 0,
         champ: d.champ,
         tag: an ? tagOf(an) : null,
-        extra: ""
+        q: qualOf(jogoOfRow(d)),
+        extra: legsHtml(jogoOfRow(d))
       });
       hd.classList.toggle("jdlive", !!(LV && LV.live));
       putGoals(hd, GL);
@@ -5053,7 +5054,7 @@
         .slice(0, 150);
       if (!hit.length) return `<div class="empty">${jogosLoading ? "Carregando jogos..." : "Nenhum próximo jogo encontrado."}</div>`;
       const ds = [...new Set(hit.map(j => j.data))];
-      return ds.map(d => `<div class="aglh jgdh"><b>${dayLabel(d)}</b></div><div class="aglist jgl">${hit.filter(j => j.data === d).map(j => rowFn(j, true)).join("")}</div>`).join("");
+      return ds.map(d => `<div class="aglh jgdh"><b>${dayLabel(d)}</b></div>${compBlocks(hit.filter(j => j.data === d), rowFn)}`).join("");
     }
     const pastBusy = mode !== "live" && ensurePast(day);
     let list = mode === "live" ? JOGOS.filter(j => cov.includes(j.slug) && jst(j).state === "in") : JOGOS.filter(j => j.data === day && cov.includes(j.slug));
@@ -6018,7 +6019,7 @@
     const seg = `<div class="seg3 seg2 tvseg" role="tablist" style="--i:${mi}"><span class="k3" style="--i:${mi}"></span><button type="button" data-tvm="hora" class="${mi ? "" : "on"}">Horário</button><button type="button" data-tvm="canal" class="${mi ? "on" : ""}">Canal</button></div>`;
     let body;
     if (!list.length) body = `<div class="empty">${jogosLoading || !JOGOS.length ? "Carregando programação..." : "Nenhum jogo com transmissão neste dia."}</div>`;
-    else if (tvMode === "hora") body = `<div class="aglist jgl">${list.map(j => jogoRow(j, true, `<span class="tvln">${icon("tv", 13)}<span>${escapeHtml(tvTexto(TV[j.id]))}</span></span>`)).join("")}</div>`;
+    else if (tvMode === "hora") body = compBlocks(list, j => jogoRow(j, false, `<span class="tvln">${icon("tv", 13)}<span>${escapeHtml(tvTexto(TV[j.id]))}</span></span>`));
     else {
       // Mesmo canal escrito de jeitos diferentes (maiúscula, acento, espaço) fica num grupo só;
       // o nome mostrado é o jeito mais comum. Um jogo entra uma vez só em cada canal.
@@ -6043,7 +6044,7 @@
         .map(g => [nomeDe(g), g.js])
         .sort((a, b) => a[0].localeCompare(b[0], "pt-BR", { sensitivity: "base" }))
         .map(([c, js]) => {
-          return `<div class="jgh tvh"><span class="tvic">${icon("tv", 18)}</span><b>${escapeHtml(c)}</b><small>${js.length} ${js.length === 1 ? "jogo" : "jogos"}</small></div><div class="aglist jgl">${js.map(j => jogoRow(j, true)).join("")}</div>`;
+          return `<div class="jgh tvh"><span class="tvic">${icon("tv", 18)}</span><b>${escapeHtml(c)}</b><small>${js.length} ${js.length === 1 ? "jogo" : "jogos"}</small></div>${compBlocks(js)}`;
         })
         .join("");
     }
@@ -6094,6 +6095,8 @@
           tvDay = d.dataset.tvd;
           return renderTv();
         }
+        const cm = t.closest("[data-cmp]");
+        if (cm) return openCompJogos(cm.dataset.cmp);
         const g = t.closest("[data-jg]");
         if (g) {
           toggleJogo(g.dataset.jg);
