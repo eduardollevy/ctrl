@@ -7185,7 +7185,7 @@ html.notr .sb,html.notr .shell,html.notr .sb-ind,html.notr .sb *{transition:none
 .jgfh+.jgh{margin-top:6px}
 .aglh+.jgh{margin-top:4px}
 .lgw{display:flex;gap:10px;margin-top:14px}
-.lgb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 8px;border:0;border-radius:14px;background:var(--s2);color:var(--text);font:inherit}
+.lgb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 8px;border:0;background:none;color:var(--text);font:inherit}
 .lgb.lk{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lgb.lk:active{opacity:.6}
 .lgt{font-size:11.5px;font-weight:600;color:var(--muted)}
