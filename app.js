@@ -4647,9 +4647,18 @@
       .catch(() => null);
   }
 
+  const ESTADIO_LUGAR = [["bremer brucke", "Osnabrück", "Alemanha"]];
+
+  function estadioLugar(nome) {
+    const n = String(nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return ESTADIO_LUGAR.find(e => n.includes(e[0])) || null;
+  }
+
   function venueHtml(v) {
     if (!v || !v.fullName) return "";
-    const lugar = v.address ? [ptLugar(v.address.city), ptLugar(v.address.country)].filter(Boolean).join(", ") : "";
+    const fb = estadioLugar(v.fullName);
+    const a = v.address || {};
+    const lugar = [ptLugar(a.city || (fb && fb[1])), ptLugar(a.country || (fb && fb[2]))].filter(Boolean).join(", ");
     return `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}</div></div>`;
   }
 
