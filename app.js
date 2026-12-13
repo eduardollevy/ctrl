@@ -3343,7 +3343,7 @@
       });
       hd.classList.toggle("jdlive", !!(LV && LV.live));
       putGoals(hd, GL);
-      el.querySelector("#an-f").innerHTML = (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/#id:\d+/.test((an && an.sofa) || d.sofa || "") ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : "");
+      el.querySelector("#an-f").innerHTML = (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/#id:\d+/.test((an && an.sofa) || d.sofa || "") ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore`) : "");
     };
     head();
     liveInto(el, d, (lv, gl) => {
@@ -5392,11 +5392,11 @@
       const tb = el.querySelector(".jdtop");
       tb.classList.toggle("on", !!st);
       tb.innerHTML = STAR(!!st);
-      const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
+      const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore`);
       const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
  ${venueHtml(v)}${tvHtml(j.id)}
  <div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div>
- ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Lançar entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
+ ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Lançar entrada"}</button>` : ""}</div></div>` : ""}`;
       el.querySelector("#jd").innerHTML = html;
       tgAnim = false;
       const pop = el.querySelector(".jtpop"),
@@ -6550,7 +6550,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
   function anFoot(d, r) {
     if (!d.home || !d.away) return "";
     const exact = /#id:\d+/.test(d.sofa || "");
-    return sofaA({ home: d.home, away: d.away, date: d.date, sofa: d.sofa, jogo: d.jogo }, "sfl", `${exact ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) + (apostOn() ? `<button class="sendb${r && r.linkedBetId ? " on" : ""}" type="button" data-sendan>${r && r.linkedBetId ? "Abrir entrada" : "Ir para entradas"}${icon("right", 16)}</button>` : "");
+    return sofaA({ home: d.home, away: d.away, date: d.date, sofa: d.sofa, jogo: d.jogo }, "sfl", `${exact ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore`) + (apostOn() ? `<button class="sendb${r && r.linkedBetId ? " on" : ""}" type="button" data-sendan>${r && r.linkedBetId ? "Abrir entrada" : "Ir para entradas"}</button>` : "");
   }
 
   // Análise e entrada: cabeçalho, campos e ações num bloco só, ocupando a tela
