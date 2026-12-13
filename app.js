@@ -4898,17 +4898,19 @@
     tickScores();
   });
 
-  function jogoTime(j) {
+  function jogoTime(j, dt) {
     const L = jst(j),
       s = stLabel(L, j.hora);
-    const h = j.hora ? `<span class="jghr">${escapeHtml(j.hora)}</span>` : "";
+    const dd = dt && j.data && j.data !== todayIso() ? j.data.slice(8, 10) + "/" + j.data.slice(5, 7) : "";
+    const h = dd || j.hora ? `<span class="jghr">${escapeHtml(dd || j.hora)}</span>` : "";
+    if (dd && L.state === "pre" && s.k !== "x") return h;
     if (s.k === "x") return `${h}<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
     if (s.k === "ft") return `${h}<span class="jgfim">FT</span>`;
     if (s.k === "lv") return `${h}<em class="live">${escapeHtml(s.t)}</em>`;
     return s.t ? `<span class="jghr">${escapeHtml(s.t)}</span>` : "";
   }
 
-  function jogoRow(j, liga, extra) {
+  function jogoRow(j, liga, extra, dt) {
     const st = !!starredOf(j.id);
     const L = jst(j);
     const sc = L.state !== "pre" && L.hs !== undefined && L.hs !== "";
@@ -4916,13 +4918,13 @@
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const q = qualOf(j);
     const lg = liga ? `<span class="jglg">${compLogo(compRowOf(j.slug), 14)}<span>${escapeHtml(ligaNome(j.slug))}</span></span>` : "";
-    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}><span class="agrt num">${jogoTime(j)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}${q === "h" ? qualHtml() : ""}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}${q === "a" ? qualHtml() : ""}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
+    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}${q === "h" ? qualHtml() : ""}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}${q === "a" ? qualHtml() : ""}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
   }
 
   // Troca só o que mudou em cada linha (minuto, placar), sem redesenhar a tela
   function patchJogoRow(row, j) {
     const tmp = document.createElement("div");
-    tmp.innerHTML = jogoRow(j, row.dataset.lg === "1");
+    tmp.innerHTML = jogoRow(j, row.dataset.lg === "1", "", row.dataset.dt === "1");
     const n = tmp.firstElementChild;
     if (row.className !== n.className) row.className = n.className;
     const t0 = row.querySelector(".agrt"),
@@ -5280,8 +5282,12 @@
   }
 
   function faseNome(f) {
-    f = String(f || "").trim();
-    return f ? f.charAt(0).toUpperCase() + f.slice(1) : "";
+    const mn = ["de", "da", "do", "das", "dos", "e", "a", "o"];
+    return String(f || "")
+      .trim()
+      .split(/\s+/)
+      .map((w, i) => (!w ? "" : i && mn.includes(w.toLowerCase()) ? w.toLowerCase() : w === w.toUpperCase() && w.length > 1 && /[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+      .join(" ");
   }
 
   function compBlocks(js, rowFn) {
@@ -5511,10 +5517,11 @@
       if (!rows) box.innerHTML = `<div class="empty">Carregando jogos...</div>`;
       else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + ano + "." : "Nenhum resultado em " + ano + "."}</div>`;
       else {
-        const dias = l => [...new Set(l.map(j => j.data))].map(d => `<div class="aglh jgdh"><b>${dayLabel(d)}</b></div>${o.liga ? compBlocks(l.filter(j => j.data === d)) : `<div class="aglist jgl">${l.filter(j => j.data === d).map(j => jogoRow(j, false)).join("")}</div>`}`).join("");
+        const rw = j => jogoRow(j, false, "", true);
+        const dias = l => (o.liga ? compBlocks(l, rw) : `<div class="aglist jgl">${l.map(rw).join("")}</div>`);
         if (o.liga) box.innerHTML = dias(list);
         else {
-          const fx = j => faseTxt(j) || "Outros jogos";
+          const fx = j => faseNome(j.fase) || "Outros jogos";
           const fs = [...new Set(list.map(fx))];
           box.innerHTML = fs.map(f => `<div class="ljfh">${escapeHtml(f)}</div>${dias(list.filter(j => fx(j) === f))}`).join("");
         }
