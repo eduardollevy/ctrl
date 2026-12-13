@@ -1982,9 +1982,9 @@
     ["config", "Ajustes", "sliders"]
   ];
 
-  // Modo apostador: Entradas, Painel, banca e métodos só aparecem com ele ligado
+  // Entradas, Painel, mercados e investimento só aparecem com a chave "Entradas" ligada nos Ajustes (vem desligada)
   function apostOn() {
-    return true;
+    return !!(state && state.modoEntradas);
   }
 
   function tabsNow() {
@@ -2085,6 +2085,18 @@
         .catch(() => {})
         .then(() => syncComps().catch(() => (syncing = false)));
     }, 1500);
+  }
+
+  // Refaz os botões das abas (celular, topo e lateral) quando a chave "Entradas" muda
+  function refazNav() {
+    const tt = byId("topTabs"),
+      nv = byId("nav"),
+      sn = document.querySelector(".sb-nav");
+    if (tt) tt.innerHTML = `<span class="ind" id="topInd"></span>${tabsNow().map(t => `<button class="it" data-t="${t[0]}" type="button">${t[1]}</button>`).join("")}`;
+    if (nv) nv.innerHTML = `<span class="nav-ind" id="navInd"></span>${tabsNow().filter(t => t[0] !== "tv").map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}`;
+    if (sn) sn.innerHTML = tabsNow().map(t => `<button class="it sbb" data-t="${t[0]}" data-tip="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 22)}<span class="t">${t[1]}</span></button>`).join("");
+    indReady = false;
+    renderTabs();
   }
 
   let sideCollapsed = (() => {
@@ -2344,6 +2356,7 @@
 
   function renderTabs() {
     if (!byId("nav")) return;
+    if (byId("nav").querySelectorAll(".bn").length !== tabsNow().filter(t => t[0] !== "tv").length) return refazNav();
     if (!tabsNow().some(x => x[0] === currentTab)) currentTab = "jogos";
     try {
       sessionStorage.setItem("lastTab", currentTab);
@@ -7911,9 +7924,10 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
  <div class="top"><h1 class="ttl">Ajustes</h1></div>
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
  <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
- <div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Investimento e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Investimento inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>
+ <div class="row cfrow"><span class="sic">${icon("star", 22)}</span><span class="grow"><span class="rt">Entradas</span><span class="rs" style="margin-top:3px">Painel, entradas, mercados e investimento</span></span><button class="swi${apostOn() ? " on" : ""}" type="button" id="cfg-ent" role="switch" aria-checked="${apostOn()}" aria-label="Entradas"><i></i></button></div>
+ ${apostOn() ? `<div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Investimento e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Investimento inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>` : ""}
  ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
- ${srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "")}
+ ${apostOn() ? srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "") : ""}
  ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} ${(state.favComps || []).length === 1 ? "competição" : "competições"} · ${(state.favTeams || []).length} ${(state.favTeams || []).length === 1 ? "time" : "times"}`, "")}</div>
 
  <div class="card grp cfout">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
@@ -7956,6 +7970,15 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       bk("cfg-st", "stakeUnit");
       byId("cfg-met").onclick = openMethods;
     }
+    byId("cfg-ent").onclick = e => {
+      const b = e.currentTarget,
+        on = !apostOn();
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-checked", on);
+      state.modoEntradas = on;
+      persist();
+      setTimeout(refazNav, 220);
+    };
     byId("cfg-tags").onclick = openTags;
     byId("cfg-fav").onclick = openFavs;
     byId("cfg-out").onclick = signOut;
