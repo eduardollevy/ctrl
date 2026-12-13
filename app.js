@@ -4579,7 +4579,7 @@
   function jst(j) {
     const s = j.status || "";
     const L = LIVE[j.id];
-    if (L && !(L.state !== "post" && /FINAL|FULL_TIME|POSTPONED|SUSPENDED|ABANDONED|CANCEL/i.test(s)) && !(L.state === "in" && velho(j))) return L;
+    if (L && !(L.state !== "post" && /FINAL|FULL_TIME|POSTPONED|SUSPENDED|ABANDONED|CANCEL/i.test(s)) && !(L.state === "in" && velho(j))) return acabou(L, j) ? Object.assign({}, L, { state: "post", ht: false }) : L;
     return {
       state: /IN_PROGRESS|HALFTIME|FIRST_HALF|SECOND_HALF|EXTRA|SHOOTOUT/i.test(s) ? (velho(j) ? "post" : "in") : /FINAL|FULL_TIME|POSTPONED|SUSPENDED|ABANDONED|CANCEL/i.test(s) ? "post" : "pre",
       ht: /HALFTIME/i.test(s),
@@ -4591,6 +4591,24 @@
       hr: Number(j.verm_m) || 0,
       ar: Number(j.verm_v) || 0
     };
+  }
+
+  function acabou(L, j) {
+    if (!L || L.state !== "in" || L.ht) return false;
+    const nm = String(L.nm || ""),
+      min = parseInt(L.clock, 10) || 0,
+      parado = L.ch ? Date.now() - L.ch : 0,
+      ini = new Date(j.data + "T" + (j.hora || "00:00")).getTime(),
+      desde = isNaN(ini) ? 0 : Date.now() - ini;
+    if (/SHOOTOUT|END_OF_EXTRA/i.test(nm) || min >= 120) return parado > 900000 || desde > 10200000;
+    if (min >= 90 && !/EXTRA/i.test(nm)) return parado > 1200000;
+    return parado > 1800000;
+  }
+
+  function marcaMudanca(nv, old) {
+    const k = ["state", "hs", "as", "hp", "ap", "clock", "nm"];
+    nv.ch = old && old.ch && k.every(x => old[x] === nv[x]) ? old.ch : Date.now();
+    return nv;
   }
 
   function velho(j) {
@@ -4605,7 +4623,7 @@
     if (/POSTPONED|DELAYED|CANCEL/i.test(nm)) return { t: longo ? "Adiado" : "-", k: "x", d: "Adiado" };
     if (/SUSPENDED|ABANDONED|INTERRUPT/i.test(nm)) return { t: longo ? "Interrompido" : "-", k: "x", d: "Interrompido" };
     if (L.state === "post") return { t: longo ? "Encerrado" : "FT", k: "ft" };
-    if (L.state === "in") return { t: L.ht ? (longo ? "Intervalo" : "HT") : L.clock || "Ao vivo", k: "lv" };
+    if (L.state === "in") return { t: L.ht ? (longo ? "Intervalo" : "HT") : /SHOOTOUT/i.test(nm) ? (longo ? "Pênaltis" : "Pên.") : L.clock || "Ao vivo", k: "lv" };
     return { t: hora || "", k: "" };
   }
 
@@ -4685,7 +4703,8 @@
   function finalsToAnalyses() {
     let pc = false;
     state.analyses.forEach(r => {
-      const L = r.jogo && LIVE[r.jogo];
+      const jg = r.jogo && JOGOS.find(x => String(x.id) === String(r.jogo));
+      const L = r.jogo && LIVE[r.jogo] && (jg ? jst(jg) : LIVE[r.jogo]);
       if (L && L.state === "post" && L.hs !== "" && L.hs !== undefined && r.final !== L.hs + " x " + L.as) {
         r.final = L.hs + " x " + L.as;
         pc = true;
@@ -4716,8 +4735,12 @@
           a = c.competitors.find(x => x.homeAway === "away");
         const v = liveFrom(e.status, h, a, c.details || []);
         const o = LIVE[e.id];
+        if (o && !o.ch) {
+          o.ch = Date.now();
+          ch = true;
+        }
         if (!o || o.state !== v.state || o.hs !== v.hs || o.as !== v.as || o.clock !== v.clock || o.nm !== v.nm || o.hp !== v.hp || o.ap !== v.ap || o.hr !== v.hr || o.ar !== v.ar || JSON.stringify(o.g) !== JSON.stringify(v.g)) {
-          LIVE[e.id] = v;
+          LIVE[e.id] = marcaMudanca(v, o);
           ch = true;
         }
       })
@@ -5098,16 +5121,16 @@
         if (atras) {
           if (ng && g.h.reduce((n, x) => n + x.m.length, 0) + g.a.reduce((n, x) => n + x.m.length, 0) === tot(old)) old.g = g;
         } else {
-          LIVE[j.id] = nv;
+          LIVE[j.id] = marcaMudanca(nv, old);
           if (ng || !tot(nv)) nv.g = g;
           else if (old && old.g) nv.g = old.g;
         }
         saveLive();
       }
       if (!el.isConnected) return;
-      onData(S, LIVE[j.id] || jst(j));
+      onData(S, jst(j));
       clearTimeout(timer);
-      const L = LIVE[j.id] || jst(j);
+      const L = jst(j);
       if (atras) timer = setTimeout(go, 8000);
       else if (L.state === "in") timer = setTimeout(go, 30000);
     };
@@ -5124,11 +5147,11 @@
       if (gl) last = gl;
       put(lv, last);
     };
-    const L0 = LIVE[j.id];
+    const L0 = LIVE[j.id] && jst(j);
     if (L0) cb(gameHeadInfo(j, L0, d.hora), L0.g || null);
     const sub = () => {
       if (!el.isConnected) return liveSubs.delete(sub);
-      const L = LIVE[j.id];
+      const L = LIVE[j.id] && jst(j);
       if (L) cb(gameHeadInfo(j, L, d.hora), L.g || null);
     };
     liveSubs.add(sub);
@@ -5148,7 +5171,7 @@
   function aggOf(j, S) {
     const c = S && S.header && S.header.competitions && S.header.competitions[0];
     const ser = c && (Array.isArray(c.series) ? c.series[0] : c.series);
-    const L = LIVE[j.id] || jst(j);
+    const L = jst(j);
     if (L.state === "pre") return null;
     if (ser && ser.competitors) {
       const v = id => (ser.competitors.find(x => String(x.id) === String(id)) || {}).aggregateScore;
@@ -5183,7 +5206,7 @@
     el.classList.add("two", "inb", "jdf");
     const draw = () => {
       if (!el.isConnected) return;
-      const L = LIVE[j.id] || jst(j);
+      const L = jst(j);
       const hi = gameHeadInfo(j, L);
       const head = evHead({ date: j.data, kick: j.hora, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j, S), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
