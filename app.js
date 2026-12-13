@@ -1916,7 +1916,15 @@
     aposToque.clear();
     requestAnimationFrame(() => fs.forEach(f => f()));
   };
-  document.addEventListener("touchstart", e => (dedos = e.touches.length), { capture: true, passive: true });
+  document.addEventListener(
+    "touchstart",
+    e => {
+      dedos = e.touches.length;
+      const t = e.target;
+      if (t && t.addEventListener) ["touchend", "touchcancel"].forEach(n => t.addEventListener(n, soltou, { once: true, passive: true }));
+    },
+    { capture: true, passive: true }
+  );
   document.addEventListener("touchend", soltou, { capture: true, passive: true });
   document.addEventListener("touchcancel", soltou, { capture: true, passive: true });
 
@@ -1928,6 +1936,7 @@
   }
 
   // Volta a tela para o topo. suave: com uma leve animação (troca de dia, de semana ou de modo)
+  let topoT = 0;
   function toTop(suave) {
     if (dedos) return semDedo(() => toTop(suave), "toTop");
     if (!suave) {
@@ -1935,10 +1944,20 @@
       document.body.scrollTop = 0;
       return;
     }
-    const o = { top: 0, behavior: "smooth" };
-    [document.scrollingElement, document.body].forEach(x => {
-      if (x && x.scrollTop > 0) x.scrollTo(o);
-    });
+    const y0 = pageY();
+    cancelAnimationFrame(topoT);
+    if (y0 <= 0) return;
+    const t0 = performance.now(),
+      dur = Math.min(480, 260 + y0 / 8);
+    const passo = now => {
+      if (dedos) return;
+      const k = Math.min(1, (now - t0) / dur),
+        y = Math.round(y0 * Math.pow(1 - k, 3));
+      window.scrollTo(0, y);
+      document.body.scrollTop = y;
+      if (k < 1) topoT = requestAnimationFrame(passo);
+    };
+    topoT = requestAnimationFrame(passo);
   }
 
   const deskMQ = window.matchMedia("(min-width:900px)");
