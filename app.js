@@ -5262,22 +5262,27 @@
     if (!f || (j.perna !== 1 && j.perna !== 2)) return f;
     if (j.perna === 1) return f + ", ida";
     const g = aggOf(j, S);
-    return f + ", volta" + (g ? " · agregado " + g.h + " x " + g.a : "");
+    return f + ", volta" + (g ? (g.ida ? " · ida " : " · agregado ") + g.h + " x " + g.a : "");
   }
 
   function aggOf(j, S) {
     const c = S && S.header && S.header.competitions && S.header.competitions[0];
     const ser = c && (Array.isArray(c.series) ? c.series[0] : c.series);
     const L = jst(j);
-    if (L.state === "pre") return null;
-    if (ser && ser.competitors) {
-      const v = id => (ser.competitors.find(x => String(x.id) === String(id)) || {}).aggregateScore;
-      const h = v(j.mandante_id),
-        a = v(j.visitante_id);
-      if (h !== undefined && a !== undefined) return { h, a };
-    }
     const i = JOGOS.find(x => x.slug === j.slug && x.perna === 1 && x.mandante_id === j.visitante_id && x.visitante_id === j.mandante_id);
     const n = x => (x === null || x === undefined || x === "" ? NaN : Number(x));
+    const v = id => ser && ser.competitors && (ser.competitors.find(x => String(x.id) === String(id)) || {}).aggregateScore;
+    const sh = v(j.mandante_id),
+      sa = v(j.visitante_id),
+      temS = sh !== undefined && sa !== undefined;
+    if (L.state === "pre") {
+      if (/POSTPONED|CANCEL/i.test(L.nm || "")) return null;
+      const ih = n(i && i.gols_v),
+        ia = n(i && i.gols_m);
+      if (!isNaN(ih) && !isNaN(ia)) return { h: ih, a: ia, ida: true };
+      return temS ? { h: sh, a: sa, ida: true } : null;
+    }
+    if (temS) return { h: sh, a: sa };
     const h = n(L.hs !== undefined && L.hs !== "" ? L.hs : j.gols_m) + n(i && i.gols_v),
       a = n(L.as !== undefined && L.as !== "" ? L.as : j.gols_v) + n(i && i.gols_m);
     return isNaN(h) || isNaN(a) ? null : { h, a };
