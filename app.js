@@ -5262,6 +5262,21 @@
     return /final|semi|quarta|oitava|playoff|play-off|mata|avos|repescagem|eliminat|decis|rodada de \d|knockout/i.test(f) ? f + " • Jogo Único" : f;
   }
 
+  const compPedida = new Set();
+  function compTodos(sl) {
+    if (!supabase || !sl || compPedida.has(sl)) return;
+    compPedida.add(sl);
+    jogosQuery(() => supabase.from("jogos").select("*").eq("slug", sl))
+      .then(rows => {
+        if (!rows || !rows.length) return;
+        mergeJogos(rows);
+        liveSubs.forEach(f => f());
+        if (currentTab === "jogos") refreshJogosView();
+        else renderTabs();
+      })
+      .catch(() => compPedida.delete(sl));
+  }
+
   function qualOf(j) {
     if (!j || j.perna !== 2) return "";
     const L = jst(j);
@@ -5277,7 +5292,10 @@
     const joga = id => dep.some(x => String(x.mandante_id) === String(id) || String(x.visitante_id) === String(id));
     const h = joga(j.mandante_id),
       a = joga(j.visitante_id);
-    return h && !a ? "h" : a && !h ? "a" : "";
+    if (h && !a) return "h";
+    if (a && !h) return "a";
+    compTodos(j.slug);
+    return "";
   }
 
   function qualHtml() {
