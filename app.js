@@ -5909,10 +5909,7 @@
     root.addEventListener("touchcancel", end);
   }
 
-  let jgMode = "liga";
-  try {
-    jgMode = localStorage.getItem("ctrl.jgmode") || "liga";
-  } catch (e) {}
+  let jgMode = "hora";
   let jgDay = null,
     jgSearch = "",
     jgSearchOpen = false,
@@ -6004,9 +6001,6 @@
             const ids = ["liga", "hora", "live"];
             jgFx = [ids.indexOf(jgMode), ids.indexOf(x.dataset.jm)];
             jgMode = x.dataset.jm;
-            try {
-              localStorage.setItem("ctrl.jgmode", jgMode);
-            } catch (e) {}
             renderJogos();
           })
         )
