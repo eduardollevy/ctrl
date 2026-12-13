@@ -4134,6 +4134,25 @@
       .join("")}</div></div>`;
   }
 
+  function agCompBlocks(rows) {
+    const bl = [];
+    rows.forEach(r => {
+      const sl = linkInfo(r).slug || "",
+        k = sl || r.champ || "",
+        u = bl[bl.length - 1];
+      if (u && u.k === k) u.rs.push(r);
+      else bl.push({ k, sl, nm: sl ? ligaNome(sl) : r.champ || "", rs: [r] });
+    });
+    return bl
+      .map(b => {
+        const c = b.sl ? compRowOf(b.sl) : (state.comps || []).find(x => x.name === b.nm) || {};
+        const inner = `${compLogo(c, 22)}<b>${escapeHtml(b.nm)}</b>`;
+        const head = !b.nm ? "" : b.sl ? `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(b.sl)}" aria-label="Ver jogos de ${escapeHtml(b.nm)}">${inner}</button></div>` : `<div class="jgh"><span class="jghl">${inner}</span></div>`;
+        return `${head}<div class="aglist jgl">${b.rs.map(listRow).join("")}</div>`;
+      })
+      .join("");
+  }
+
   function listRow(r) {
     const sent = !!r.linkedBetId;
     return `<div class="agr" data-id="${r.id}"><span class="agrt num">${escapeHtml(r.hora || "00:00")}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b></span><span class="agrg">${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
@@ -5065,13 +5084,16 @@
     const favS = slugs.filter(sl => favC.includes(sl)).sort(compCmp);
     const rest = slugs.filter(sl => !favC.includes(sl)).sort(compCmp);
     const grp = (sl, nm, js) => {
-      if (sl === "fav") return `<div class="jgh"><span class="jgfav">${STAR(true)}</span><b>${escapeHtml(nm)}</b></div><div class="aglist jgl">${js.map(x => rowFn(x, true)).join("")}</div>`;
       const c = compRowOf(sl);
       const inner = `${compLogo(c, 22)}<b>${escapeHtml(nm)}</b>`;
       return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver jogos de ${escapeHtml(nm)}">${inner}</button></div><div class="aglist jgl">${js.map(x => rowFn(x)).join("")}</div>`;
     };
     let h = "";
-    if (ft.length) h += grp("fav", "Favoritos", ft);
+    if (ft.length) {
+      const fs = [...new Set(ft.map(j => j.slug))].sort((a, b) => (favC.includes(b) ? 1 : 0) - (favC.includes(a) ? 1 : 0) || compCmp(a, b));
+      h += `<div class="jgh jgfh"><span class="jgfav">${STAR(true)}</span><b>Favoritos</b></div>` + fs.map(sl => grp(sl, nome(sl), ft.filter(j => j.slug === sl))).join("");
+      if (favS.length) h += `<div class="jgdiv" role="separator"><span>Competições favoritas</span></div>`;
+    }
     h += favS.map(sl => grp(sl, nome(sl), list.filter(j => j.slug === sl))).join("");
     if ((ft.length || favS.length) && rest.length) h += `<div class="jgdiv" role="separator"><span>Outras competições</span></div>`;
     h += rest.map(sl => grp(sl, nome(sl), list.filter(j => j.slug === sl))).join("");
@@ -6061,7 +6083,7 @@
       if (agView === "lista") {
         const ds = days.filter(d => all.some(r => r.date === d));
         body = ds.length
-          ? ds.map(d => `<div class="aglh"><b>${dayLabel(d)}</b></div><div class="aglist">${dayRows(all, d).map(listRow).join("")}</div>`).join("")
+          ? ds.map(d => `<div class="aglh"><b>${dayLabel(d)}</b></div>${agCompBlocks(dayRows(all, d))}`).join("")
           : `<div class="empty">Nenhuma partida nesta semana.</div>`;
       } else if (agView === "semana") body = gridHtml(days, all, D ? 72 : 56, { mode: "short", split: D ? 2 : 1, compact: !D, splitMini: true, small: true });
       else body = today.length ? gridHtml([agDay], all, 76, { mode: "full", split: D ? 3 : 2, compact: false, big: D, groupH: D ? 150 : 0 }) : `<div class="empty">Nenhuma partida neste dia.</div>`;
@@ -6104,6 +6126,7 @@
           return;
         if (c("[data-tag]", x => ((agTag = agTag === x.dataset.tag ? "" : x.dataset.tag), renderAnalises()))) return;
         if (c("[data-send]", x => toggleSend(x.dataset.send))) return;
+        if (c("[data-cmp]", x => openCompJogos(x.dataset.cmp))) return;
         const pr = t.closest(".agk.grpk .pr[data-id]");
         if (pr && !t.closest(".agk.grpk.mini")) {
           const r = state.analyses.find(y => y.id === pr.dataset.id);
