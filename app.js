@@ -2280,11 +2280,17 @@
   // Tela que cabe inteira acima da barra de baixo não rola nem estica.
   // A área dos dias (Agenda e Jogos) vai até a barra, para o gesto de deslizar funcionar na tela toda.
   let fitT = 0;
+  const fitRO = window.ResizeObserver ? new ResizeObserver(() => fitView()) : null,
+    fitVistos = new WeakSet();
   function fitView() {
     cancelAnimationFrame(fitT);
     fitT = requestAnimationFrame(() => {
       const root = document.documentElement;
       const v = byId("view-" + currentTab);
+      if (v && fitRO && !fitVistos.has(v)) {
+        fitVistos.add(v);
+        fitRO.observe(v);
+      }
       if (!v || isDesk()) {
         root.classList.remove("nos");
         if (v) v.querySelectorAll(".agbody").forEach(b => (b.style.minHeight = ""));
@@ -2322,7 +2328,7 @@
     new MutationObserver(() => {
       fitView();
       if (document.querySelector("#layer .full.two")) fitLayer();
-    }).observe(document.getElementById("app"), { childList: true, subtree: true });
+    }).observe(document.getElementById("app"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open"] });
   window.addEventListener("resize", fitView);
 
   function goTab(t) {
