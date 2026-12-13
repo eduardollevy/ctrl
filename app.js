@@ -5829,18 +5829,67 @@
       jgFx = null;
       if (!el.dataset.sw) {
         el.dataset.sw = "1";
-        let ty = 0,
-          rev = false;
+        let puxa = null;
         el.addEventListener("wheel", e => e.deltaY < 0 && pageY() <= 0 && revelaEncerrados(el, true), { passive: true });
-        el.addEventListener("touchstart", e => ((ty = e.touches[0].clientY), (rev = false)), { capture: true, passive: true });
         el.addEventListener(
-          "touchmove",
+          "touchstart",
           e => {
-            if (!rev && pageY() <= 0 && e.touches[0].clientY - ty > 6 && revelaEncerrados(el)) rev = true;
-            if (rev) e.stopPropagation();
+            puxa = null;
+            const o = el.querySelector(".jgold[hidden]");
+            if (!o || e.touches.length !== 1 || pageY() > 0) return;
+            const t = e.touches[0];
+            puxa = { o, y0: t.clientY, x0: t.clientX, ly: t.clientY, lt: performance.now(), v: 0, h: 0, on: false };
           },
           { capture: true, passive: true }
         );
+        el.addEventListener(
+          "touchmove",
+          e => {
+            if (!puxa) return;
+            const t = e.touches[0],
+              d = t.clientY - puxa.y0,
+              dx = t.clientX - puxa.x0;
+            if (!puxa.on) {
+              if (Math.abs(d) < 6 && Math.abs(dx) < 6) return;
+              if (d <= 0 || Math.abs(dx) > Math.abs(d)) return (puxa = null);
+              const o = puxa.o;
+              jgOcultar = false;
+              o.classList.add("jgpx");
+              o.hidden = false;
+              puxa.H = o.scrollHeight;
+              puxa.d0 = d;
+              puxa.on = true;
+            }
+            if (e.cancelable) e.preventDefault();
+            e.stopPropagation();
+            const now = performance.now();
+            puxa.v = puxa.v * 0.4 + ((t.clientY - puxa.ly) / Math.max(1, now - puxa.lt)) * 0.6;
+            puxa.ly = t.clientY;
+            puxa.lt = now;
+            puxa.h = Math.max(0, Math.min(puxa.H, d - puxa.d0));
+            puxa.o.style.height = puxa.h + "px";
+            puxa.o.scrollTop = puxa.H;
+          },
+          { capture: true, passive: false }
+        );
+        const soltaPuxa = () => {
+          const p = puxa;
+          puxa = null;
+          if (!p || !p.on) return;
+          const o = p.o,
+            anc = o.nextElementSibling,
+            a0 = anc ? anc.getBoundingClientRect().top : 0;
+          o.classList.remove("jgpx");
+          o.style.height = "";
+          o.scrollTop = 0;
+          const y = Math.max(0, pageY() + (anc ? anc.getBoundingClientRect().top - a0 : o.offsetHeight - p.h));
+          window.scrollTo(0, y);
+          document.body.scrollTop = y;
+          const mais = performance.now() - p.lt < 80 ? Math.max(0, p.v) * 320 : 0;
+          if (mais > 10 && y > 0) requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, y - mais), behavior: "smooth" }));
+        };
+        el.addEventListener("touchend", soltaPuxa, { capture: true, passive: true });
+        el.addEventListener("touchcancel", soltaPuxa, { capture: true, passive: true });
         swipeNav(
           el,
           ".agbody",
