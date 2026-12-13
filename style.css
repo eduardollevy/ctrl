@@ -7176,9 +7176,5 @@ a.tmc:hover * {
 .crest{overflow:visible !important}
 .jglg > span:not(.crest),.tvln > span:not(.crest),.jdttl > span:not(.crest){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.notr .sb,html.notr .shell,html.notr .sb-ind,html.notr .sb *{transition:none !important}
-.jgup{animation:jgUp .55s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--pi,0) * 35ms)}
-@keyframes jgUp{from{opacity:0;transform:translateY(-14px)}}
-.jgpx{overflow:hidden}
-@media (prefers-reduced-motion:reduce){.jgup{animation:none}}
-.jgfant{position:fixed;top:0;left:0;right:0;overflow:hidden;background:var(--bg);z-index:4;pointer-events:none;transition:transform .38s var(--out),opacity .38s ease}
-.jgfant *{animation:none!important;transition:none!important}
+.jgfimh{margin:26px var(--px) 4px;font-size:13px;font-weight:600;color:var(--muted)}
+.jgold .jgr{opacity:.55}

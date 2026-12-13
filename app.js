@@ -2286,7 +2286,6 @@
   function fitView() {
     cancelAnimationFrame(fitT);
     fitT = requestAnimationFrame(() => {
-      if (jgPuxando) return;
       const root = document.documentElement;
       const v = byId("view-" + currentTab);
       if (v && fitRO && !fitVistos.has(v)) {
@@ -4905,9 +4904,8 @@
     tmp.innerHTML = jogosHtml(jgDay, jgSearch, null, jgMode);
     const ids = x => [...x.querySelectorAll("[data-jd]")].map(r => r.dataset.jd).join(",");
     if (ids(tmp) !== ids(body) || tmp.querySelectorAll(".jgh").length !== body.querySelectorAll(".jgh").length) {
-      if (pulling || jgPuxando) return;
+      if (pulling) return;
       body.innerHTML = tmp.innerHTML;
-      preparaEncerrados(el);
       return;
     }
     body.querySelectorAll(".jgr[data-jd]").forEach(r => {
@@ -5008,8 +5006,7 @@
       let k = rowFn === jogoRow && day === todayIso() ? hs.findIndex(j => jst(j).state === "in") : -1;
       if (k < 0 && rowFn === jogoRow && day === todayIso()) k = hs.findIndex(j => jst(j).state !== "post");
       if (k <= 0) return blocos(hs);
-      const ocultos = jgOcultar;
-      return `<div class="jgold"${ocultos ? " hidden" : ""}>${blocos(hs.slice(0, k))}</div>${blocos(hs.slice(k))}`;
+      return `${blocos(hs.slice(k))}<div class="jgfimh">Encerrados</div><div class="jgold">${blocos(hs.slice(0, k))}</div>`;
     }
     const favC = state.favComps || [];
     const isFavT = favTeamCheck();
@@ -5765,68 +5762,13 @@
     pulling = false;
 
   let jgFx = null,
-    tvFx = null,
-    jgOcultar = false,
-    jgPuxando = false;
-
-  function preparaEncerrados(el) {
-    el.querySelectorAll(".jgold[hidden] img").forEach(im => {
-      im.decoding = "sync";
-      if (im.decode) im.decode().catch(() => {});
-    });
-  }
-
-  function revelaEncerrados(el, rola) {
-    if (!el || !el.querySelector(".jgold[hidden]")) return false;
-    jgOcultar = false;
-    semDedo(() => abreEncerrados(el, rola), "encerrados");
-    return true;
-  }
-
-  function abreEncerrados(el, rola) {
-    const old = el.querySelector(".jgold[hidden]");
-    if (!old) return;
-    const y = pageY();
-    old.hidden = false;
-    const h = old.offsetHeight;
-    window.scrollTo(0, y + h);
-    document.body.scrollTop = y + h;
-    const rows = [...old.querySelectorAll(".jgh,.jgr")].reverse();
-    rows.slice(0, 16).forEach((x, i) => {
-      x.style.setProperty("--pi", i);
-      x.classList.add("jgup");
-    });
-    if (rola) requestAnimationFrame(() => window.scrollTo({ top: y + h - Math.min(h, Math.round(innerHeight * 0.35)), behavior: "smooth" }));
-  }
-
-  // Ao abrir os encerrados, a parte de cima (título, dias e seletor) sobe e sai da tela suavemente
-  function saiTopo(el, o) {
-    const h = Math.round(o.getBoundingClientRect().top),
-      r = el.getBoundingClientRect();
-    if (h <= 0) return;
-    const g = document.createElement("div"),
-      c = el.cloneNode(false);
-    g.className = "jgfant";
-    g.style.height = h + "px";
-    c.style.cssText = `position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0`;
-    [...el.children].forEach(x => {
-      if (!x.classList.contains("agbody")) c.appendChild(x.cloneNode(true));
-    });
-    g.appendChild(c);
-    document.body.appendChild(g);
-    requestAnimationFrame(() => {
-      g.style.transform = `translateY(${-h}px)`;
-      g.style.opacity = "0.4";
-    });
-    setTimeout(() => g.remove(), 420);
-  }
+    tvFx = null;
 
   function renderJogos() {
     const el = byId("view-jogos");
     if (!el) return;
     if (!jgDay) jgDay = todayIso();
     const shown = jgDay + "|" + jgMode;
-    if (shown !== jgShown) jgOcultar = jgMode === "hora" && jgDay === todayIso();
     if (jgShown && shown !== jgShown) toTop();
     if (shown !== jgShown) setTimeout(() => preloadLogos([addDays(jgDay, -1), addDays(jgDay, 1)]), 300);
     jgShown = shown;
@@ -5858,77 +5800,10 @@
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
       applySlide(el.querySelector(".agbody"));
-      preparaEncerrados(el);
       if (jgFx) trocaFx(el, ".agbody", jgFx[0], jgFx[1]);
       jgFx = null;
       if (!el.dataset.sw) {
         el.dataset.sw = "1";
-        let puxa = null;
-        el.addEventListener("wheel", e => e.deltaY < 0 && pageY() <= 0 && revelaEncerrados(el, true), { passive: true });
-        el.addEventListener(
-          "touchstart",
-          e => {
-            puxa = null;
-            const o = el.querySelector(".jgold[hidden]");
-            if (!o || e.touches.length !== 1 || pageY() > 0) return;
-            const t = e.touches[0];
-            puxa = { o, y0: t.clientY, x0: t.clientX, ly: t.clientY, lt: performance.now(), v: 0, h: 0, on: false };
-          },
-          { capture: true, passive: true }
-        );
-        el.addEventListener(
-          "touchmove",
-          e => {
-            if (!puxa) return;
-            const t = e.touches[0],
-              d = t.clientY - puxa.y0,
-              dx = t.clientX - puxa.x0;
-            if (!puxa.on) {
-              if (Math.abs(d) < 6 && Math.abs(dx) < 6) return;
-              if (d <= 0 || Math.abs(dx) > Math.abs(d)) return (puxa = null);
-              const o = puxa.o;
-              jgOcultar = false;
-              jgPuxando = true;
-              o.classList.add("jgpx");
-              o.hidden = false;
-              puxa.H = o.scrollHeight;
-              puxa.d0 = d;
-              puxa.on = true;
-            }
-            if (e.cancelable) e.preventDefault();
-            e.stopPropagation();
-            const now = performance.now();
-            puxa.v = puxa.v * 0.4 + ((t.clientY - puxa.ly) / Math.max(1, now - puxa.lt)) * 0.6;
-            puxa.ly = t.clientY;
-            puxa.lt = now;
-            puxa.h = Math.max(0, Math.min(puxa.H, d - puxa.d0));
-            puxa.o.style.height = puxa.h + "px";
-            puxa.o.scrollTop = puxa.H;
-          },
-          { capture: true, passive: false }
-        );
-        const soltaPuxa = () => {
-          const p = puxa;
-          puxa = null;
-          if (!p || !p.on) return;
-          jgPuxando = false;
-          const o = p.o,
-            anc = o.nextElementSibling,
-            a0 = anc ? anc.getBoundingClientRect().top : 0;
-          saiTopo(el, o);
-          o.classList.remove("jgpx");
-          o.style.height = "";
-          o.scrollTop = 0;
-          const y = Math.max(0, pageY() + (anc ? anc.getBoundingClientRect().top - a0 : o.offsetHeight - p.h));
-          document.documentElement.classList.remove("nos");
-          window.scrollTo(0, y);
-          document.body.scrollTop = y;
-          fitView();
-          const mais = performance.now() - p.lt < 80 ? Math.max(0, p.v) * 320 : 0;
-          if (mais > 10 && y > 0) requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, y - mais), behavior: "smooth" }));
-        };
-        el.addEventListener("touchend", soltaPuxa, { capture: true, passive: true });
-        el.addEventListener("touchcancel", soltaPuxa, { capture: true, passive: true });
         swipeNav(
           el,
           ".agbody",
