@@ -7206,3 +7206,4 @@ html.notr .sb,html.notr .shell,html.notr .sb-ind,html.notr .sb *{transition:none
 .agsc.lv b{color:var(--neg)}
 @media (min-width:900px){.agsc{flex-direction:row;gap:6px;align-items:center}.agsc b+b::before{content:"-";margin-right:6px;color:var(--muted);font-weight:500}}
 em.live{font-style:normal}
+.agr .live{color:var(--neg)}
