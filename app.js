@@ -1982,9 +1982,22 @@
     ["config", "Ajustes", "sliders"]
   ];
 
-  // Modo apostador: Entradas, Painel, banca e métodos só aparecem com ele ligado
   function apostOn() {
-    return true;
+    return !!(state && state.punter);
+  }
+
+  function syncNav() {
+    const want = tabsNow().map(t => t[0]);
+    const nav = byId("nav"),
+      top = byId("topTabs"),
+      sb = document.querySelector(".sb-nav");
+    const tem = el => (el ? [...el.querySelectorAll("[data-t]")].map(b => b.dataset.t).join(",") : "");
+    if (tem(top) === want.join(",") && tem(nav) === want.filter(t => t !== "tv").join(",")) return;
+    if (top) top.innerHTML = `<span class="ind" id="topInd"></span>${tabsNow().map(t => `<button class="it" data-t="${t[0]}" type="button">${t[1]}</button>`).join("")}`;
+    if (nav) nav.innerHTML = `<span class="nav-ind" id="navInd"></span>${tabsNow().filter(t => t[0] !== "tv").map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}`;
+    if (sb) sb.innerHTML = tabsNow().map(t => `<button class="it sbb" data-t="${t[0]}" data-tip="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 22)}<span class="t">${t[1]}</span></button>`).join("");
+    indReady = false;
+    lastAnimTab = null;
   }
 
   function tabsNow() {
@@ -2346,6 +2359,7 @@
 
   function renderTabs() {
     if (!byId("nav")) return;
+    syncNav();
     if (!tabsNow().some(x => x[0] === currentTab)) currentTab = "jogos";
     try {
       sessionStorage.setItem("lastTab", currentTab);
@@ -3514,7 +3528,7 @@
   }
 
   function anRes(r) {
-    if (!r.linkedBetId) return "";
+    if (!apostOn() || !r.linkedBetId) return "";
     const b = state.bets.find(x => x.id === r.linkedBetId);
     if (!b) return "";
     const c = betCalc(b);
@@ -4062,7 +4076,7 @@
   }
 
   function agResult(r) {
-    if (!r.linkedBetId) return "";
+    if (!apostOn() || !r.linkedBetId) return "";
     const b = state.bets.find(x => x.id === r.linkedBetId);
     if (!b) return "";
     const c = betCalc(b);
@@ -4736,6 +4750,47 @@
     return { t: hora || "", k: "" };
   }
 
+  const RED_EM_CAMPO = {};
+
+  function redConta(d) {
+    const ats = (d && d.athletesInvolved) || [];
+    if (!ats.length) return false;
+    return ats.some(x => RED_EM_CAMPO[String(x.id)] !== false);
+  }
+
+  function marcaEmCampo(S) {
+    const det = ((S && S.header && S.header.competitions && S.header.competitions[0]) || {}).details || [];
+    const ros = (S && S.rosters) || [];
+    if (!ros.length) return det;
+    const p = {};
+    ros.forEach(t => (t.roster || []).forEach(x => x.athlete && (p[String(x.athlete.id)] = x)));
+    det.forEach(d =>
+      ((d && d.redCard && d.athletesInvolved) || []).forEach(x => {
+        const r = p[String(x.id)];
+        if (r) RED_EM_CAMPO[String(x.id)] = !!((r.starter || r.subbedIn) && !r.subbedOut);
+      })
+    );
+    return det;
+  }
+
+  const redVisto = new Set();
+
+  function confereVermelhos(sl, e, day) {
+    const c = (e.competitions || [])[0];
+    const novos = ((c && c.details) || []).filter(d => d && d.redCard && (d.athletesInvolved || []).some(x => RED_EM_CAMPO[String(x.id)] === undefined && !redVisto.has(e.id + ":" + x.id)));
+    if (!novos.length) return;
+    novos.forEach(d => d.athletesInvolved.forEach(x => redVisto.add(e.id + ":" + x.id)));
+    espnJson(ESPN_SITE + sl + "/summary?event=" + e.id)
+      .then(S => {
+        marcaEmCampo(S);
+        if (novos.some(d => !redConta(d))) {
+          liveAt[day] = 0;
+          fetchScores(day, true).catch(() => {});
+        }
+      })
+      .catch(() => {});
+  }
+
   // Placar da disputa de pênaltis (quando houver) e cartões vermelhos de cada time.
   // reds: lista de lances com redCard e o time (details do scoreboard) ou a contagem já pronta ({ h, a }).
   function liveFrom(st, h, a, reds) {
@@ -4746,7 +4801,7 @@
       ar = 0;
     if (Array.isArray(reds))
       reds.forEach(d => {
-        if (!d || !d.redCard || !d.team) return;
+        if (!d || !d.redCard || !d.team || !redConta(d)) return;
         const id = String(d.team.id || "");
         if (id && id === tid(h)) hr++;
         else if (id && id === tid(a)) ar++;
@@ -4824,22 +4879,32 @@
 
   async function fetchScores(day, force) {
     if (!day || day > todayIso()) return;
-    const ttl = day === todayIso() ? 25000 : day === addDays(todayIso(), -1) ? 300000 : 6 * 3600000;
+    const ttl = day === todayIso() ? 7000 : day === addDays(todayIso(), -1) ? 300000 : 6 * 3600000;
     if (!force && liveAt[day] && Date.now() - liveAt[day] < ttl) return;
+    const jaTinha = !!liveAt[day];
     liveAt[day] = Date.now();
     const ds = day.replace(/-/g, "");
     // Só as competições que têm jogo nesse dia (com muitas competições, evita dezenas de buscas à toa)
     const cov = coveredSlugs(),
-      doDia = [...new Set(JOGOS.filter(j => j.data === day).map(j => j.slug))].filter(sl => cov.includes(sl));
+      agora = Date.now(),
+      ativo = j => {
+        const L = LIVE[j.id];
+        if (L && L.state === "post") return false;
+        if (L && L.state === "in") return true;
+        const t = Date.parse(j.inicio || "");
+        return isNaN(t) || (t - agora < 600000 && agora - t < 4 * 3600000);
+      },
+      doDia = [...new Set(JOGOS.filter(j => j.data === day && (!jaTinha || day !== todayIso() || ativo(j))).map(j => j.slug))].filter(sl => cov.includes(sl));
     const slugs = JOGOS.length ? doDia : cov;
     if (!slugs.length) return;
     const res = await Promise.all(slugs.map(sl => espnJson(ESPN_SITE + sl + "/scoreboard?dates=" + ds).catch(() => null)));
     if (res.every(x => !x)) liveAt[day] = 0;
     let ch = false;
-    res.forEach(sb =>
+    res.forEach((sb, i) =>
       ((sb && sb.events) || []).forEach(e => {
         const c = (e.competitions || [])[0];
         if (!c) return;
+        confereVermelhos(slugs[i], e, day);
         const h = c.competitors.find(x => x.homeAway === "home"),
           a = c.competitors.find(x => x.homeAway === "away");
         const v = liveFrom(e.status, h, a, c.details || []);
@@ -4890,10 +4955,10 @@
     if (document.hidden || !state) return;
     if (currentTab === "jogos" && (jgDay === todayIso() || jgMode === "live")) fetchScores(todayIso(), true).catch(() => {});
     if (currentTab === "jogos" && jgMode === "live") fetchScores(addDays(todayIso(), -1)).catch(() => {});
-    if (currentTab === "analises" && agView === "lista") fetchScores(todayIso(), true).catch(() => {});
+    if ((currentTab === "analises" && agView === "lista") || currentTab === "tv") fetchScores(todayIso(), true).catch(() => {});
   }
 
-  setInterval(tickScores, 30000);
+  setInterval(tickScores, 8000);
 
   let saiuEm = 0;
   document.addEventListener("visibilitychange", () => {
@@ -5163,6 +5228,8 @@
     ((S && S.keyEvents) || []).forEach(k => {
       const tp = ((k.type && (k.type.type || k.type.text)) || "").toLowerCase();
       if (!/red[- ]?card|yellow[- ]?red|second[- ]?yellow/.test(tp)) return;
+      const ats = (k.participants || []).map(p => p.athlete).filter(Boolean);
+      if (!ats.length || ats.every(x => RED_EM_CAMPO[String(x.id)] === false)) return;
       const id = String((k.team && k.team.id) || "");
       if (id && id === hid) r.h++;
       else if (id && id === aid) r.a++;
@@ -5203,7 +5270,7 @@
     if (rows[1]) rows[1].insertAdjacentHTML("afterend", golsLine(gl.a));
   }
 
-  // Busca placar e gols da partida e avisa a tela; repete a cada 30 segundos enquanto o jogo está em andamento
+  // Busca placar e gols da partida e avisa a tela; repete a cada 8 segundos enquanto o jogo está em andamento
   function watchGame(j, el, onData) {
     let timer = 0;
     const go = async () => {
@@ -5218,7 +5285,8 @@
         const h = comp.competitors.find(x => x.homeAway === "home"),
           a = comp.competitors.find(x => x.homeAway === "away");
         const old = LIVE[j.id];
-        const nv = liveFrom(comp.status, h, a, comp.details && comp.details.length ? comp.details : redsOf(S, h, a));
+        const det = marcaEmCampo(S);
+        const nv = liveFrom(comp.status, h, a, det.length ? det : redsOf(S, h, a));
         const tot = x => Number(x.hs || 0) + Number(x.as || 0);
         const ord = x => ({ pre: 0, in: 1, post: 2 })[x.state] || 0;
         atras = !!old && (ord(nv) < ord(old) || (old.state !== "pre" && tot(nv) < tot(old)));
@@ -5238,7 +5306,7 @@
       clearTimeout(timer);
       const L = jst(j);
       if (atras) timer = setTimeout(go, 8000);
-      else if (L.state === "in") timer = setTimeout(go, 30000);
+      else if (L.state === "in") timer = setTimeout(go, 8000);
     };
     go();
     return () => clearTimeout(timer);
@@ -6305,6 +6373,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     "por.1": "Liga Portugal",
     "ksa.1": "Saudi Pro League",
     "arg.1": "Liga Profesional de Fútbol",
+    "col.1": "Primera A",
     "usa.1": "MLS",
     "mex.1": "Liga MX",
     "tur.1": "Trendyol Süper Lig",
@@ -7999,9 +8068,10 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
  <div class="top"><h1 class="ttl">Ajustes</h1></div>
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
  <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
- <div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Investimento e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Investimento inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>
+ <div class="row cfrow"><span class="sic">${icon("chart", 22)}</span><span class="grow"><span class="rt">Modo punter/trader</span></span><button class="tgsw${apostOn() ? " on" : ""}" type="button" role="switch" id="cfg-pt" aria-checked="${apostOn()}" aria-label="Modo punter/trader"><span></span></button></div>
+ ${apostOn() ? `<div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Investimento e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Investimento inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>` : ""}
  ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
- ${srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "")}
+ ${apostOn() ? srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "") : ""}
  ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} ${(state.favComps || []).length === 1 ? "competição" : "competições"} · ${(state.favTeams || []).length} ${(state.favTeams || []).length === 1 ? "time" : "times"}`, "")}</div>
 
  <div class="card grp cfout">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
@@ -8044,6 +8114,15 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       bk("cfg-st", "stakeUnit");
       byId("cfg-met").onclick = openMethods;
     }
+    byId("cfg-pt").onclick = e => {
+      const b = e.currentTarget,
+        on = !apostOn();
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-checked", on);
+      state.punter = on;
+      persist();
+      setTimeout(renderTabs, 220);
+    };
     byId("cfg-tags").onclick = openTags;
     byId("cfg-fav").onclick = openFavs;
     byId("cfg-out").onclick = signOut;
