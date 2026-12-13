@@ -2336,6 +2336,9 @@
     if (!tabsNow().some(x => x[0] === t)) return;
     if (t === currentTab) return;
     clearSearches();
+    jgDay = tvDay = null;
+    agDay = todayIso();
+    entradasFilterDate = analisesFilterDate = null;
     currentTab = t;
     renderTabs();
     toTop();
@@ -4362,6 +4365,7 @@
         farAt = Date.now();
         const lim = addDays(todayIso(), 14);
         JOGOS = JOGOS.filter(j => j.data <= lim).concat(FAR);
+        if (autoAgenda() && currentTab === "analises") renderAnalises();
         if (currentTab === "jogos") refreshJogosView();
       }
     } catch (e) {
@@ -4424,6 +4428,7 @@
         persist();
       }
       syncStarred();
+      autoAgenda();
       preloadLogos([todayIso()]);
       setTimeout(aquecerLogos, 2500);
       if (currentTab === "analises") renderAnalises();
@@ -4535,6 +4540,7 @@
     const ex = starredOf(id);
     if (ex) {
       if (ex.linkedBetId) return;
+      agSkip(ex.jogo);
       state.analyses = state.analyses.filter(r => r !== ex);
       persist();
       rerenderGames();
@@ -4555,6 +4561,44 @@
         persist();
       });
     return r;
+  }
+
+  function agSkip(id) {
+    if (!id) return;
+    const l = (state.agSkip || []).filter(x => x !== String(id));
+    l.push(String(id));
+    state.agSkip = l.slice(-800);
+  }
+
+  function autoAgenda() {
+    if (!JOGOS.length) return false;
+    const isFav = favTeamCheck(),
+      hoje = todayIso(),
+      skip = new Set(state.agSkip || []);
+    let ch = false;
+    const vistos = new Set();
+    state.analyses = state.analyses.filter(r => {
+      if (r.auto && r.jogo) {
+        if (vistos.has(r.jogo)) return !(ch = true);
+        vistos.add(r.jogo);
+      }
+      if (!r.auto || !r.jogo || r.date < hoje || r.linkedBetId || r.sup || tagsOf(r).length) return true;
+      const j = JOGOS.find(x => x.id === r.jogo);
+      if (!j || isFav(j)) return true;
+      ch = true;
+      return false;
+    });
+    if ((state.favTeams || []).length)
+      JOGOS.forEach(j => {
+        if (j.data < hoje || skip.has(String(j.id)) || !isFav(j) || starredOf(String(j.id))) return;
+        state.analyses.push({ id: uid(), ...jogoBase(j), sup: "", tags: [], sofa: JLINK[j.id] || "", checked: false, linkedBetId: null, auto: true });
+        ch = true;
+      });
+    if (ch) {
+      sortByDateDescInPlace(state.analyses, true);
+      persist();
+    }
+    return ch;
   }
 
   // Link exato da partida (com #id) já achado nesta sessão, por id do jogo
@@ -5447,6 +5491,7 @@
       const fv = e.target.closest("[data-ljfv]");
       if (fv) {
         o.fav.toggle();
+        autoAgenda();
         persist();
         const on = o.fav.on();
         fv.classList.toggle("on", on);
@@ -6566,6 +6611,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     if (edit)
       el.querySelector("#f-del").onclick = () => {
         snapshotForUndo();
+        agSkip(r.jogo);
         state.analyses = state.analyses.filter(x => x.id !== r.id);
         persist();
         closeFull(el);
@@ -7014,7 +7060,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const ligasVis = nqc ? sortedLigas.filter(l => normTeam(cname(l) + " " + (l.pais || "")).includes(nqc)) : sortedLigas;
       // Favoritas no topo, num bloco próprio (como "Seus times"); depois as outras
       const ccard = l => card("data-fc", l.slug, fc.includes(l.slug), compLogo(compRowOf(l.slug), 44), cname(l));
-      const minhas = ligasVis.filter(l => fc.includes(l.slug)),
+      const minhas = ligasVis.filter(l => fc.includes(l.slug)).sort((a, b) => cname(a).localeCompare(cname(b), "pt")),
         outras = ligasVis.filter(l => !fc.includes(l.slug));
       const compsBody = !ligasVis.length
         ? `<div class="empty">Nenhuma competição encontrada.</div>`
@@ -7036,7 +7082,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         const res = state.teams.filter(t => !isTbd(t.name) && normTeam(t.name).includes(nq)).slice(0, 60);
         teamsBody = res.length ? `<div class="fvg">${res.map(t => tcard(t.name)).join("")}</div>` : `<div class="empty">Nenhum time encontrado.</div>`;
       } else {
-        const mine = ft.length ? `<p class="fvh">Seus times</p><div class="fvg">${ft.map(tcard).join("")}</div>` : "";
+        const mine = ft.length ? `<p class="fvh">Seus times</p><div class="fvg">${ft.slice().sort((a, b) => a.localeCompare(b, "pt")).map(tcard).join("")}</div>` : "";
         teamsBody =
           mine +
           (favCompsTeams.length
@@ -7099,6 +7145,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         const n = t.dataset.ft,
           l = state.favTeams || [];
         state.favTeams = l.includes(n) ? l.filter(x => x !== n) : [...l, n];
+        autoAgenda();
         persist();
         draw();
         return favFx("data-ft", n, !l.includes(n));
