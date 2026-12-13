@@ -6938,7 +6938,7 @@ a.tmc:hover * {
 .jdgs span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
 .jdgs b{font-size:13.5px;font-weight:600;color:var(--text)}
 /* escudos escuros (Juventus etc.) visíveis no modo escuro */
-:root:not([data-theme="light"]) .crest.dk img{filter:drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff)}
+:root:not([data-theme="light"]) .crest.dk img{filter:drop-shadow(.5px 0 0 #fff) drop-shadow(-.5px 0 0 #fff) drop-shadow(0 .5px 0 #fff) drop-shadow(0 -.5px 0 #fff)}
 
 /* Programação de TV: canais no card da partida e aba Programação (por horário ou por canal) */
 .tvb{display:flex;align-items:center;gap:7px}
@@ -7071,7 +7071,9 @@ a.tmc:hover * {
 :root:not([data-theme="light"]) .crest img[src$="/team/938137/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/3212/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/56/image"],
-:root:not([data-theme="light"]) .crest img[src$="/team/2918/image"],
+:root:not([data-theme="light"]) .crest img[src$="/team/2918/image"] {
+  filter: drop-shadow(.5px 0 0 #fff) drop-shadow(-.5px 0 0 #fff) drop-shadow(0 .5px 0 #fff) drop-shadow(0 -.5px 0 #fff);
+}
 :root:not([data-theme="light"]) .crest img[src$="/unique-tournament/17/image"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/23.png"] {
   filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);
