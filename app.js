@@ -5260,8 +5260,8 @@
   function faseTxt(j) {
     const f = j.fase || "";
     if (!f) return "";
-    if (j.perna === 1 || j.perna === 2) return f + " · Ida e volta";
-    return /final|semi|quarta|oitava|playoff|play-off|mata|avos|repescagem|eliminat|decis|rodada de \d|knockout/i.test(f) ? f + " · Jogo único" : f;
+    if (j.perna === 1 || j.perna === 2) return f + " • Ida e Volta";
+    return /final|semi|quarta|oitava|playoff|play-off|mata|avos|repescagem|eliminat|decis|rodada de \d|knockout/i.test(f) ? f + " • Jogo Único" : f;
   }
 
   function idaOf(j) {
@@ -5274,7 +5274,7 @@
       i = idaOf(j);
     const cr = (n, id, lg) => jogoCrest(n, jlogo(id, lg));
     const tem = i && i.gols_m !== null && i.gols_m !== undefined && i.gols_m !== "" && i.gols_v !== null && i.gols_v !== undefined && i.gols_v !== "";
-    const ida = tem ? `<button class="lgb lk" type="button" data-jgo="${escapeHtml(i.id)}" aria-label="Ver jogo de ida"><span class="lgt">Jogo de ida</span><span class="lgs">${cr(i.mandante, i.mandante_id, i.mandante_logo)}<b class="num nw">${escapeHtml(i.gols_m)} - ${escapeHtml(i.gols_v)}</b>${cr(i.visitante, i.visitante_id, i.visitante_logo)}<span class="lgc">${icon("right", 14)}</span></span></button>` : "";
+    const ida = tem ? `<button class="lgb lk" type="button" data-jgo="${escapeHtml(i.id)}" aria-label="Ver jogo de ida"><span class="lgt">Jogo de Ida</span><span class="lgs">${cr(i.mandante, i.mandante_id, i.mandante_logo)}<b class="num nw">${escapeHtml(i.gols_m)} - ${escapeHtml(i.gols_v)}</b>${cr(i.visitante, i.visitante_id, i.visitante_logo)}<span class="lgc">${icon("right", 14)}</span></span></button>` : "";
     const agr = g ? `<div class="lgb"><span class="lgt">Agregado</span><span class="lgs">${cr(j.mandante, j.mandante_id, j.mandante_logo)}<b class="num nw">${escapeHtml(g.h)} - ${escapeHtml(g.a)}</b>${cr(j.visitante, j.visitante_id, j.visitante_logo)}</span></div>` : "";
     return ida || agr ? `<div class="lgw">${ida}${agr}</div>` : "";
   }

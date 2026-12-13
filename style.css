@@ -7184,12 +7184,11 @@ html.notr .sb,html.notr .shell,html.notr .sb-ind,html.notr .sb *{transition:none
 .jgold .jgr{opacity:.55}
 .jgfh+.jgh{margin-top:6px}
 .aglh+.jgh{margin-top:4px}
-.anfs{text-transform:uppercase;letter-spacing:.04em}
 .lgw{display:flex;gap:10px;margin-top:14px}
 .lgb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 8px;border:0;border-radius:14px;background:var(--s2);color:var(--text);font:inherit}
 .lgb.lk{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lgb.lk:active{opacity:.6}
-.lgt{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.lgt{font-size:11.5px;font-weight:600;color:var(--muted)}
 .lgs{display:flex;align-items:center;gap:10px;position:relative}
 .lgs b{font-size:17px;font-weight:700}
 .lgc{display:inline-flex;color:var(--muted);margin-left:-4px}
