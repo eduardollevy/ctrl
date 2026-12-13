@@ -1871,6 +1871,7 @@
     check: '<path d="M20 6 9 17l-5-5"/>',
     trash:
       '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    gestao: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
     moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
     wallet:
       '<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/>',
@@ -1982,7 +1983,7 @@
     ["config", "Ajustes", "sliders"]
   ];
 
-  // Entradas, Painel, mercados e investimento só aparecem com a chave "Entradas" ligada nos Ajustes (vem desligada)
+  // Entradas, Painel, mercados e investimento só aparecem com o Modo gestão ligado nos Ajustes (vem desligada)
   function apostOn() {
     return !!(state && state.modoEntradas);
   }
@@ -2087,7 +2088,7 @@
     }, 1500);
   }
 
-  // Refaz os botões das abas (celular, topo e lateral) quando a chave "Entradas" muda
+  // Refaz os botões das abas (celular, topo e lateral) quando o Modo gestão muda
   function refazNav() {
     const tt = byId("topTabs"),
       nv = byId("nav"),
@@ -2298,6 +2299,7 @@
   function fitView() {
     cancelAnimationFrame(fitT);
     fitT = requestAnimationFrame(() => {
+      if (jgPuxando) return;
       const root = document.documentElement;
       const v = byId("view-" + currentTab);
       if (v && fitRO && !fitVistos.has(v)) {
@@ -2349,9 +2351,8 @@
     if (t === currentTab) return;
     clearSearches();
     currentTab = t;
-    if (t === "jogos") jgAgora = true;
-    toTop();
     renderTabs();
+    toTop();
   }
 
   function renderTabs() {
@@ -4918,16 +4919,9 @@
     tmp.innerHTML = jogosHtml(jgDay, jgSearch, null, jgMode);
     const ids = x => [...x.querySelectorAll("[data-jd]")].map(r => r.dataset.jd).join(",");
     if (ids(tmp) !== ids(body) || tmp.querySelectorAll(".jgh").length !== body.querySelectorAll(".jgh").length) {
-      if (pulling) return;
-      const ref = [...body.querySelectorAll(".jgr[data-jd]")].find(r => r.getBoundingClientRect().bottom > 0),
-        y0 = ref ? ref.getBoundingClientRect().top : 0;
+      if (pulling || jgPuxando) return;
       body.innerHTML = tmp.innerHTML;
-      const novo = ref && body.querySelector(`.jgr[data-jd="${ref.dataset.jd}"]`);
-      if (novo && pageY() > 0) {
-        const y = Math.max(0, pageY() + novo.getBoundingClientRect().top - y0);
-        window.scrollTo(0, y);
-        document.body.scrollTop = y;
-      }
+      preparaEncerrados(el);
       return;
     }
     body.querySelectorAll(".jgr[data-jd]").forEach(r => {
@@ -5028,7 +5022,8 @@
       let k = rowFn === jogoRow && day === todayIso() ? hs.findIndex(j => jst(j).state === "in") : -1;
       if (k < 0 && rowFn === jogoRow && day === todayIso()) k = hs.findIndex(j => jst(j).state !== "post");
       if (k <= 0) return blocos(hs);
-      return `<div class="jgold">${blocos(hs.slice(0, k))}</div>${blocos(hs.slice(k))}`;
+      const ocultos = jgOcultar;
+      return `<div class="jgold"${ocultos ? " hidden" : ""}>${blocos(hs.slice(0, k))}</div>${blocos(hs.slice(k))}`;
     }
     const favC = state.favComps || [];
     const isFavT = favTeamCheck();
@@ -5785,29 +5780,59 @@
 
   let jgFx = null,
     tvFx = null,
-    jgAgora = true,
-    jgPad = ["", ""];
+    jgOcultar = false,
+    jgPuxando = false;
 
-  // Hoje, por horário: a lista já vem com os encerrados e abre parada nos jogos de agora; subir é a rolagem comum
-  function irAgora(el) {
-    if (jgMode !== "hora" || jgDay !== todayIso() || jgSearch.trim()) return (jgAgora = false);
-    const body = el && el.querySelector(".agbody");
-    if (!body || !body.querySelector(".jgr")) return;
-    jgAgora = false;
-    const o = body.querySelector(".jgold"),
-      a = o && o.nextElementSibling;
-    if (!a) return;
-    if (dedos) return semDedo(() => irAgora(el), "agora");
-    body.style.paddingBottom = "";
-    const nav = byId("nav"),
-      navTop = nav && nav.offsetHeight && !isDesk() ? nav.getBoundingClientRect().top : innerHeight;
-    const y = Math.max(0, Math.round(pageY() + a.getBoundingClientRect().top - 10));
-    const falta = Math.ceil(y + navTop - (pageY() + body.getBoundingClientRect().bottom));
-    if (falta > 0) body.style.paddingBottom = falta + "px";
-    jgPad = [jgShown, body.style.paddingBottom];
-    document.documentElement.classList.remove("nos");
-    window.scrollTo(0, y);
-    document.body.scrollTop = y;
+  function preparaEncerrados(el) {
+    el.querySelectorAll(".jgold[hidden] img").forEach(im => {
+      im.decoding = "sync";
+      if (im.decode) im.decode().catch(() => {});
+    });
+  }
+
+  function revelaEncerrados(el, rola) {
+    if (!el || !el.querySelector(".jgold[hidden]")) return false;
+    jgOcultar = false;
+    semDedo(() => abreEncerrados(el, rola), "encerrados");
+    return true;
+  }
+
+  function abreEncerrados(el, rola) {
+    const old = el.querySelector(".jgold[hidden]");
+    if (!old) return;
+    const y = pageY();
+    old.hidden = false;
+    const h = old.offsetHeight;
+    window.scrollTo(0, y + h);
+    document.body.scrollTop = y + h;
+    const rows = [...old.querySelectorAll(".jgh,.jgr")].reverse();
+    rows.slice(0, 16).forEach((x, i) => {
+      x.style.setProperty("--pi", i);
+      x.classList.add("jgup");
+    });
+    if (rola) requestAnimationFrame(() => window.scrollTo({ top: y + h - Math.min(h, Math.round(innerHeight * 0.35)), behavior: "smooth" }));
+  }
+
+  // Ao abrir os encerrados, a parte de cima (título, dias e seletor) sobe e sai da tela suavemente
+  function saiTopo(el, o) {
+    const h = Math.round(o.getBoundingClientRect().top),
+      r = el.getBoundingClientRect();
+    if (h <= 0) return;
+    const g = document.createElement("div"),
+      c = el.cloneNode(false);
+    g.className = "jgfant";
+    g.style.height = h + "px";
+    c.style.cssText = `position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0`;
+    [...el.children].forEach(x => {
+      if (!x.classList.contains("agbody")) c.appendChild(x.cloneNode(true));
+    });
+    g.appendChild(c);
+    document.body.appendChild(g);
+    requestAnimationFrame(() => {
+      g.style.transform = `translateY(${-h}px)`;
+      g.style.opacity = "0.4";
+    });
+    setTimeout(() => g.remove(), 420);
   }
 
   function renderJogos() {
@@ -5815,7 +5840,7 @@
     if (!el) return;
     if (!jgDay) jgDay = todayIso();
     const shown = jgDay + "|" + jgMode;
-    if (shown !== jgShown) jgAgora = true;
+    if (shown !== jgShown) jgOcultar = jgMode === "hora" && jgDay === todayIso();
     if (jgShown && shown !== jgShown) toTop();
     if (shown !== jgShown) setTimeout(() => preloadLogos([addDays(jgDay, -1), addDays(jgDay, 1)]), 300);
     jgShown = shown;
@@ -5847,12 +5872,77 @@
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
       applySlide(el.querySelector(".agbody"));
+      preparaEncerrados(el);
       if (jgFx) trocaFx(el, ".agbody", jgFx[0], jgFx[1]);
       jgFx = null;
-      if (jgAgora) irAgora(el);
-      else if (jgPad[0] === shown) el.querySelector(".agbody").style.paddingBottom = jgPad[1];
       if (!el.dataset.sw) {
         el.dataset.sw = "1";
+        let puxa = null;
+        el.addEventListener("wheel", e => e.deltaY < 0 && pageY() <= 0 && revelaEncerrados(el, true), { passive: true });
+        el.addEventListener(
+          "touchstart",
+          e => {
+            puxa = null;
+            const o = el.querySelector(".jgold[hidden]");
+            if (!o || e.touches.length !== 1 || pageY() > 0) return;
+            const t = e.touches[0];
+            puxa = { o, y0: t.clientY, x0: t.clientX, ly: t.clientY, lt: performance.now(), v: 0, h: 0, on: false };
+          },
+          { capture: true, passive: true }
+        );
+        el.addEventListener(
+          "touchmove",
+          e => {
+            if (!puxa) return;
+            const t = e.touches[0],
+              d = t.clientY - puxa.y0,
+              dx = t.clientX - puxa.x0;
+            if (!puxa.on) {
+              if (Math.abs(d) < 6 && Math.abs(dx) < 6) return;
+              if (d <= 0 || Math.abs(dx) > Math.abs(d)) return (puxa = null);
+              const o = puxa.o;
+              jgOcultar = false;
+              jgPuxando = true;
+              o.classList.add("jgpx");
+              o.hidden = false;
+              puxa.H = o.scrollHeight;
+              puxa.d0 = d;
+              puxa.on = true;
+            }
+            if (e.cancelable) e.preventDefault();
+            e.stopPropagation();
+            const now = performance.now();
+            puxa.v = puxa.v * 0.4 + ((t.clientY - puxa.ly) / Math.max(1, now - puxa.lt)) * 0.6;
+            puxa.ly = t.clientY;
+            puxa.lt = now;
+            puxa.h = Math.max(0, Math.min(puxa.H, d - puxa.d0));
+            puxa.o.style.height = puxa.h + "px";
+            puxa.o.scrollTop = puxa.H;
+          },
+          { capture: true, passive: false }
+        );
+        const soltaPuxa = () => {
+          const p = puxa;
+          puxa = null;
+          if (!p || !p.on) return;
+          jgPuxando = false;
+          const o = p.o,
+            anc = o.nextElementSibling,
+            a0 = anc ? anc.getBoundingClientRect().top : 0;
+          saiTopo(el, o);
+          o.classList.remove("jgpx");
+          o.style.height = "";
+          o.scrollTop = 0;
+          const y = Math.max(0, pageY() + (anc ? anc.getBoundingClientRect().top - a0 : o.offsetHeight - p.h));
+          document.documentElement.classList.remove("nos");
+          window.scrollTo(0, y);
+          document.body.scrollTop = y;
+          fitView();
+          const mais = performance.now() - p.lt < 80 ? Math.max(0, p.v) * 320 : 0;
+          if (mais > 10 && y > 0) requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, y - mais), behavior: "smooth" }));
+        };
+        el.addEventListener("touchend", soltaPuxa, { capture: true, passive: true });
+        el.addEventListener("touchcancel", soltaPuxa, { capture: true, passive: true });
         swipeNav(
           el,
           ".agbody",
@@ -7924,7 +8014,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
  <div class="top"><h1 class="ttl">Ajustes</h1></div>
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
  <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
- <div class="row cfrow"><span class="sic">${icon("star", 22)}</span><span class="grow"><span class="rt">Entradas</span><span class="rs" style="margin-top:3px">Painel, entradas, mercados e investimento</span></span><button class="swi${apostOn() ? " on" : ""}" type="button" id="cfg-ent" role="switch" aria-checked="${apostOn()}" aria-label="Entradas"><i></i></button></div>
+ <div class="row cfrow"><span class="sic">${icon("gestao", 22)}</span><span class="grow"><span class="rt">Modo gestão</span></span><button class="swi${apostOn() ? " on" : ""}" type="button" id="cfg-ent" role="switch" aria-checked="${apostOn()}" aria-label="Modo gestão"><i></i></button></div>
  ${apostOn() ? `<div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Investimento e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Investimento inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>` : ""}
  ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
  ${apostOn() ? srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "") : ""}
