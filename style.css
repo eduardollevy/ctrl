@@ -7035,6 +7035,8 @@ a.tmc:hover * {
 
 /* Escudos pretos ou com escrita preta sem borda (Sofascore): contorno claro no modo escuro, igual ao da Juventus.
    Para incluir outro, somar o número do time no Sofascore aqui. */
+:root:not([data-theme="light"]) .crest img[src$="/team/33/image"],
+:root:not([data-theme="light"]) .crest img[src*="soccer/500/367.png"],
 :root:not([data-theme="light"]) .crest img[src$="/team/2687/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/2363/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/262229/image"],
