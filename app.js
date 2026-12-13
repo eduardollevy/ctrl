@@ -2285,6 +2285,7 @@
   function fitView() {
     cancelAnimationFrame(fitT);
     fitT = requestAnimationFrame(() => {
+      if (jgPuxando) return;
       const root = document.documentElement;
       const v = byId("view-" + currentTab);
       if (v && fitRO && !fitVistos.has(v)) {
@@ -4903,8 +4904,9 @@
     tmp.innerHTML = jogosHtml(jgDay, jgSearch, null, jgMode);
     const ids = x => [...x.querySelectorAll("[data-jd]")].map(r => r.dataset.jd).join(",");
     if (ids(tmp) !== ids(body) || tmp.querySelectorAll(".jgh").length !== body.querySelectorAll(".jgh").length) {
-      if (pulling) return;
+      if (pulling || jgPuxando) return;
       body.innerHTML = tmp.innerHTML;
+      preparaEncerrados(el);
       return;
     }
     body.querySelectorAll(".jgr[data-jd]").forEach(r => {
@@ -5763,7 +5765,15 @@
 
   let jgFx = null,
     tvFx = null,
-    jgOcultar = false;
+    jgOcultar = false,
+    jgPuxando = false;
+
+  function preparaEncerrados(el) {
+    el.querySelectorAll(".jgold[hidden] img").forEach(im => {
+      im.decoding = "sync";
+      if (im.decode) im.decode().catch(() => {});
+    });
+  }
 
   function revelaEncerrados(el, rola) {
     if (!el || !el.querySelector(".jgold[hidden]")) return false;
@@ -5825,6 +5835,7 @@
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
       applySlide(el.querySelector(".agbody"));
+      preparaEncerrados(el);
       if (jgFx) trocaFx(el, ".agbody", jgFx[0], jgFx[1]);
       jgFx = null;
       if (!el.dataset.sw) {
@@ -5854,6 +5865,7 @@
               if (d <= 0 || Math.abs(dx) > Math.abs(d)) return (puxa = null);
               const o = puxa.o;
               jgOcultar = false;
+              jgPuxando = true;
               o.classList.add("jgpx");
               o.hidden = false;
               puxa.H = o.scrollHeight;
@@ -5876,6 +5888,7 @@
           const p = puxa;
           puxa = null;
           if (!p || !p.on) return;
+          jgPuxando = false;
           const o = p.o,
             anc = o.nextElementSibling,
             a0 = anc ? anc.getBoundingClientRect().top : 0;
@@ -5883,8 +5896,10 @@
           o.style.height = "";
           o.scrollTop = 0;
           const y = Math.max(0, pageY() + (anc ? anc.getBoundingClientRect().top - a0 : o.offsetHeight - p.h));
+          document.documentElement.classList.remove("nos");
           window.scrollTo(0, y);
           document.body.scrollTop = y;
+          fitView();
           const mais = performance.now() - p.lt < 80 ? Math.max(0, p.v) * 320 : 0;
           if (mais > 10 && y > 0) requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, y - mais), behavior: "smooth" }));
         };
