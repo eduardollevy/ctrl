@@ -6509,7 +6509,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
 
   function evHead(o) {
     const x = o.date ? new Date(o.date + "T12:00") : null;
-    const when = x ? WDAY[x.getDay()] + ", " + fmtDay(o.date) + (o.kick ? " • " + o.kick : "") : "";
+    const when = x ? WDAY[x.getDay()] + ", " + fmtDay(o.date) + (o.kick && (o.timeK || String(o.time || "") !== String(o.kick)) ? " • " + o.kick : "") : "";
     const sc = String(o.placar || "").split(/\s*x\s*/);
     const ps = o.pen ? String(o.pen).split(/\s*x\s*/) : null;
     // Gols, com os pênaltis da disputa entre parênteses, e os cartões vermelhos de cada time
