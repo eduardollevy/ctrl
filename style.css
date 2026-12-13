@@ -7182,4 +7182,3 @@ html.notr .sb,html.notr .shell,html.notr .sb-ind,html.notr .sb *{transition:none
 @media (prefers-reduced-motion:reduce){.jgup{animation:none}}
 .jgfant{position:fixed;top:0;left:0;right:0;overflow:hidden;background:var(--bg);z-index:4;pointer-events:none;transition:transform .38s var(--out),opacity .38s ease}
 .jgfant *{animation:none!important;transition:none!important}
-@media (max-width:899px){.jgfixo{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:6px}#view-jogos .jgfixo .agweek{margin-bottom:0}}
