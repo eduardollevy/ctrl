@@ -3338,7 +3338,6 @@
         ra: LV ? LV.ra : 0,
         champ: d.champ,
         tag: an ? tagOf(an) : null,
-        q: qualOf(jogoOfRow(d)),
         extra: legsHtml(jogoOfRow(d))
       });
       hd.classList.toggle("jdlive", !!(LV && LV.live));
@@ -4933,9 +4932,8 @@
     const sc = L.state !== "pre" && L.hs !== undefined && L.hs !== "";
     const win = sc ? winnerOf(L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
-    const q = qualOf(j);
     const lg = liga ? `<span class="jglg">${compLogo(compRowOf(j.slug), 14)}<span>${escapeHtml(ligaNome(j.slug))}</span></span>` : "";
-    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}${q === "h" ? qualHtml() : ""}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}${q === "a" ? qualHtml() : ""}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
+    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
   }
 
   // Troca só o que mudou em cada linha (minuto, placar), sem redesenhar a tela
@@ -4952,10 +4950,6 @@
     sp0.forEach((x, i) => {
       if (!sp1[i]) return;
       if (x.className !== sp1[i].className) x.className = sp1[i].className;
-      const qa = x.querySelector(".qlf"),
-        qb = sp1[i].querySelector(".qlf");
-      if (qb && !qa) x.appendChild(qb);
-      else if (qa && !qb) qa.remove();
     });
     const s0 = row.querySelector(".jgsc"),
       s1 = n.querySelector(".jgsc");
@@ -5279,46 +5273,6 @@
     return /final|semi|quarta|oitava|playoff|play-off|mata|avos|repescagem|eliminat|decis|rodada de \d|knockout/i.test(f) ? f + " • Jogo Único" : f;
   }
 
-  const compPedida = new Set();
-  function compTodos(sl) {
-    if (!supabase || !sl || compPedida.has(sl)) return;
-    compPedida.add(sl);
-    jogosQuery(() => supabase.from("jogos").select("*").eq("slug", sl))
-      .then(rows => {
-        if (!rows || !rows.length) return;
-        mergeJogos(rows);
-        liveSubs.forEach(f => f());
-        if (currentTab === "jogos") refreshJogosView();
-        else renderTabs();
-      })
-      .catch(() => compPedida.delete(sl));
-  }
-
-  function qualOf(j) {
-    if (!j || j.perna !== 2) return "";
-    const L = jst(j);
-    if (L.state !== "post") return "";
-    const g = aggOf(j);
-    const d = g ? Number(g.h) - Number(g.a) : 0;
-    if (d) return d > 0 ? "h" : "a";
-    if (L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "") {
-      const p = Number(L.hp) - Number(L.ap);
-      if (p) return p > 0 ? "h" : "a";
-    }
-    const dep = JOGOS.filter(x => x.slug === j.slug && x.data > j.data && x.id !== j.id && !/terceiro|third|3rd/i.test(x.fase || ""));
-    const joga = id => dep.some(x => String(x.mandante_id) === String(id) || String(x.visitante_id) === String(id));
-    const h = joga(j.mandante_id),
-      a = joga(j.visitante_id);
-    if (h && !a) return "h";
-    if (a && !h) return "a";
-    compTodos(j.slug);
-    return "";
-  }
-
-  function qualHtml() {
-    return `<i class="qlf" aria-label="Classificado"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></i>`;
-  }
-
   function faseNome(f) {
     const mn = ["de", "da", "do", "das", "dos", "e", "a", "o"];
     return String(f || "")
@@ -5403,7 +5357,7 @@
       if (!el.isConnected) return;
       const L = jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, kick: j.hora, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra, q: qualOf(j), extra: legsHtml(j, S) });
+      const head = evHead({ date: j.data, kick: j.hora, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra, extra: legsHtml(j, S) });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = starredOf(j.id);
       const tb = el.querySelector(".jdtop");
@@ -6523,7 +6477,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const ps = o.pen ? String(o.pen).split(/\s*x\s*/) : null;
     // Gols, com os pênaltis da disputa entre parênteses, e os cartões vermelhos de cada time
     const gol = (g, k) => (g !== undefined && g !== "" ? `<span class="ang num">${ps ? `<small class="pen">(${escapeHtml(ps[k === "home" ? 0 : 1] || "")})</small>` : ""}${escapeHtml(g)}</span>` : "");
-    const rc = k => redsHtml(k === "home" ? o.rh : o.ra) + (o.q === (k === "home" ? "h" : "a") ? qualHtml() : "");
+    const rc = k => redsHtml(k === "home" ? o.rh : o.ra);
     const P = !!o.pick;
     const tg = P ? "button" : "div";
     const tid = k => (k === "home" ? o.hid : o.aid);
@@ -6554,7 +6508,6 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       away: d.away,
       champ: d.champ,
       tag: tagOf(d),
-      q: qualOf(jogoOfRow(d)),
       extra: legsHtml(jogoOfRow(d))
     });
   }
