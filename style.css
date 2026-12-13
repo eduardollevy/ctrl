@@ -7195,3 +7195,5 @@ html.notr .sb,html.notr .shell,html.notr .sb-ind,html.notr .sb *{transition:none
 .anm .qlf{width:16px;height:16px;margin-left:8px;position:relative;top:-1px}
 .aglh.jgdh+.jgh{margin-top:4px}
 .tvh+.jgh{margin-top:4px}
+.ljl > .jgh:first-child{margin-top:4px}
+.ljfh+.aglist{margin-top:8px}
