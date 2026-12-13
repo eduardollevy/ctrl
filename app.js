@@ -1905,8 +1905,31 @@
     return window.pageYOffset || document.body.scrollTop || 0;
   }
 
+  let dedos = 0;
+  const aposToque = new Map();
+  let dedoT = null;
+  const soltou = e => {
+    dedos = e ? e.touches.length : 0;
+    if (dedos || !aposToque.size) return;
+    clearTimeout(dedoT);
+    const fs = [...aposToque.values()];
+    aposToque.clear();
+    requestAnimationFrame(() => fs.forEach(f => f()));
+  };
+  document.addEventListener("touchstart", e => (dedos = e.touches.length), { capture: true, passive: true });
+  document.addEventListener("touchend", soltou, { capture: true, passive: true });
+  document.addEventListener("touchcancel", soltou, { capture: true, passive: true });
+
+  function semDedo(f, k) {
+    if (!dedos) return f();
+    aposToque.set(k || f, f);
+    clearTimeout(dedoT);
+    dedoT = setTimeout(soltou, 6000);
+  }
+
   // Volta a tela para o topo. suave: com uma leve animação (troca de dia, de semana ou de modo)
   function toTop(suave) {
+    if (dedos) return semDedo(() => toTop(suave), "toTop");
     if (!suave) {
       window.scrollTo(0, 0);
       document.body.scrollTop = 0;
@@ -4757,6 +4780,7 @@
   // Atualiza a Programação ao vivo: se a lista não mudou, só troca minuto e placar;
   // se algum jogo acabou, redesenha mantendo a rolagem onde estava
   function refreshTvView() {
+    if (dedos) return semDedo(refreshTvView, "tv");
     const el = byId("view-tv"),
       body = el && el.querySelector(".agbody");
     if (!body) return renderTv();
@@ -4773,7 +4797,7 @@
         if (j) patchJogoRow(r, j);
       });
     }
-    nb.scrollTop = top;
+    if (nb.scrollTop !== top) nb.scrollTop = top;
   }
 
   function tickScores() {
@@ -4863,6 +4887,7 @@
 
   // Atualiza a aba Jogos em segundo plano: se os mesmos jogos seguem na tela, só troca os números
   function refreshJogosView() {
+    if (dedos) return semDedo(refreshJogosView, "jogos");
     const el = byId("view-jogos");
     if (!el || currentTab !== "jogos" || !el.querySelector(".agbody")) return renderJogos();
     const body = el.querySelector(".agbody");
@@ -5735,9 +5760,15 @@
     jgOcultar = false;
 
   function revelaEncerrados(el, rola) {
-    const old = el && el.querySelector(".jgold[hidden]");
-    if (!old) return false;
+    if (!el || !el.querySelector(".jgold[hidden]")) return false;
     jgOcultar = false;
+    semDedo(() => abreEncerrados(el, rola), "encerrados");
+    return true;
+  }
+
+  function abreEncerrados(el, rola) {
+    const old = el.querySelector(".jgold[hidden]");
+    if (!old) return;
     const y = pageY();
     old.hidden = false;
     const h = old.offsetHeight;
@@ -5749,7 +5780,6 @@
       x.classList.add("jgup");
     });
     if (rola) requestAnimationFrame(() => window.scrollTo({ top: y + h - Math.min(h, Math.round(innerHeight * 0.35)), behavior: "smooth" }));
-    return true;
   }
 
   function renderJogos() {
