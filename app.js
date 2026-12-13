@@ -4901,7 +4901,7 @@
   function jogoTime(j, dt) {
     const L = jst(j),
       s = stLabel(L, j.hora);
-    const dd = dt && j.data && j.data !== todayIso() ? j.data.slice(8, 10) + "/" + j.data.slice(5, 7) : "";
+    const dd = dt && j.data && j.data !== todayIso() ? j.data.slice(8, 10) + "/" + j.data.slice(5, 7) + "/" + j.data.slice(0, 4) : "";
     const h = dd || j.hora ? `<span class="jghr">${escapeHtml(dd || j.hora)}</span>` : "";
     if (dd && L.state === "pre" && s.k !== "x") return h;
     if (s.k === "x") return `${h}<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
@@ -5267,14 +5267,17 @@
     const L = jst(j);
     if (L.state !== "post") return "";
     const g = aggOf(j);
-    if (!g) return "";
-    const d = Number(g.h) - Number(g.a);
+    const d = g ? Number(g.h) - Number(g.a) : 0;
     if (d) return d > 0 ? "h" : "a";
     if (L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "") {
       const p = Number(L.hp) - Number(L.ap);
       if (p) return p > 0 ? "h" : "a";
     }
-    return "";
+    const dep = JOGOS.filter(x => x.slug === j.slug && x.data > j.data && x.id !== j.id && !/terceiro|third|3rd/i.test(x.fase || ""));
+    const joga = id => dep.some(x => String(x.mandante_id) === String(id) || String(x.visitante_id) === String(id));
+    const h = joga(j.mandante_id),
+      a = joga(j.visitante_id);
+    return h && !a ? "h" : a && !h ? "a" : "";
   }
 
   function qualHtml() {
