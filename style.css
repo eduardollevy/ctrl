@@ -4486,10 +4486,10 @@ body {
   width: 100%;
   margin-top: 8px;
   height: 46px;
-  border: 0;
+  border: 1px solid var(--line2);
   border-radius: 10px;
   padding: 0 14px;
-  background: var(--s2);
+  background: var(--bg);
   font-size: 16px;
 }
 
