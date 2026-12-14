@@ -6395,7 +6395,6 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     "bra.3": "Brasileirão Série C",
     "bra.4": "Brasileirão Série D",
     "bra.copa_do_nordeste": "Copa do Nordeste",
-    "uefa.wchampions": "UEFA Women's Champions League",
     "gre.1": "Super League"
   };
   ESPN_LEAGUES.forEach(l => SOFA_COMP[l[0]] && (l[1] = SOFA_COMP[l[0]]));
