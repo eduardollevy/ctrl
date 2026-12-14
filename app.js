@@ -731,7 +731,8 @@
         return true;
       }
       if (error && isNetworkError(error)) return false;
-      requireLogin("Sua sessão expirou. Entre novamente para sincronizar.");
+      if (readCache()) ficaComCopia();
+      else requireLogin("Sua sessão expirou. Entre novamente para sincronizar.");
       return false;
     } catch (e) {
       return false;
@@ -857,6 +858,7 @@
     }
     if (!currentUser) return;
     (async () => {
+      if (precisaEntrar) return void recuperaSessao();
       if (!sessionReady && !(await ensureSession())) return;
       if (cacheIsDirty()) await pushCache();
       else await pullLatest();
@@ -924,6 +926,8 @@
     document.getElementById("app").style.display = "none";
     setAuthMode(mode || "login");
     if (message) document.getElementById("auth-error").textContent = message;
+    const vb = document.getElementById("auth-back");
+    if (vb) vb.style.display = "none";
   }
 
   function hideAuthScreen() {
@@ -1143,6 +1147,60 @@
     if (c && !c.dirty) clearCache();
     showAuthScreen("login", message);
     updateNetBanner();
+  }
+
+  let precisaEntrar = false,
+    entrarT = 0;
+
+  function marcaEntrar(on) {
+    if (precisaEntrar === on) return;
+    precisaEntrar = on;
+    document.body.classList.toggle("relog", on);
+    clearInterval(entrarT);
+    if (on) entrarT = setInterval(() => isOnline() && document.visibilityState === "visible" && recuperaSessao(), 60000);
+    if (currentTab === "config") renderConfig();
+  }
+
+  function ficaComCopia() {
+    sessionReady = false;
+    if (realtimeChannel && supabase) {
+      supabase.removeChannel(realtimeChannel);
+      realtimeChannel = null;
+    }
+    marcaEntrar(isOnline());
+    updateNetBanner();
+  }
+
+  let recuperando = false;
+  async function recuperaSessao() {
+    if (recuperando || !supabase || !isOnline()) return false;
+    recuperando = true;
+    let s = null;
+    try {
+      const r = await withTimeout(supabase.auth.getSession(), 8000);
+      s = r && r.data && r.data.session;
+    } catch (e) {}
+    recuperando = false;
+    if (!s || !s.user || (currentUser && currentUser.id && s.user.id !== currentUser.id)) return false;
+    currentUser = s.user;
+    sessionReady = true;
+    marcaEntrar(false);
+    subscribeRealtime();
+    if (cacheIsDirty()) pushCache();
+    else pullLatest();
+    return true;
+  }
+
+  document.addEventListener("click", e => {
+    if (e.target.closest && e.target.closest("#auth-back")) hideAuthScreen();
+  });
+
+  async function entrarDeNovo() {
+    if (await recuperaSessao()) return;
+    const c = readCache();
+    showAuthScreen("login");
+    if (c && c.email) document.getElementById("auth-email").value = c.email;
+    document.getElementById("auth-back").style.display = "";
   }
 
   function handleSignedOut() {
@@ -1912,6 +1970,7 @@
       '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
     out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+    in: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/>',
     expand:
       '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>',
     cam: '<path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/>',
@@ -4298,11 +4357,24 @@
     return `<span class="agb num ${c.profit > 0 ? "up" : c.profit < 0 ? "dn" : ""}">${sBRL(c.profit)}</span>`;
   }
 
+  function agPlacar(r) {
+    const j = jogoOfRow(r);
+    if (!j) return null;
+    const L = jst(j);
+    const n = x => (x === null || x === undefined || x === "" ? "" : String(x));
+    const h = n(L.hs !== undefined && L.hs !== "" ? L.hs : j.gols_m),
+      a = n(L.as !== undefined && L.as !== "" ? L.as : j.gols_v);
+    if (L.state === "pre" || h === "" || a === "") return null;
+    return { h, a, lv: L.state === "in" };
+  }
+
   function blockHtml(r, mode) {
     const s = minOf(r.hora);
+    const p = agPlacar(r);
+    const sc = v => (p ? `<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(v)}</b>` : "");
     if (mode === "mini")
-      return `<button class="agk mini" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${hhmm(s)}${tagIcos(r, 12)}</span><span class="agm">${crest(r.home, 18)}${crest(r.away, 18)}</span></button>`;
-    return `<button class="agk" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${hhmm(s)}${mode === "full" ? ` – ${hhmm(endOf(r))}` : ""}${tagIcos(r, 14)}</span><span class="agtm">${crest(r.home, 18)}<span>${escapeHtml(r.home)}</span></span><span class="agtm">${crest(r.away, 18)}<span>${escapeHtml(r.away)}</span></span><span class="agc">${escapeHtml(r.champ || "")}</span></button>`;
+      return `<button class="agk mini" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${hhmm(s)}${tagIcos(r, 12)}</span><span class="agm">${crest(r.home, 18)}${crest(r.away, 18)}</span>${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>` : ""}</button>`;
+    return `<button class="agk" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${hhmm(s)}${mode === "full" ? ` – ${hhmm(endOf(r))}` : ""}${tagIcos(r, 14)}</span><span class="agtm">${crest(r.home, 18)}<span>${escapeHtml(r.home)}</span>${sc(p && p.h)}</span><span class="agtm">${crest(r.away, 18)}<span>${escapeHtml(r.away)}</span>${sc(p && p.a)}</span><span class="agc">${escapeHtml(r.champ || "")}</span></button>`;
   }
 
   function groupHtml(g, compact, big, small) {
@@ -4311,8 +4383,14 @@
     const champs = [...new Set(g.map(r => r.champ).filter(Boolean))];
     const z = compact ? 20 : big ? 30 : small ? 19 : 24;
     const pairs = big
-      ? g.map(r => `<span class="pr prr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}<span>${escapeHtml(r.home)}</span><i>x</i>${crest(r.away, z)}<span>${escapeHtml(r.away)}</span>${tagIcos(r, 14)}</span>`).join("")
-      : g.map(r => `<span class="pr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}${crest(r.away, z)}</span>`).join("");
+      ? g.map(r => {
+          const p = agPlacar(r);
+          return `<span class="pr prr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}<span>${escapeHtml(r.home)}</span>${p ? `<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(p.h)} x ${escapeHtml(p.a)}</b>` : "<i>x</i>"}${crest(r.away, z)}<span>${escapeHtml(r.away)}</span>${tagIcos(r, 14)}</span>`;
+        }).join("")
+      : g.map(r => {
+          const p = agPlacar(r);
+          return `<span class="pr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}${crest(r.away, z)}${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>` : ""}</span>`;
+        }).join("");
     if (compact) return `<button class="agk grpk mini" type="button" data-g="${ids}"><span class="agt num">${hhmm(s)}</span><span class="agn">${g.length} jogos</span><span class="agps col">${pairs}</span></button>`;
     return `<button class="agk grpk${big ? " big" : ""}" type="button" data-g="${ids}"><span class="agt num">${hhmm(s)}<em>${g.length} jogos</em></span><span class="agps">${pairs}</span><span class="agc">${escapeHtml(champs.length === 1 ? champs[0] : "Vários campeonatos")}</span></button>`;
   }
@@ -5211,7 +5289,7 @@
     if (document.hidden || !state) return;
     if (currentTab === "jogos" && (jgDay === todayIso() || jgMode === "live")) fetchScores(todayIso(), true).catch(() => {});
     if (currentTab === "jogos" && jgMode === "live") fetchScores(addDays(todayIso(), -1)).catch(() => {});
-    if ((currentTab === "analises" && agView === "lista") || currentTab === "tv") fetchScores(todayIso(), true).catch(() => {});
+    if (currentTab === "analises" || currentTab === "tv") fetchScores(todayIso(), true).catch(() => {});
     TAB_VIVAS.forEach(x => !x.isConnected && TAB_VIVAS.delete(x));
     if (TAB_VIVAS.size) fetchScores(todayIso(), true).catch(() => {});
   }
@@ -5941,7 +6019,8 @@
   const TAB_OPT = { zonas: true, desempate: true, vivo: true, card: true, time: true };
   let TABG = {};
   try {
-    TABG = JSON.parse(localStorage.getItem("ctrl.tabelas") || "{}") || {};
+    TABG = JSON.parse(localStorage.getItem("ctrl.tabelas2") || "{}") || {};
+    localStorage.removeItem("ctrl.tabelas");
   } catch (e) {}
   const tabBusca = {};
 
@@ -5949,7 +6028,7 @@
     try {
       const k = Object.keys(TABG).sort((a, b) => TABG[b].t - TABG[a].t);
       k.slice(40).forEach(x => delete TABG[x]);
-      localStorage.setItem("ctrl.tabelas", JSON.stringify(TABG));
+      localStorage.setItem("ctrl.tabelas2", JSON.stringify(TABG));
     } catch (e) {}
   }
 
@@ -5982,13 +6061,6 @@
     return varios ? n : "";
   }
 
-  const ZONAS = [
-    [/^champions league$|^promotion$|round of 16|^championship playoffs$|round one/i, 1],
-    [/^europa league$|promotion playoff|knockout phase playoffs|^european playoffs$|^champions league qualifying$|wild card/i, 2],
-    [/conference league|europa league qualifying/i, 3],
-    [/relegation playoff/i, 4],
-    [/relegat|eliminated/i, 5]
-  ];
   const ZONA_PT = {
     "champions league": "Champions League",
     "champions league qualifying": "Qualificação da Champions League",
@@ -6012,8 +6084,26 @@
     "qualifies for mls cup playoffs - round one best-of-3 series": "Playoffs (primeira fase)",
     "qualifies for mls cup playoffs - wild card matches": "Playoffs (repescagem)"
   };
-  const zonaNum = d => ((ZONAS.find(z => z[0].test(d || "")) || [0, 0])[1]);
-  const zonaPt = d => ZONA_PT[String(d || "").trim().toLowerCase()] || d || "";
+  function zonasDe(linhas) {
+    const zd = l => String(l.zd || "").replace(/#+$/, "").trim().toLowerCase();
+    let a = 0;
+    while (a < linhas.length && zd(linhas[a])) a++;
+    let b = linhas.length - 1;
+    while (b >= a && zd(linhas[b])) b--;
+    const cima = [],
+      baixo = [];
+    linhas.forEach((l, k) => {
+      const d = k < a || k > b ? zd(l) : "";
+      l.z = 0;
+      l.zt = d ? zonaPt(d) : "";
+      if (!d) return;
+      const lista = /relegat|eliminat/.test(d) ? baixo : cima;
+      if (!lista.includes(d)) lista.push(d);
+      l.z = lista === cima ? Math.min(4, cima.indexOf(d) + 1) : /playoff/.test(d) ? 8 : 9;
+    });
+    return linhas;
+  }
+  const zonaPt = d => ZONA_PT[String(d || "").replace(/#+$/, "").trim().toLowerCase()] || d || "";
 
   const DESEMPATE = [
     [/^eng\.|^ger\.|^ned\.|^sco\.|^tur\.|^bel\.|^gre\.|^por\./, ["Saldo de gols", "Gols marcados", "Confronto direto"]],
@@ -6042,12 +6132,11 @@
               return s && s.value !== null && s.value !== undefined ? Number(s.value) : 0;
             };
             const id = String((e.team && e.team.id) || "");
-            const z = e.note && e.note.description;
-            return { id, n: tabNome(id, e.team && e.team.displayName, sl), pos: g("rank"), j: g("gamesPlayed"), v: g("wins"), e: g("ties"), d: g("losses"), gp: g("pointsFor"), gc: g("pointsAgainst"), pts: g("points"), z: zonaNum(z), zt: zonaPt(z) };
+            return { id, n: tabNome(id, e.team && e.team.displayName, sl), pos: g("rank"), j: g("gamesPlayed"), v: g("wins"), e: g("ties"), d: g("losses"), gp: g("pointsFor"), gc: g("pointsAgainst"), pts: g("points"), zd: (e.note && e.note.description) || "" };
           })
           .filter(x => x.id && !isTbd(x.n))
           .sort((a, b) => a.pos - b.pos || b.pts - a.pts);
-        return { nome: tabGrupo(c, varios), linhas };
+        return { nome: tabGrupo(c, varios), linhas: zonasDe(linhas) };
       })
       .filter(g => g.linhas.length);
   }
@@ -6761,6 +6850,13 @@
     return isFavTeam(name, eid);
   }
 
+  function timeDupla(eid) {
+    const sls = new Set(JOGOS.filter(j => j.mandante_id === eid || j.visitante_id === eid).map(j => j.slug));
+    (state.comps || []).forEach(c => c.slug && (c.eids || []).includes(eid) && sls.add(c.slug));
+    const l = [...sls].filter(sl => !/^(fifa|club\.|global\.)/.test(sl));
+    return l.length > 0 && l.filter(temporadaDupla).length * 2 >= l.length;
+  }
+
   function openTimeJogos(eid, name, aba) {
     eid = String(eid || "");
     if (!eid) return;
@@ -6777,6 +6873,7 @@
       logo: crest(name, 56, true, eid),
       mini: crest(name, 22, true, eid),
       liga: true,
+      dupla: timeDupla(eid),
       tabTime: eid,
       aba: aba || "",
       filtro: j => (j.mandante_id === eid || j.visitante_id === eid) && cov.includes(j.slug),
@@ -9225,6 +9322,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       `<button class="row" type="button" id="${id}"${red ? ' style="color:var(--neg)"' : ""}><span class="sic">${icon(ic, 22)}</span><span class="grow"><span class="rt">${t}</span>${sub ? `<span class="rs" style="margin-top:3px">${sub}</span>` : ""}</span>${val !== "" && val !== undefined ? `<span class="mut" style="font-weight:500">${val}</span>` : ""}${red ? "" : `<span class="chev">${icon("right", 20)}</span>`}</button>`;
     el.innerHTML = `
  <div class="top"><h1 class="ttl">Ajustes</h1></div>
+ ${precisaEntrar ? `<div class="card grp cfin">${srow("cfg-in", "in", "Entrar de novo", "Para voltar a salvar na nuvem", "")}</div>` : ""}
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
  <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
  <div class="row cfrow"><span class="sic">${icon("chart", 22)}</span><span class="grow"><span class="rt">Modo punter/trader</span></span><button class="tgsw${apostOn() ? " on" : ""}" type="button" role="switch" id="cfg-pt" aria-checked="${apostOn()}" aria-label="Modo punter/trader"><i></i></button></div>
@@ -9285,6 +9383,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     byId("cfg-tags").onclick = openTags;
     byId("cfg-fav").onclick = openFavs;
     byId("cfg-out").onclick = signOut;
+    if (byId("cfg-in")) byId("cfg-in").onclick = entrarDeNovo;
   }
 
   function bankLine() {
@@ -9797,6 +9896,13 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     if (!supabase) {
       if (!showedCache) showAuthScreen("login", "Sem internet. Conecte-se para entrar.");
       updateNetBanner();
+      const tenta = setInterval(() => {
+        if (!isOnline()) return;
+        loadSupabaseLib().then(() => {
+          clearInterval(tenta);
+          window.location.reload();
+        }, () => {});
+      }, 8000);
       return;
     }
     if (showedCache && !isOnline()) {
@@ -9806,7 +9912,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     let session = null,
       sessErr = null;
     try {
-      const r = await supabase.auth.getSession();
+      const r = await withTimeout(supabase.auth.getSession(), showedCache ? 8000 : 20000);
       session = r.data && r.data.session;
       sessErr = r.error;
     } catch (e) {
@@ -9838,7 +9944,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       return;
     }
     if (showedCache) {
-      requireLogin("Sua sessão expirou. Entre novamente para sincronizar.");
+      ficaComCopia();
       return;
     }
     currentUser = null;
@@ -9885,12 +9991,15 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       ) {
         currentUser = session.user;
         sessionReady = true;
+        marcaEntrar(false);
+        hideAuthScreen();
+        document.getElementById("auth-back").style.display = "none";
         subscribeRealtime();
         if (cacheIsDirty()) pushCache();
         else pullLatest();
       } else if (event === "SIGNED_OUT") {
-        if (!manualSignOut && !isOnline() && readCache()) {
-          sessionReady = false;
+        if (!manualSignOut && readCache()) {
+          ficaComCopia();
           return;
         }
         if (currentUser || manualSignOut) handleSignedOut();
@@ -9948,7 +10057,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   function abreComLogos() {
     const hoje = todayIso();
     preloadLogos([addDays(hoje, -1), addDays(hoje, 1)]);
-    return preloadLogos([hoje], document.documentElement.classList.contains("nosplash") ? 1500 : 3500).then(hideSplash, hideSplash);
+    return preloadLogos([hoje], document.documentElement.classList.contains("nosplash") ? 1200 : 2000).then(hideSplash, hideSplash);
   }
 
   boot().finally(abreComLogos);
