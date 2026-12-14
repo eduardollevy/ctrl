@@ -3847,6 +3847,11 @@
 
   var BANDEIRA_TXT = "Afeganistão:af,África do Sul:za,Albânia:al,Alemanha:de,Andorra:ad,Angola:ao,Antígua e Barbuda:ag,Arábia Saudita:sa,Argélia:dz,Argentina:ar,Armênia:am,Aruba:aw,Austrália:au,Áustria:at,Azerbaijão:az,Bahamas:bs,Bahrein:bh,Bangladesh:bd,Barbados:bb,Bélgica:be,Belize:bz,Benin:bj,Bermudas:bm,Bielorrússia:by,Bolívia:bo,Bósnia e Herzegovina:ba,Botsuana:bw,Brasil:br,Brunei:bn,Bulgária:bg,Burkina Faso:bf,Burundi:bi,Butão:bt,Cabo Verde:cv,Camarões:cm,Camboja:kh,Canadá:ca,Catar:qa,Cazaquistão:kz,Chade:td,Chile:cl,China:cn,Chipre:cy,Colômbia:co,Comores:km,Congo:cg,RD Congo:cd,Coreia do Norte:kp,Coreia do Sul:kr,Costa do Marfim:ci,Costa Rica:cr,Croácia:hr,Cuba:cu,Curaçao:cw,Dinamarca:dk,Djibuti:dj,Dominica:dm,Egito:eg,El Salvador:sv,Emirados Árabes Unidos:ae,Equador:ec,Eritreia:er,Escócia:gb-sct,Eslováquia:sk,Eslovênia:si,Espanha:es,Estados Unidos:us,Estônia:ee,Essuatíni:sz,Etiópia:et,Fiji:fj,Filipinas:ph,Finlândia:fi,França:fr,Gabão:ga,Gâmbia:gm,Gana:gh,Geórgia:ge,Gibraltar:gi,Grécia:gr,Guatemala:gt,Guiana:gy,Guiné:gn,Guiné Equatorial:gq,Guiné-Bissau:gw,Haiti:ht,Holanda:nl,Honduras:hn,Hong Kong:hk,Hungria:hu,Iêmen:ye,Ilhas Faroé:fo,Ilhas Salomão:sb,Índia:in,Indonésia:id,Inglaterra:gb-eng,Irã:ir,Iraque:iq,Irlanda:ie,Irlanda do Norte:gb-nir,Islândia:is,Israel:il,Itália:it,Jamaica:jm,Japão:jp,Jordânia:jo,Kosovo:xk,Kuwait:kw,Laos:la,Lesoto:ls,Letônia:lv,Líbano:lb,Libéria:lr,Líbia:ly,Liechtenstein:li,Lituânia:lt,Luxemburgo:lu,Macedônia do Norte:mk,Madagascar:mg,Malásia:my,Malawi:mw,Maldivas:mv,Mali:ml,Malta:mt,Marrocos:ma,Martinica:mq,Maurício:mu,Mauritânia:mr,México:mx,Mianmar:mm,Moçambique:mz,Moldávia:md,Mônaco:mc,Mongólia:mn,Montenegro:me,Namíbia:na,Nepal:np,Nicarágua:ni,Níger:ne,Nigéria:ng,Noruega:no,Nova Caledônia:nc,Nova Zelândia:nz,Omã:om,País de Gales:gb-wls,Palestina:ps,Panamá:pa,Papua-Nova Guiné:pg,Paquistão:pk,Paraguai:py,Peru:pe,Polônia:pl,Porto Rico:pr,Portugal:pt,Quênia:ke,Quirguistão:kg,República Centro-Africana:cf,República Dominicana:do,República Tcheca:cz,Romênia:ro,Ruanda:rw,Rússia:ru,San Marino:sm,Santa Lúcia:lc,São Cristóvão e Névis:kn,São Tomé e Príncipe:st,São Vicente e Granadinas:vc,Senegal:sn,Serra Leoa:sl,Sérvia:rs,Singapura:sg,Síria:sy,Somália:so,Sri Lanka:lk,Sudão:sd,Sudão do Sul:ss,Suécia:se,Suíça:ch,Suriname:sr,Tailândia:th,Taiti:pf,Taiwan:tw,Tajiquistão:tj,Tanzânia:tz,Timor-Leste:tl,Togo:tg,Tonga:to,Trinidad e Tobago:tt,Tunísia:tn,Turcomenistão:tm,Turquia:tr,Ucrânia:ua,Uganda:ug,Uruguai:uy,Uzbequistão:uz,Vanuatu:vu,Venezuela:ve,Vietnã:vn,Zâmbia:zm,Zimbábue:zw,Afghanistan:af,Albania:al,Algeria:dz,Armenia:am,Australia:au,Austria:at,Azerbaijan:az,Bahrain:bh,Belarus:by,Belgium:be,Bolivia:bo,Bosnia and Herzegovina:ba,Bosnia-Herzegovina:ba,Botswana:bw,Brazil:br,Bulgaria:bg,Cameroon:cm,Canada:ca,Cape Verde:cv,Cape Verde Islands:cv,China PR:cn,Colombia:co,Comoros:km,DR Congo:cd,Congo DR:cd,Croatia:hr,Curacao:cw,Cyprus:cy,Czech Republic:cz,Czechia:cz,Denmark:dk,Dominican Republic:do,Ecuador:ec,Egypt:eg,England:gb-eng,Equatorial Guinea:gq,Estonia:ee,Ethiopia:et,Faroe Islands:fo,Finland:fi,France:fr,Gabon:ga,Gambia:gm,The Gambia:gm,Georgia:ge,Germany:de,Ghana:gh,Greece:gr,Guinea:gn,Guinea-Bissau:gw,Hungary:hu,Iceland:is,India:in,Indonesia:id,Iran:ir,Iraq:iq,Ireland:ie,Republic of Ireland:ie,Italy:it,Ivory Coast:ci,Côte d'Ivoire:ci,Cote d'Ivoire:ci,Japan:jp,Jordan:jo,Kazakhstan:kz,Kenya:ke,Kyrgyzstan:kg,Latvia:lv,Lebanon:lb,Liberia:lr,Libya:ly,Lithuania:lt,Luxembourg:lu,Malaysia:my,Mauritania:mr,Mexico:mx,Moldova:md,Morocco:ma,Mozambique:mz,Namibia:na,Netherlands:nl,Holland:nl,New Caledonia:nc,New Zealand:nz,Nicaragua:ni,Niger:ne,Nigeria:ng,North Korea:kp,Korea DPR:kp,North Macedonia:mk,Northern Ireland:gb-nir,Norway:no,Oman:om,Pakistan:pk,Palestine:ps,Panama:pa,Papua New Guinea:pg,Paraguay:py,Philippines:ph,Poland:pl,Puerto Rico:pr,Qatar:qa,Romania:ro,Russia:ru,Rwanda:rw,Saudi Arabia:sa,Scotland:gb-sct,Serbia:rs,Sierra Leone:sl,Singapore:sg,Slovakia:sk,Slovenia:si,Solomon Islands:sb,Somalia:so,South Africa:za,South Korea:kr,Korea Republic:kr,Spain:es,Sudan:sd,Sweden:se,Switzerland:ch,Syria:sy,Tahiti:pf,Tajikistan:tj,Tanzania:tz,Thailand:th,Trinidad and Tobago:tt,Tunisia:tn,Turkey:tr,Türkiye:tr,Turkiye:tr,Turkmenistan:tm,Ukraine:ua,United Arab Emirates:ae,UAE:ae,USA:us,United States:us,Uruguay:uy,Uzbekistan:uz,Vietnam:vn,Wales:gb-wls,Yemen:ye,Zambia:zm,Zimbabwe:zw,Czech Rep.:cz,Korea:kr,Côte d’Ivoire:ci,Bosnia & Herzegovina:ba,Trinidad & Tobago:tt,St. Kitts and Nevis:kn,St. Lucia:lc,St. Vincent and the Grenadines:vc,Antigua and Barbuda:ag,Bermuda:bm,Guyana:gy,Martinique:mq,Maldives:mv,Myanmar:mm,Cambodia:kh,Mongolia:mn,Chinese Taipei:tw,Mauritius:mu,Eswatini:sz,Lesotho:ls,Chad:td,Eritrea:er,Djibouti:dj,Central African Republic:cf,South Sudan:ss,Sao Tome and Principe:st,Monaco:mc,Bhutan:bt",
     BANDEIRA = null;
+  function ehSelecoes(names) {
+    const l = (names || []).filter(n => n && !isTbd(n));
+    return l.length > 0 && l.filter(n => bandeira(n)).length / l.length >= 0.6;
+  }
+
   function bandeira(name) {
     if (!BANDEIRA_TXT) return "";
     if (!BANDEIRA) BANDEIRA = Object.fromEntries(BANDEIRA_TXT.split(",").map(x => x.split(":")));
@@ -5655,7 +5660,8 @@
       ano = Number(todayIso().slice(0, 4)),
       pedido = 0;
     const cache = {};
-    const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", "Times"]] : []);
+    let sel = !!o.sel;
+    const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", sel ? "Seleções" : "Times"]] : []);
     const anos = [];
     for (let y = Number(todayIso().slice(0, 4)) + 1; y >= ANO_INI; y--) anos.push(y);
     const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button><div class="ljmini">${o.mini}<b>${escapeHtml(o.nome)}</b></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : `<span class="ljfv"></span>`}</div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
@@ -5686,12 +5692,16 @@
       const t0 = todayIso();
       el.querySelector(".lja").innerHTML = anos.map(y => `<button class="tf${y === ano ? " on" : ""}" type="button" data-ano="${y}">${y}</button>`).join("");
       const all = (rows || []).filter(o.filtro);
+      if (o.times && all.length) {
+        sel = ehSelecoes([...new Set(all.flatMap(j => [j.mandante, j.visitante]))]);
+        ABAS[2][1] = sel ? "Seleções" : "Times";
+      }
       const fut = all.filter(j => j.data >= t0 && jst(j).state !== "post").sort((a, b) => ord(a).localeCompare(ord(b)));
       const pas = all.filter(j => !fut.includes(j)).sort((a, b) => ord(b).localeCompare(ord(a)));
       el.querySelector(".ljt").innerHTML = ABAS.map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
       const list = aba === "prox" ? fut : pas;
       const box = el.querySelector(".ljl");
-      if (!rows) box.innerHTML = `<div class="empty">Carregando ${aba === "times" ? "times" : "jogos"}...</div>`;
+      if (!rows) box.innerHTML = `<div class="empty">Carregando ${aba === "times" ? (sel ? "seleções" : "times") : "jogos"}...</div>`;
       else if (aba === "times") {
         const tm = new Map();
         all.forEach(j => {
@@ -5701,7 +5711,7 @@
         box.innerHTML = ts.length ? `<div class="aglist jgl">${ts.map(t => {
           const on = timeFav(t.n, t.id);
           return `<div class="jgr${on ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
-        }).join("")}</div>` : `<div class="empty">Nenhum time em ${ano}.</div>`;
+        }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"} em ${ano}.</div>`;
       }
       else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + ano + "." : "Nenhum resultado em " + ano + "."}</div>`;
       else {
@@ -5864,6 +5874,7 @@
       mini: compLogo(compRowOf(sl), 22, true),
       liga: false,
       times: true,
+      sel: ehSelecoes(((state.comps || []).find(c => c.slug === sl) || {}).teams),
       fav: {
         on: () => (state.favComps || []).includes(sl),
         toggle: () => {
@@ -7540,7 +7551,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
           open = null;
           return draw();
         }
-        box.innerHTML = `<div class="cpd"><button class="ib flat" type="button" data-back aria-label="Voltar">${icon("left", 20)}</button><span class="cpbig">${compLogo(c, 44)}</span><span class="grow"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} · ${c.teams.length} times</small></span></div><div class="tmgrid">${c.teams.map((n, i) => [n, (c.eids || [])[i]]).filter(([n]) => !isTbd(n)).map(([n, e]) => teamCard(n, e)).join("")}</div><p class="cs-h">Toque em um time para abrir o perfil dele no Sofascore.</p>`;
+        box.innerHTML = `<div class="cpd"><button class="ib flat" type="button" data-back aria-label="Voltar">${icon("left", 20)}</button><span class="cpbig">${compLogo(c, 44)}</span><span class="grow"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} · ${c.teams.length} ${ehSelecoes(c.teams) ? "seleções" : "times"}</small></span></div><div class="tmgrid">${c.teams.map((n, i) => [n, (c.eids || [])[i]]).filter(([n]) => !isTbd(n)).map(([n, e]) => teamCard(n, e)).join("")}</div><p class="cs-h">${ehSelecoes(c.teams) ? "Toque em uma seleção para abrir o perfil dela" : "Toque em um time para abrir o perfil dele"} no Sofascore.</p>`;
         foot.innerHTML = `<button class="btn r" type="button" id="cp-rm">${icon("trash", 18)}Remover competição</button>`;
         prefetch(c.teams);
         return;
@@ -7548,7 +7559,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const seg = `<div class="seg3 seg2 cpseg" style="--i:${tab === "t" ? 1 : 0}"><span class="k3" style="--i:${tab === "t" ? 1 : 0}"></span><button type="button" data-tab="c" class="${tab === "c" ? "on" : ""}">Competições</button><button type="button" data-tab="t" class="${tab === "t" ? "on" : ""}">Times</button></div>`;
       if (tab === "c") {
         box.innerHTML = `${seg}<div class="cpcards">${state.comps
-          .map(c => `<button class="cpc" type="button" data-c="${escapeHtml(c.name)}"><span class="cpbig">${compLogo(c, 44)}</span><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} · ${c.teams.length} times</small></button>`)
+          .map(c => `<button class="cpc" type="button" data-c="${escapeHtml(c.name)}"><span class="cpbig">${compLogo(c, 44)}</span><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} · ${c.teams.length} ${ehSelecoes(c.teams) ? "seleções" : "times"}</small></button>`)
           .join("")}</div>`;
         foot.innerHTML = `<button class="btn p" id="cp-add" type="button">${icon("plus", 18)}Adicionar competição</button>`;
       } else {
@@ -7676,7 +7687,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
           return;
         }
         const novos = teams.filter(t => !findTeam(t)).length;
-        box.innerHTML = `<div class="csp">${compLogo(lg(pick), 40)}<span class="grow"><b>${escapeHtml(pick[1])}</b><small>${escapeHtml(pick[2])} · ${teams.length} times</small></span></div><div class="tgrid">${teams.map(t => `<span class="${findTeam(t) ? "has" : ""}">${crestRaw(t)}<small>${escapeHtml(t.name)}</small>${findTeam(t) ? `<em>já no Ctrl</em>` : ""}</span>`).join("")}</div><div class="shf"><button class="btn p" type="button" id="cs-ok">${novos === teams.length ? `Importar ${novos} times` : novos ? `Importar ${novos} times novos` : "Adicionar competição"}</button><button class="btn o" type="button" id="cs-back">Voltar</button></div>`;
+        box.innerHTML = `<div class="csp">${compLogo(lg(pick), 40)}<span class="grow"><b>${escapeHtml(pick[1])}</b><small>${escapeHtml(pick[2])} · ${teams.length} ${ehSelecoes(teams.map(t => t.name)) ? "seleções" : "times"}</small></span></div><div class="tgrid">${teams.map(t => `<span class="${findTeam(t) ? "has" : ""}">${crestRaw(t)}<small>${escapeHtml(t.name)}</small>${findTeam(t) ? `<em>já no Ctrl</em>` : ""}</span>`).join("")}</div><div class="shf"><button class="btn p" type="button" id="cs-ok">${novos === teams.length ? `Importar ${novos} times` : novos ? `Importar ${novos} times novos` : "Adicionar competição"}</button><button class="btn o" type="button" id="cs-back">Voltar</button></div>`;
         return;
       }
       const all = ESPN_LEAGUES.slice().sort((x, y) => x[5] - y[5]);
