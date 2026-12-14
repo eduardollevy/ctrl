@@ -7260,8 +7260,8 @@ em.live{font-style:normal}
 .tbp{position:relative;padding-left:6px;font-size:13px;color:var(--muted);font-weight:500}
 .tbr.tbh>span:first-child{padding-left:6px}
 .tbp[class*=" z"]::before{content:"";position:absolute;left:0;top:50%;width:3px;height:22px;margin-top:-11px;border-radius:0 3px 3px 0;background:var(--zc)}
-.z1{--zc:#2f6feb}.z2{--zc:#8fb4ff}.z3{--zc:#6c7a96}.z4{--zc:#ff8a8f}.z5{--zc:#e5484d}
-:root[data-theme="light"] .z2{--zc:#7aa3f0}:root[data-theme="light"] .z3{--zc:#9aa3b5}:root[data-theme="light"] .z4{--zc:#f19a9e}:root[data-theme="light"] .z5{--zc:#c8343a}
+.z1{--zc:#2f6feb}.z2{--zc:#8fb4ff}.z3{--zc:#a594f9}.z4{--zc:#7d889e}.z8{--zc:#ff9a9e}.z9{--zc:#e5484d}
+:root[data-theme="light"] .z2{--zc:#6f9df0}:root[data-theme="light"] .z3{--zc:#8572e8}:root[data-theme="light"] .z4{--zc:#97a0b2}:root[data-theme="light"] .z8{--zc:#f08a8f}:root[data-theme="light"] .z9{--zc:#c8343a}
 .tbr .tbt{display:flex;align-items:center;gap:10px;min-width:0;text-align:left}
 .tbr .tbt .crest{flex:none}
 .tbr .tbt em{font-style:normal;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -7359,3 +7359,18 @@ em.live{font-style:normal}
   .tbg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;align-items:start}
   .tbg2 .tb .tbr{grid-template-columns:30px minmax(0,1fr) repeat(6,30px) 38px 32px;font-size:14px}
 }
+body.relog .bn[data-t="config"],body.relog .sbb[data-t="config"]{position:relative}
+body.relog .bn[data-t="config"]::after,body.relog .sbb[data-t="config"]::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--ic);box-shadow:0 0 0 2px var(--bg);pointer-events:none}
+body.relog .bn[data-t="config"]::after{top:calc(50% - 16px);left:calc(50% + 7px)}
+body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
+.cfin .row{color:var(--ic)}
+.auth-back{margin-top:14px;background:none;border:0;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;padding:8px}
+.agtm .agsc{flex:none;margin-left:auto;padding-left:6px;font-size:13px;font-weight:700}
+.agtm{width:100%}
+.agsc.lv,.agsm.lv{color:var(--neg)}
+.prr .agsc{flex:none;font-size:13px;font-weight:700;white-space:nowrap}
+.agsm{font-size:10.5px;font-weight:700;white-space:nowrap}
+.ljt{overflow-x:auto;scrollbar-width:none}
+.ljt::-webkit-scrollbar{display:none}
+.agtm>span:not(.crest){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media (max-width:360px){.ljt{gap:2px}.ljt .tf{padding:0 7px}}
