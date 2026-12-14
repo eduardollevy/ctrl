@@ -3815,8 +3815,25 @@
   const CREST_DK = ["juventus", "preston north end", "preston", "oud-heverlee leuven", "oud heverlee leuven", "oh leuven", "tottenham", "tottenham hotspur"];
   const dkc = n => (CREST_DK.includes(String(n || "").trim().toLowerCase()) ? " dk" : "");
 
+  var BANDEIRA_TXT = "Afeganistão:af,África do Sul:za,Albânia:al,Alemanha:de,Andorra:ad,Angola:ao,Antígua e Barbuda:ag,Arábia Saudita:sa,Argélia:dz,Argentina:ar,Armênia:am,Aruba:aw,Austrália:au,Áustria:at,Azerbaijão:az,Bahamas:bs,Bahrein:bh,Bangladesh:bd,Barbados:bb,Bélgica:be,Belize:bz,Benin:bj,Bermudas:bm,Bielorrússia:by,Bolívia:bo,Bósnia e Herzegovina:ba,Botsuana:bw,Brasil:br,Brunei:bn,Bulgária:bg,Burkina Faso:bf,Burundi:bi,Butão:bt,Cabo Verde:cv,Camarões:cm,Camboja:kh,Canadá:ca,Catar:qa,Cazaquistão:kz,Chade:td,Chile:cl,China:cn,Chipre:cy,Colômbia:co,Comores:km,Congo:cg,RD Congo:cd,Coreia do Norte:kp,Coreia do Sul:kr,Costa do Marfim:ci,Costa Rica:cr,Croácia:hr,Cuba:cu,Curaçao:cw,Dinamarca:dk,Djibuti:dj,Dominica:dm,Egito:eg,El Salvador:sv,Emirados Árabes Unidos:ae,Equador:ec,Eritreia:er,Escócia:gb-sct,Eslováquia:sk,Eslovênia:si,Espanha:es,Estados Unidos:us,Estônia:ee,Essuatíni:sz,Etiópia:et,Fiji:fj,Filipinas:ph,Finlândia:fi,França:fr,Gabão:ga,Gâmbia:gm,Gana:gh,Geórgia:ge,Gibraltar:gi,Grécia:gr,Guatemala:gt,Guiana:gy,Guiné:gn,Guiné Equatorial:gq,Guiné-Bissau:gw,Haiti:ht,Holanda:nl,Honduras:hn,Hong Kong:hk,Hungria:hu,Iêmen:ye,Ilhas Faroé:fo,Ilhas Salomão:sb,Índia:in,Indonésia:id,Inglaterra:gb-eng,Irã:ir,Iraque:iq,Irlanda:ie,Irlanda do Norte:gb-nir,Islândia:is,Israel:il,Itália:it,Jamaica:jm,Japão:jp,Jordânia:jo,Kosovo:xk,Kuwait:kw,Laos:la,Lesoto:ls,Letônia:lv,Líbano:lb,Libéria:lr,Líbia:ly,Liechtenstein:li,Lituânia:lt,Luxemburgo:lu,Macedônia do Norte:mk,Madagascar:mg,Malásia:my,Malawi:mw,Maldivas:mv,Mali:ml,Malta:mt,Marrocos:ma,Martinica:mq,Maurício:mu,Mauritânia:mr,México:mx,Mianmar:mm,Moçambique:mz,Moldávia:md,Mônaco:mc,Mongólia:mn,Montenegro:me,Namíbia:na,Nepal:np,Nicarágua:ni,Níger:ne,Nigéria:ng,Noruega:no,Nova Caledônia:nc,Nova Zelândia:nz,Omã:om,País de Gales:gb-wls,Palestina:ps,Panamá:pa,Papua-Nova Guiné:pg,Paquistão:pk,Paraguai:py,Peru:pe,Polônia:pl,Porto Rico:pr,Portugal:pt,Quênia:ke,Quirguistão:kg,República Centro-Africana:cf,República Dominicana:do,República Tcheca:cz,Romênia:ro,Ruanda:rw,Rússia:ru,San Marino:sm,Santa Lúcia:lc,São Cristóvão e Névis:kn,São Tomé e Príncipe:st,São Vicente e Granadinas:vc,Senegal:sn,Serra Leoa:sl,Sérvia:rs,Singapura:sg,Síria:sy,Somália:so,Sri Lanka:lk,Sudão:sd,Sudão do Sul:ss,Suécia:se,Suíça:ch,Suriname:sr,Tailândia:th,Taiti:pf,Taiwan:tw,Tajiquistão:tj,Tanzânia:tz,Timor-Leste:tl,Togo:tg,Tonga:to,Trinidad e Tobago:tt,Tunísia:tn,Turcomenistão:tm,Turquia:tr,Ucrânia:ua,Uganda:ug,Uruguai:uy,Uzbequistão:uz,Vanuatu:vu,Venezuela:ve,Vietnã:vn,Zâmbia:zm,Zimbábue:zw",
+    BANDEIRA = null;
+  function bandeira(name) {
+    if (!BANDEIRA_TXT) return "";
+    if (!BANDEIRA) BANDEIRA = Object.fromEntries(BANDEIRA_TXT.split(",").map(x => x.split(":")));
+    const k = String(name || "").replace(/\s*\(F\)\s*$/, "").replace(/\s+Sub-?\d{2}$/i, "").trim();
+    return BANDEIRA[k] ? "https://flagcdn.com/w160/" + BANDEIRA[k] + ".png" : "";
+  }
+  function crestFlag(name, s) {
+    const f = bandeira(name);
+    if (!f) return "";
+    const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
+    return `<span class="crest flg" style="--s:${s}px"><img src="${f}" alt="" decoding="async" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)"></span>`;
+  }
+
   function crest(name, s, exact) {
     s = exact ? s : (s || 0) > 30 ? CREST_L : CREST_S;
+    const fl = crestFlag(name, s);
+    if (fl) return fl;
     const t = teamOf(name);
     const src = t && t.logo ? lsrc(t.logo) : "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
@@ -4682,6 +4699,8 @@
   }
 
   function jogoCrest(name, logo) {
+    const fl = crestFlag(name, CREST_S);
+    if (fl) return fl;
     const t = teamOf(name);
     if (t && t.logo) return crest(name, 24);
     const fb = `<b>${escapeHtml(initialsOf(name))}</b>`;
@@ -6469,13 +6488,17 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const y = L.season && L.season.year;
     const list = await espnJson(ESPN_CORE + slug + "/seasons/" + y + "/teams?limit=300");
     const items = (list.items || []).map(i => i.$ref);
+    const lr = LIGAS.find(x => x.slug === slug),
+      er = ESPN_LEAGUES.find(x => x[0] === slug);
+    const fem = !!((lr && lr.feminino) || (er && er[5] === 1));
     const out = [];
     for (let i = 0; i < items.length; i += 20) {
       const part = await Promise.all(items.slice(i, i + 20).map(u => espnJson(u).catch(() => null)));
       part.forEach(t => {
         if (t && t.displayName && !isTbd(t.displayName)) {
           const m = timeSofa(t.id);
-          out.push({ name: (m && m.nome) || t.displayName, eid: String(t.id), logo: espnLogo(t.logos && t.logos[0] && t.logos[0].href) || (m && m.logo) || "" });
+          const nm = (m && m.nome) || t.displayName;
+          out.push({ name: fem && !/\(F\)\s*$/.test(nm) ? nm + " (F)" : nm, eid: String(t.id), logo: espnLogo(t.logos && t.logos[0] && t.logos[0].href) || (m && m.logo) || "" });
         }
       });
     }

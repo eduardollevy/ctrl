@@ -3773,6 +3773,13 @@ body {
 .crest.cl b {
   border-radius: 8px;
 }
+.crest.flg img {
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px var(--line);
+}
 
 .tm .crest,
 .tmr .crest {
