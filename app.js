@@ -1981,37 +1981,83 @@
     return deskMQ.matches;
   }
 
+  const wheelSuave = new WeakMap();
+  const wheelCalmo = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let wheelUlt = 0,
+    wheelDir = 0,
+    wheelAcel = 1;
+
+  function wheelAnda(el, y) {
+    const s = wheelSuave.get(el);
+    if (!s || s.raf) return;
+    let t0 = performance.now();
+    const passo = t => {
+      const cur = y ? el.scrollTop : el.scrollLeft;
+      if (Math.abs(cur - s.fix) > 1.5) {
+        s.raf = 0;
+        wheelSuave.delete(el);
+        return;
+      }
+      const max = y ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+      s.tgt = Math.max(0, Math.min(max, s.tgt));
+      const dt = Math.min(40, t - t0);
+      t0 = t;
+      s.pos += (s.tgt - s.pos) * (1 - Math.exp(-dt / 105));
+      if (Math.abs(s.tgt - s.pos) < 1) s.pos = s.tgt;
+      if (y) el.scrollTop = s.pos;
+      else el.scrollLeft = s.pos;
+      s.fix = y ? el.scrollTop : el.scrollLeft;
+      if (s.pos === s.tgt) {
+        s.raf = 0;
+        wheelSuave.delete(el);
+        return;
+      }
+      s.raf = requestAnimationFrame(passo);
+    };
+    s.raf = requestAnimationFrame(passo);
+  }
+
   addEventListener(
     "wheel",
     e => {
       if (e.ctrlKey || e.defaultPrevented) return;
       const y = Math.abs(e.deltaY) >= Math.abs(e.deltaX),
-        d = y ? e.deltaY : e.deltaX;
-      if (!d) return;
+        d0 = y ? e.deltaY : e.deltaX;
+      if (!d0) return;
+      e.preventDefault();
       const se = document.scrollingElement;
       for (let el = e.target instanceof Element ? e.target : null; el; el = el.parentElement) {
         const max = y ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
-        const ov = el === se ? "auto" : y ? getComputedStyle(el).overflowY : getComputedStyle(el).overflowX;
-        const rolavel = max > 1 && /auto|scroll|overlay/.test(ov);
-        if (rolavel) {
-          const p = y ? el.scrollTop : el.scrollLeft;
-          if ((d < 0 && p > 0.5) || (d > 0 && p < max - 0.5)) {
-            const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? (y ? el.clientHeight : el.clientWidth) : 1;
-            const mexe = () => {
-              el.__mw = performance.now();
-              el.scrollBy(y ? { top: d * k } : { left: d * k });
-            };
-            if (el.__mw && performance.now() - el.__mw < 400) {
-              e.preventDefault();
-              return mexe();
+        if (max > 1 && (el === se || /auto|scroll|overlay/.test(y ? getComputedStyle(el).overflowY : getComputedStyle(el).overflowX))) {
+          const s = wheelSuave.get(el),
+            cur = y ? el.scrollTop : el.scrollLeft,
+            alvo = s ? s.tgt : cur;
+          if ((d0 < 0 && alvo > 0.5) || (d0 > 0 && alvo < max - 0.5)) {
+            const k = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? (y ? el.clientHeight : el.clientWidth) * 0.87 : 1,
+              wd = Math.abs(y ? e.wheelDeltaY || e.wheelDelta || 0 : e.wheelDeltaX || 0),
+              roda = e.deltaMode !== 0 || (wd >= 120 && wd % 120 === 0);
+            let d = d0 * k;
+            if (!roda || wheelCalmo.matches) {
+              if (s && s.raf) cancelAnimationFrame(s.raf);
+              wheelSuave.delete(el);
+              if (y) el.scrollTop = cur + d;
+              else el.scrollLeft = cur + d;
+              return;
             }
-            setTimeout(() => (y ? el.scrollTop : el.scrollLeft) === p && mexe(), 90);
+            const agora = performance.now(),
+              dir = Math.sign(d);
+            wheelAcel = dir === wheelDir && agora - wheelUlt < 90 ? Math.min(2.4, wheelAcel * 1.18) : 1;
+            wheelUlt = agora;
+            wheelDir = dir;
+            d *= wheelAcel;
+            if (s) s.tgt = Math.max(0, Math.min(max, s.tgt + d));
+            else wheelSuave.set(el, { pos: cur, fix: cur, tgt: Math.max(0, Math.min(max, cur + d)), raf: 0 });
+            wheelAnda(el, y);
             return;
           }
         }
         if (el === se || el.matches(".full,.ovl,.confirm-overlay,.pfcrop")) break;
       }
-      e.preventDefault();
     },
     { passive: false }
   );
@@ -3997,8 +4043,8 @@
   };
 
   // Competições com uma logo para cada modo (do próprio Sofascore): no escuro a versão "dark", com as partes pretas
-  // em branco; no claro a normal. Copa do Mundo Feminina, Liga dos Campeões, Liga Europa e Conference League.
-  const LOGO_TEMA = new Set(["290", "7", "679", "17015"]);
+  // em branco; no claro a normal. Copa do Mundo Feminina, Liga dos Campeões, Liga Europa, Conference League e Campeonato Escocês.
+  const LOGO_TEMA = new Set(["290", "7", "679", "17015", "36"]);
 
   // Logo com versão própria para o modo claro: se ela não abrir, fica a do modo escuro
   window.ctrlLgErr = function (img) {
