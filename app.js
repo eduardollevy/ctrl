@@ -6241,7 +6241,8 @@
     });
     const ordem = [...new Set(cs.slice().sort((a, b) => a.d.localeCompare(b.d)).map(c => c.f))];
     let rod = ordem.map(f => ({ f, nome: cs.find(c => c.f === f).fn, cs: cs.filter(c => c.f === f) }));
-    const ini = rod.findIndex(r => r.cs.length <= 8);
+    let ini = rod.findIndex(r => r.cs.length <= 8);
+    if (ini < 0) ini = rod.findIndex(r => r.cs.length <= 16);
     if (ini < 0) return null;
     rod = rod.slice(ini);
     const NOMES = { 1: "Final", 2: "Semifinal", 4: "Quartas de final", 8: "Oitavas de final" };
