@@ -7218,3 +7218,7 @@ em.live{font-style:normal}
 .srch input:placeholder-shown + .srx{display:none}
 .jgsr{cursor:pointer}
 .jgsa{display:inline-flex;color:var(--muted);flex:none}
+.fvb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow:hidden}
+.fvb::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,#d9a400 16%,transparent);clip-path:inset(0 100% 0 0);pointer-events:none}
+.fvb.fvhold::after{clip-path:inset(0 0 0 0);transition:clip-path 1.5s linear}
+.fvhint{margin:8px var(--px) 0;font-size:12.5px;color:var(--muted)}
