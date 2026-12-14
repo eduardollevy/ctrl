@@ -3154,6 +3154,14 @@
     return el;
   }
 
+  document.addEventListener(
+    "click",
+    e => {
+      if (isDesk() && e.target.closest && e.target.closest(".sb [data-t]")) document.querySelectorAll("#layer .full.ljf:not(.out),#layer .full.jdf:not(.out)").forEach(closeFull);
+    },
+    true
+  );
+
   function closeFull(el) {
     if (el.classList.contains("out")) return;
     el.classList.add("out");
@@ -5204,6 +5212,8 @@
     if (currentTab === "jogos" && (jgDay === todayIso() || jgMode === "live")) fetchScores(todayIso(), true).catch(() => {});
     if (currentTab === "jogos" && jgMode === "live") fetchScores(addDays(todayIso(), -1)).catch(() => {});
     if ((currentTab === "analises" && agView === "lista") || currentTab === "tv") fetchScores(todayIso(), true).catch(() => {});
+    TAB_VIVAS.forEach(x => !x.isConnected && TAB_VIVAS.delete(x));
+    if (TAB_VIVAS.size) fetchScores(todayIso(), true).catch(() => {});
   }
 
   setInterval(tickScores, 8000);
@@ -5563,9 +5573,13 @@
       openJogo(id);
     };
     const c = SUMM[j.id];
+    const tb = tabJogoOk(j) && !TABG[j.slug + "|" + tabAno(j)] ? tabelaDe(j.slug, tabAno(j), temporadaDupla(j.slug)).depois : null;
     if (j.data <= todayIso() && jst(j).state !== "pre" && !(c && c.ok)) {
       abrindoJogo = true;
-      withTimeout(summaryOf(j), 1200).then(go, go);
+      withTimeout(Promise.all([summaryOf(j), tb]), 1200).then(go, go);
+    } else if (tb) {
+      abrindoJogo = true;
+      withTimeout(tb, 1200).then(go, go);
     } else go();
   }
 
@@ -5762,6 +5776,20 @@
   }
 
   // ===== Card da partida: placar, gols, estádio e últimos jogos (ESPN) =====
+  function tabJogoOk(j) {
+    return TAB_OPT.card && j && j.slug && !/final|semi|quarta|oitava|playoff|play-off|avos|repescagem|eliminat|decis|mata/i.test(faseNome(j.fase) || "");
+  }
+
+  function tabJogoHtml(j) {
+    if (!tabJogoOk(j)) return "";
+    const t = TABG[j.slug + "|" + tabAno(j)];
+    const g = t && (t.grupos || []).find(x => x.linhas.some(l => l.id === String(j.mandante_id)) && x.linhas.some(l => l.id === String(j.visitante_id)));
+    if (!g) return "";
+    const gr = tabelaViva([g], j.slug);
+    const sel = ehSelecoes([j.mandante, j.visitante]);
+    return `<div class="jdinfo"><div class="jdir jdtb"><div class="tbbar"><span>Tabela${g.nome ? " • " + escapeHtml(g.nome) : ""}</span></div>${tabelaHtml(gr.grupos, { vista: "s", sel, vivo: gr.vivo, dest: [String(j.mandante_id), String(j.visitante_id)], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(j.slug)}">Ver tabela completa${icon("right", 15)}</button></div></div>`;
+  }
+
   function openJogo(id) {
     const j = JOGOS.find(x => x.id === id);
     if (!j) return;
@@ -5769,6 +5797,7 @@
       stop = null,
       tgOpen = false,
       tgAnim = false;
+    let vista = "s";
     const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
     const draw = () => {
@@ -5782,9 +5811,11 @@
       tb.classList.toggle("on", !!st);
       tb.innerHTML = STAR(!!st);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
-      const html = `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
+      TAB_VISTA = vista;
+      const tbj = tabJogoHtml(j);
+      const html = `<div class="jdcols${tbj ? " tem" : ""}"><div class="jdc1"><div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
  ${venueHtml(v)}${tvHtml(j.id)}
- <div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div>
+ <div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div></div>${tbj ? `<div class="jdc2">${tbj}</div>` : ""}</div>
  ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Lançar entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
       el.querySelector("#jd").innerHTML = html;
       tgAnim = false;
@@ -5796,6 +5827,10 @@
     draw();
     const sub = () => (el.isConnected ? draw() : liveSubs.delete(sub));
     liveSubs.add(sub);
+    if (tabJogoOk(j)) {
+      tabelaDe(j.slug, tabAno(j), temporadaDupla(j.slug)).depois.then(() => el.isConnected && draw());
+      if (TAB_OPT.vivo) TAB_VIVAS.add(el);
+    }
     stop = watchGame(j, el, x => {
       S = x || S;
       if (S && S.gameInfo) VENUES[j.id] = S.gameInfo.venue || null;
@@ -5818,6 +5853,14 @@
         stop && stop();
         closeFull(el);
         if (currentTab === "jogos") refreshJogosView();
+        return;
+      }
+      const tbv = e.target.closest("[data-tbv]");
+      if (tbv) {
+        if (tbv.dataset.tbv !== vista) {
+          vista = tbv.dataset.tbv;
+          draw();
+        }
         return;
       }
       if (e.target.closest("[data-jds]")) {
@@ -5894,7 +5937,377 @@
   // Competições que não são anuais: [ano de uma edição, de quantos em quantos anos, último mês do torneio]
   const PERIODICAS = { "fifa.world": [2026, 4, 7], "fifa.wwc": [2027, 4, 7], "conmebol.america": [2028, 4, 7], "uefa.euro": [2028, 4, 7], "fifa.cwc": [2029, 4, 7] };
 
+  const TAB_API = "https://site.api.espn.com/apis/v2/sports/soccer/";
+  const TAB_OPT = { zonas: true, desempate: true, vivo: true, card: true, time: true };
+  let TABG = {};
+  try {
+    TABG = JSON.parse(localStorage.getItem("ctrl.tabelas") || "{}") || {};
+  } catch (e) {}
+  const tabBusca = {};
+
+  function tabSalva() {
+    try {
+      const k = Object.keys(TABG).sort((a, b) => TABG[b].t - TABG[a].t);
+      k.slice(40).forEach(x => delete TABG[x]);
+      localStorage.setItem("ctrl.tabelas", JSON.stringify(TABG));
+    } catch (e) {}
+  }
+
+  function tabAno(j) {
+    const y = Number(String(j.data || "").slice(0, 4)),
+      m = Number(String(j.data || "").slice(5, 7));
+    return temporadaDupla(j.slug) && m < 7 ? y - 1 : y;
+  }
+
+  function tabFem(sl) {
+    const l = LIGAS.find(x => x.slug === sl),
+      e = ESPN_LEAGUES.find(x => x[0] === sl);
+    return !!((l && l.feminino) || (e && e[5] === 1));
+  }
+
+  function tabNome(id, n, sl) {
+    const m = timeSofa(id);
+    const nm = (m && m.nome) || n || "";
+    return tabFem(sl) && !/\(F\)\s*$/.test(nm) ? nm + " (F)" : nm;
+  }
+
+  function tabGrupo(c, varios) {
+    const n = String(c.name || ""),
+      a = String(c.abbreviation || "");
+    let m = n.match(/^group\s+([a-z0-9]+)$/i) || a.match(/^group\s+([a-z0-9]+)$/i);
+    if (m) return "Grupo " + m[1].toUpperCase();
+    if (/east/i.test(n)) return "Conferência Leste";
+    if (/west/i.test(n)) return "Conferência Oeste";
+    if (/league phase/i.test(n)) return varios ? "Fase de liga" : "";
+    return varios ? n : "";
+  }
+
+  const ZONAS = [
+    [/^champions league$|^promotion$|round of 16|^championship playoffs$|round one/i, 1],
+    [/^europa league$|promotion playoff|knockout phase playoffs|^european playoffs$|^champions league qualifying$|wild card/i, 2],
+    [/conference league|europa league qualifying/i, 3],
+    [/relegation playoff/i, 4],
+    [/relegat|eliminated/i, 5]
+  ];
+  const ZONA_PT = {
+    "champions league": "Champions League",
+    "champions league qualifying": "Qualificação da Champions League",
+    "europa league": "Europa League",
+    "europa league qualifying": "Qualificação da Europa League",
+    "conference league qualifying": "Qualificação da Conference League",
+    "conference league": "Conference League",
+    promotion: "Acesso",
+    "promotion playoffs": "Repescagem de acesso",
+    "promotion playoff": "Repescagem de acesso",
+    relegation: "Rebaixamento",
+    relegated: "Rebaixamento",
+    "relegation playoff": "Repescagem contra o rebaixamento",
+    "relegation playoffs": "Fase contra o rebaixamento",
+    "qualifies for round of 16": "Oitavas de final",
+    "knockout phase playoffs - seeded": "Playoffs como cabeça de chave",
+    "knockout phase playoffs - unseeded": "Playoffs",
+    eliminated: "Eliminado",
+    "championship playoffs": "Fase final pelo título",
+    "european playoffs": "Playoffs europeus",
+    "qualifies for mls cup playoffs - round one best-of-3 series": "Playoffs (primeira fase)",
+    "qualifies for mls cup playoffs - wild card matches": "Playoffs (repescagem)"
+  };
+  const zonaNum = d => ((ZONAS.find(z => z[0].test(d || "")) || [0, 0])[1]);
+  const zonaPt = d => ZONA_PT[String(d || "").trim().toLowerCase()] || d || "";
+
+  const DESEMPATE = [
+    [/^eng\.|^ger\.|^ned\.|^sco\.|^tur\.|^bel\.|^gre\.|^por\./, ["Saldo de gols", "Gols marcados", "Confronto direto"]],
+    [/^esp\.|^ita\./, ["Confronto direto", "Saldo de gols", "Gols marcados"]],
+    [/^fra\./, ["Saldo de gols", "Confronto direto", "Gols marcados"]],
+    [/^bra\.|^conmebol\./, ["Vitórias", "Saldo de gols", "Gols marcados", "Confronto direto"]],
+    [/^uefa\./, ["Saldo de gols", "Gols marcados", "Gols fora de casa", "Vitórias"]],
+    [/^usa\.|^mex\./, ["Vitórias", "Saldo de gols", "Gols marcados"]],
+    [/^fifa\./, ["Saldo de gols", "Gols marcados", "Confronto direto"]]
+  ];
+  const desempateDe = sl => ((DESEMPATE.find(x => x[0].test(sl)) || [0, ["Saldo de gols", "Gols marcados"]])[1]);
+
+  let TAB_VISTA = "s";
+  const vistaHtml = () => `<div class="tbvis" role="group" aria-label="Jeito de ver a tabela">${[["s", "Simplificada"], ["c", "Compacta"]].map(x => `<button class="tf${TAB_VISTA === x[0] ? " on" : ""}" type="button" data-tbv="${x[0]}" aria-pressed="${TAB_VISTA === x[0]}">${x[1]}</button>`).join("")}</div>`;
+
+  function lerTabela(r, sl) {
+    const ch = (r && r.children) || [];
+    const varios = ch.length > 1;
+    return ch
+      .map(c => {
+        const en = (c.standings && c.standings.entries) || [];
+        const linhas = en
+          .map(e => {
+            const g = n => {
+              const s = (e.stats || []).find(x => x.name === n);
+              return s && s.value !== null && s.value !== undefined ? Number(s.value) : 0;
+            };
+            const id = String((e.team && e.team.id) || "");
+            const z = e.note && e.note.description;
+            return { id, n: tabNome(id, e.team && e.team.displayName, sl), pos: g("rank"), j: g("gamesPlayed"), v: g("wins"), e: g("ties"), d: g("losses"), gp: g("pointsFor"), gc: g("pointsAgainst"), pts: g("points"), z: zonaNum(z), zt: zonaPt(z) };
+          })
+          .filter(x => x.id && !isTbd(x.n))
+          .sort((a, b) => a.pos - b.pos || b.pts - a.pts);
+        return { nome: tabGrupo(c, varios), linhas };
+      })
+      .filter(g => g.linhas.length);
+  }
+
+  const FASE_K = {
+    "round-of-64": "32 avos de final",
+    "round-of-32": "16 avos de final",
+    "round-of-16": "Oitavas de final",
+    quarterfinals: "Quartas de final",
+    semifinals: "Semifinal",
+    final: "Final",
+    "knockout-round-playoffs": "Playoffs",
+    playoffs: "Playoffs",
+    "first-round": "Primeira fase",
+    "second-round": "Segunda fase",
+    "third-round": "Terceira fase",
+    "fourth-round": "Quarta fase",
+    "fifth-round": "Quinta fase",
+    "wild-card": "Repescagem",
+    "round-one": "Primeira fase",
+    "mls-cup": "Final"
+  };
+  const FASE_CONF = { semifinals: "Semifinal de conferência", final: "Final de conferência" };
+
+  function faseChave(slug) {
+    const s = String(slug || "").toLowerCase();
+    if (!s || /regular|league-phase|group|relegation|third-place|3rd-place|qualifying/.test(s)) return null;
+    const m = s.match(/conference-playoffs---(.+)$/);
+    if (m) return { k: "c-" + m[1], nome: FASE_CONF[m[1]] || FASE_K[m[1]] || faseNome(m[1].replace(/-/g, " ")) };
+    if (FASE_K[s]) return { k: s, nome: FASE_K[s] };
+    return null;
+  }
+
+  async function tabFetch(u) {
+    return espnJson(u);
+  }
+
+  function tabelaDe(sl, ano, dupla, forca) {
+    const k = sl + "|" + ano;
+    const g = TABG[k];
+    const velho = !g || forca || Date.now() - g.t > 120000;
+    if (velho && !tabBusca[k]) {
+      const meses = [];
+      const ini = dupla ? [ano, 7] : [ano, 1],
+        fim = dupla ? [ano + 1, 6] : [ano, 12],
+        hoje = todayIso().replace(/-/g, "").slice(0, 6);
+      for (let y = ini[0], m = ini[1]; y < fim[0] || (y === fim[0] && m <= fim[1]); m === 12 ? ((m = 1), y++) : m++) meses.push(String(y) + String(m).padStart(2, "0"));
+      const ant = (g && g.mes) || {};
+      const precisaChave = st => !/\.\d+$/.test(sl) || JSON.stringify((st && st.children) || []).match(/playoff/i);
+      tabBusca[k] = tabFetch(TAB_API + sl + "/standings?season=" + ano)
+        .catch(() => null)
+        .then(st =>
+          Promise.all([st, precisaChave(st) ? Promise.all(meses.map(c => (ant[c] && c < hoje ? Promise.resolve(ant[c]) : tabFetch(ESPN_SITE + sl + "/scoreboard?dates=" + c).then(r => (r.events || []).filter(e => faseChave(e.season && e.season.slug)).map(miniEvento), () => ant[c] || [])))) : []])
+        )
+        .then(([st, ms]) => {
+          const mes = {};
+          meses.forEach((c, i) => (mes[c] = ms[i] || []));
+          TABG[k] = { t: Date.now(), grupos: st ? lerTabela(st, sl) : (g && g.grupos) || [], mes };
+          tabSalva();
+          return TABG[k];
+        })
+        .finally(() => delete tabBusca[k]);
+    }
+    return { agora: g || null, depois: tabBusca[k] || Promise.resolve(g || null) };
+  }
+
+  function miniEvento(e) {
+    const c = (e.competitions || [])[0] || {};
+    const f = faseChave(e.season && e.season.slug);
+    return {
+      id: String(e.id),
+      d: e.date,
+      f: f.k,
+      fn: f.nome,
+      st: (e.status && e.status.type && e.status.type.state) || "pre",
+      ser: c.series && c.series.totalCompetitions > 2 ? c.series.totalCompetitions : 0,
+      t: (c.competitors || []).map(x => ({ id: String((x.team && x.team.id) || ""), n: (x.team && x.team.displayName) || "", g: x.score, p: x.shootoutScore, w: !!x.winner, ha: x.homeAway }))
+    };
+  }
+
+  function tabelaViva(grupos, sl) {
+    const vivo = {};
+    if (!TAB_OPT.vivo) return { grupos, vivo };
+    const js = JOGOS.filter(j => j.slug === sl && jst(j).state === "in");
+    if (!js.length) return { grupos, vivo };
+    const gs = grupos.map(g => ({ nome: g.nome, linhas: g.linhas.map(l => Object.assign({}, l)) }));
+    const acha = id => {
+      for (const g of gs) {
+        const l = g.linhas.find(x => x.id === String(id));
+        if (l) return l;
+      }
+      return null;
+    };
+    js.forEach(j => {
+      const L = jst(j),
+        h = acha(j.mandante_id),
+        a = acha(j.visitante_id),
+        hs = Number(L.hs || 0),
+        as = Number(L.as || 0);
+      [[h, hs, as, j.visitante_id], [a, as, hs, j.mandante_id]].forEach(([l, gf, ga]) => {
+        if (!l) return;
+        l.j++;
+        l.gp += gf;
+        l.gc += ga;
+        if (gf > ga) {
+          l.v++;
+          l.pts += 3;
+        } else if (gf === ga) {
+          l.e++;
+          l.pts += 1;
+        } else l.d++;
+      });
+      if (h) vivo[h.id] = { g: hs + "-" + as, j: j.id };
+      if (a) vivo[a.id] = { g: as + "-" + hs, j: j.id };
+    });
+    gs.forEach(g => {
+      const ant = Object.fromEntries(g.linhas.map(l => [l.id, l.pos]));
+      g.linhas.sort((x, y) => y.pts - x.pts || y.gp - y.gc - (x.gp - x.gc) || y.gp - x.gp || ant[x.id] - ant[y.id]);
+      const zs = grupos.find(o => o.nome === g.nome).linhas.map(l => [l.z, l.zt]);
+      g.linhas.forEach((l, i) => {
+        l.pos = i + 1;
+        l.z = (zs[i] || [0])[0];
+        l.zt = (zs[i] || [0, ""])[1];
+      });
+    });
+    return { grupos: gs, vivo };
+  }
+
+  const sgTxt = n => (n > 0 ? "+" + n : String(n));
+
+  function tabelaHtml(grupos, o) {
+    o = o || {};
+    const sel = !!o.sel,
+      dest = o.dest || [],
+      vivo = o.vivo || {};
+    const legenda = new Map();
+    const bloco = g => {
+      let ls = g.linhas;
+      if (o.trecho) {
+        const ix = ls.map((l, i) => (dest.includes(l.id) ? i : -1)).filter(i => i >= 0);
+        if (!ix.length) return "";
+        const de = Math.max(0, Math.min(...ix) - 2),
+          ate = Math.min(ls.length, Math.max(...ix) + 3);
+        ls = ls.slice(de, ate);
+      }
+      ls.forEach(l => TAB_OPT.zonas && l.z && l.zt && !legenda.has(l.zt) && legenda.set(l.zt, l.z));
+      const row = l => {
+        const v = vivo[l.id];
+        return `<div class="tbr${dest.includes(l.id) ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(l.id)}" data-tn="${escapeHtml(l.n)}"><span class="tbp num${TAB_OPT.zonas && l.z ? " z" + l.z : ""}">${l.pos}</span><span class="tbt">${jogoCrest(l.n, jlogo(l.id, ""), l.id)}<em>${escapeHtml(l.n)}</em>${v ? `<i class="tblv num" ${v.j ? `data-jgo="${escapeHtml(v.j)}"` : ""}>${escapeHtml(v.g)}</i>` : ""}</span><span class="num">${l.j}</span><span class="num tbvd">${l.v}</span><span class="num tbvd">${l.e}</span><span class="num tbvd">${l.d}</span><span class="num tbgl">${l.gp}</span><span class="num tbgl">${l.gc}</span><span class="num">${sgTxt(l.gp - l.gc)}</span><b class="num">${l.pts}</b></div>`;
+      };
+      return `${g.nome && !o.semTitulo ? `<div class="tbg">${escapeHtml(g.nome)}</div>` : ""}<div class="tb ${(o.vista || TAB_VISTA) === "c" ? "vc" : "vs"}${o.trecho ? " tbc" : ""}"><div class="tbr tbh"><span>#</span><span class="tbt">${sel ? "Seleção" : "Time"}</span><span>J</span><span class="tbvd">V</span><span class="tbvd">E</span><span class="tbvd">D</span><span class="tbgl">GP</span><span class="tbgl">GC</span><span>SG</span><b>P</b></div>${ls.map(row).join("")}</div>`;
+    };
+    const corpo = grupos.map(g => (grupos.length > 1 && !o.trecho ? `<div>${bloco(g)}</div>` : bloco(g))).join("");
+    if (!corpo) return "";
+    const leg = legenda.size && !o.trecho ? `<div class="tbleg">${[...legenda].sort((a, b) => a[1] - b[1]).map(([t, z]) => `<span><i class="z${z}"></i>${escapeHtml(t)}</span>`).join("")}</div>` : "";
+    const des = TAB_OPT.desempate && !o.trecho && o.sl ? `<div class="tbdes"><b>Critérios de desempate</b><div class="tbdl">${desempateDe(o.sl).map((c, i) => `<span><i class="num">${i + 1}</i>${escapeHtml(c)}</span>`).join("")}</div></div>` : "";
+    if (o.trecho) return corpo;
+    const peq = grupos.length > 1 && grupos.every(g => g.linhas.length <= 6);
+    return `<div class="tbw"><div class="tbm${peq ? " tbg2" : ""}">${corpo}</div>${leg || des ? `<div class="tba">${leg}${des}</div>` : ""}</div>`;
+  }
+
+  function montaChave(evs, sl) {
+    const conf = new Map();
+    evs.forEach(e => {
+      const t = e.t.filter(x => x.id && !isTbd(x.n));
+      const k = e.f + "|" + (t.length === 2 ? t.map(x => x.id).sort().join("-") : "e" + e.id);
+      if (!conf.has(k)) conf.set(k, { f: e.f, fn: e.fn, evs: [], ids: t.map(x => x.id) });
+      conf.get(k).evs.push(e);
+    });
+    const cs = [...conf.values()];
+    cs.forEach(c => {
+      c.evs.sort((a, b) => a.d.localeCompare(b.d));
+      c.d = c.evs[0].d;
+      const ult = c.evs[c.evs.length - 1];
+      const base = c.evs[0].t;
+      c.lados = [0, 1].map(i => {
+        const x = base[i] || {};
+        return { id: x.id || "", n: x.n && !isTbd(x.n) ? tabNome(x.id, x.n, sl) : "" };
+      });
+      const jog = c.evs.filter(e => e.st !== "pre");
+      c.jogou = jog.length > 0;
+      const sc = id => {
+        if (c.evs[0].ser) return jog.filter(e => (e.t.find(x => x.id === id) || {}).w).length;
+        return jog.reduce((s, e) => s + Number((e.t.find(x => x.id === id) || {}).g || 0), 0);
+      };
+      c.placar = c.lados.map(l => (c.jogou && l.id ? sc(l.id) : ""));
+      const pu = ult.st !== "pre" && !c.evs[0].ser ? ult.t : null;
+      c.pen = pu && pu.every(x => x.p !== undefined && x.p !== null && x.p !== "") ? c.lados.map(l => (pu.find(x => x.id === l.id) || {}).p) : null;
+      c.jogo = (ult && JOGOS.find(j => j.id === ult.id)) ? ult.id : (JOGOS.find(j => c.evs.some(e => e.id === j.id)) || {}).id || "";
+      c.melhor = c.evs[0].ser || 0;
+    });
+    const ordem = [...new Set(cs.slice().sort((a, b) => a.d.localeCompare(b.d)).map(c => c.f))];
+    let rod = ordem.map(f => ({ f, nome: cs.find(c => c.f === f).fn, cs: cs.filter(c => c.f === f) }));
+    const ini = rod.findIndex(r => r.cs.length <= 8);
+    if (ini < 0) return null;
+    rod = rod.slice(ini);
+    const NOMES = { 1: "Final", 2: "Semifinal", 4: "Quartas de final", 8: "Oitavas de final" };
+    while (rod[rod.length - 1].cs.length > 1) {
+      const n = Math.ceil(rod[rod.length - 1].cs.length / 2);
+      rod.push({ f: "x" + n, nome: NOMES[n] || "Próxima fase", cs: [...Array(n)].map(() => ({ lados: [{}, {}], placar: ["", ""], evs: [], ids: [], vazio: true })) });
+    }
+    if (rod.length < 2 && rod[0].cs.length < 2) return null;
+    for (let r = rod.length - 1; r > 0; r--) {
+      const livres = rod[r - 1].cs.slice();
+      rod[r].cs.forEach(p => {
+        p.fil = [null, null];
+        p.lados.forEach((l, i) => {
+          const c = l.id && livres.find(x => x.ids.includes(l.id));
+          if (c) {
+            p.fil[i] = c;
+            livres.splice(livres.indexOf(c), 1);
+          }
+        });
+      });
+      const temVaga = rod[r].cs.some(p => p.vazio || p.lados.some(l => !l.id));
+      if (temVaga)
+        rod[r].cs.forEach(p =>
+          p.fil.forEach((f, i) => {
+            if (!f && (p.vazio || !p.lados[i].id) && livres.length) p.fil[i] = livres.shift();
+          })
+        );
+    }
+    rod.forEach((r, i) => r.cs.forEach(c => (c.r = i)));
+    const raizes = rod[rod.length - 1].cs;
+    return { rod, raizes };
+  }
+
+  function chaveHtml(ch, sel) {
+    if (!ch) return "";
+    const lado = (c, i) => {
+      const l = c.lados[i] || {};
+      const pl = c.placar[i] !== "" && c.placar[i] !== undefined ? `<b class="num">${c.placar[i]}${c.pen ? `<small>(${escapeHtml(c.pen[i])})</small>` : ""}</b>` : "";
+      return `<div class="ckl">${l.id ? jogoCrest(l.n, jlogo(l.id, ""), l.id) : `<span class="crest ckv" style="--s:${CREST_S}px"></span>`}<em${l.id ? "" : ' class="mut"'}>${escapeHtml(l.id ? l.n : "A definir")}</em>${pl}</div>`;
+    };
+    const info = c => {
+      if (c.vazio || c.jogou) return c.melhor ? `<span class="ckd">Melhor de ${c.melhor}</span>` : "";
+      if (!c.d) return "";
+      const dt = new Date(c.d);
+      return `<span class="ckd">${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${c.evs.length > 1 && !c.melhor ? " • Ida e volta" : ""}</span>`;
+    };
+    const no = c => {
+      const fs = (c.fil || []).filter(Boolean);
+      const box = `<div class="ckt${c.jogo ? " lk" : ""}"${c.jogo ? ` role="button" tabindex="0" data-jgo="${escapeHtml(c.jogo)}"` : ""}>${lado(c, 0)}${lado(c, 1)}${info(c)}</div>`;
+      const esp = !fs.length && c.r > 0 ? `<span class="cksp" style="--n:${c.r}"></span>` : "";
+      return `<div class="ckn${fs.length ? " tem" : ""}">${fs.length ? `<div class="ckf">${fs.map(f => `<div class="ckc${fs.length === 1 ? " so" : ""}">${no(f)}</div>`).join("")}</div>` : esp}<div class="ckb">${box}</div></div>`;
+    };
+    const cab = `<div class="ckh">${ch.rod.map(r => `<span>${escapeHtml(r.nome)}</span>`).join("")}</div>`;
+    return `<div class="ck" style="--cols:${ch.rod.length}">${cab}<div class="ckr">${ch.raizes.map(no).join("")}</div></div>`;
+  }
+
+  function chaveDe(t, sl) {
+    if (!t || !t.mes) return null;
+    const evs = Object.values(t.mes).flat();
+    return evs.length ? montaChave(evs, sl) : null;
+  }
+
+  const TAB_VIVAS = new Set();
+
   function openListaJogos(o) {
+    let vista = "s";
     const Y = Number(todayIso().slice(0, 4)),
       M = Number(todayIso().slice(5, 7));
     const dupla = !!o.dupla;
@@ -5903,13 +6316,88 @@
     let rows = null,
       selOn = false,
       visT = [],
-      aba = "prox",
+      aba = o.aba || "prox",
+      tabSub = "",
+      tabD = null,
+      tabT = {},
+      tabPronto = false,
       ano = dupla ? tempAtual : Y,
       pedido = 0;
     const cache = {},
       selT = new Map();
     let sel = !!o.sel;
     const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", sel ? "Seleções" : "Times"]] : []);
+    const tabDeTime = () => {
+      if (!o.tabTime || !TAB_OPT.time) return [];
+      const sls = [...new Set((rows || []).filter(o.filtro).map(j => j.slug))];
+      return sls
+        .map(sl => {
+          const t = tabT[sl];
+          const g = t && (t.grupos || []).find(x => x.linhas.some(l => l.id === o.tabTime));
+          return g ? { sl, g, t } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => compCmp(a.sl, b.sl));
+    };
+    const temTab = () => (o.tab ? !!(tabD && ((tabD.grupos || []).length || chaveDe(tabD, o.tab))) : tabDeTime().length > 0);
+    const abasAgora = () => {
+      const l = ABAS.slice();
+      if (temTab()) l.splice(2, 0, ["tab", "Tabela"]);
+      return l;
+    };
+    const tabHtml = () => {
+      if (o.tab) {
+        const gr = tabelaViva(tabD.grupos || [], o.tab);
+        const ch = chaveDe(tabD, o.tab);
+        const subs = [gr.grupos.length ? ["cl", "Classificação"] : null, ch ? ["ck", "Mata-mata"] : null].filter(Boolean);
+        if (!subs.some(x => x[0] === tabSub)) tabSub = subs[0][0];
+        const fav = (state.teams || []).filter(t => isFavTeam(t.name, t.eid)).map(t => String(t.eid));
+        const chips = subs.length > 1 || tabSub === "cl" ? `<div class="tbbar${subs.length > 1 ? "" : " so"}">${subs.length > 1 ? `<div class="pjd tbsub">${subs.map(x => `<button class="tf${tabSub === x[0] ? " on" : ""}" type="button" data-tbs="${x[0]}">${x[1]}</button>`).join("")}</div>` : ""}${tabSub === "cl" ? vistaHtml() : ""}</div>` : "";
+        return chips + (tabSub === "cl" ? tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, sl: o.tab, dest: fav }) : chaveHtml(ch, sel));
+      }
+      return `<div class="tbbar so">${vistaHtml()}</div><div class="tbtm">` + tabDeTime()
+        .map(({ sl, g }) => {
+          const gr = tabelaViva([g], sl);
+          const nm = ligaNome(sl);
+          return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver ${escapeHtml(nm)}">${compLogo(compRowOf(sl), 22)}<b>${escapeHtml(nm)}${g.nome ? ` <span class="mut">• ${escapeHtml(g.nome)}</span>` : ""}</b></button></div>${tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, dest: [o.tabTime], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(sl)}">Ver tabela completa${icon("right", 15)}</button>`;
+        })
+        .map(x => `<div>${x}</div>`)
+        .join("") + "</div>";
+    };
+    const pegaTab = y => {
+      if (o.tab) {
+        const r = tabelaDe(o.tab, y, dupla);
+        tabD = r.agora;
+        r.depois.then(t => {
+          if (t && y === ano) {
+            tabD = t;
+            draw();
+          }
+        });
+        return r.agora ? Promise.resolve() : r.depois;
+      }
+      if (!o.tabTime || !TAB_OPT.time) return Promise.resolve();
+      return (cache[y] ? Promise.resolve(cache[y]) : pega(y)).then(rs => {
+        const t0 = todayIso();
+        const sls = [...new Set((rs || []).filter(o.filtro).map(j => j.slug))];
+        return Promise.all(
+          sls.map(sl => {
+            const js = rs.filter(j => j.slug === sl && o.filtro(j));
+            const ref = js.filter(j => j.data <= t0).pop() || js[0];
+            const r = tabelaDe(sl, tabAno(ref), temporadaDupla(sl));
+            if (r.agora) tabT[sl] = r.agora;
+            r.depois.then(t => {
+              if (t && y === ano) {
+                tabT[sl] = t;
+                draw();
+              }
+            });
+            return r.agora || r.depois;
+          })
+        );
+      });
+    };
+    const espera = (p, ms) => Promise.race([p.catch(() => {}), new Promise(r => setTimeout(r, ms))]);
     const anos = [];
     const per = o.periodo;
     if (per) {
@@ -5955,10 +6443,21 @@
       }
       const fut = all.filter(j => j.data >= t0 && jst(j).state !== "post").sort((a, b) => ord(a).localeCompare(ord(b)));
       const pas = all.filter(j => !fut.includes(j)).sort((a, b) => ord(b).localeCompare(ord(a)));
-      el.querySelector(".ljt").innerHTML = ABAS.map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
+      if (aba === "tab" && rows && tabPronto && !temTab()) aba = "prox";
+      el.querySelector(".ljt").innerHTML = abasAgora().map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
       const list = aba === "prox" ? fut : pas;
       const box = el.querySelector(".ljl");
-      if (!rows) box.innerHTML = `<div class="empty">Carregando ${aba === "times" ? (sel ? "seleções" : "times") : "jogos"}...</div>`;
+      const vivaAntes = TAB_VIVAS.has(el);
+      if (aba === "tab" && rows && TAB_OPT.vivo) TAB_VIVAS.add(el);
+      else TAB_VIVAS.delete(el);
+      if (!rows || (aba === "tab" && !tabPronto)) box.innerHTML = `<div class="empty">Carregando ${aba === "times" ? (sel ? "seleções" : "times") : aba === "tab" ? "tabela" : "jogos"}...</div>`;
+      else if (aba === "tab") {
+        TAB_VISTA = vista;
+        const sx = box.querySelector(".ck") ? box.querySelector(".ck").scrollLeft : 0;
+        box.innerHTML = tabHtml();
+        const ck = box.querySelector(".ck");
+        if (ck && vivaAntes && sx) ck.scrollLeft = sx;
+      }
       else if (aba === "times") {
         const tm = new Map();
         all.forEach(j => {
@@ -6009,15 +6508,25 @@
     const carregar = primeira => {
       const n = ++pedido,
         y = ano;
+      tabPronto = false;
       rows = cache[y] || null;
       draw();
-      if (cache[y] && !primeira) return;
+      if (cache[y] && !primeira) {
+        espera(pegaTab(y), 3500).then(() => {
+          if (n !== pedido) return;
+          tabPronto = true;
+          draw();
+        });
+        return;
+      }
       pega(y)
+        .then(r => espera(pegaTab(y), 3500).then(() => r))
         .then(r => {
           if (n !== pedido) return;
+          tabPronto = true;
           rows = r;
           mergeJogos(rows);
-          if (aba !== "times") {
+          if (aba !== "times" && aba !== "tab") {
             if (!temProx(rows)) aba = "res";
             else if (primeira) aba = "prox";
           }
@@ -6047,6 +6556,25 @@
           carregar(true);
         });
     }
+    const tabSub2 = () => {
+      if (!el.isConnected) return liveSubs.delete(tabSub2);
+      if (aba !== "tab") return;
+      const fim = JOGOS.filter(j => (o.tab ? j.slug === o.tab : o.filtro(j)) && j.data === todayIso() && jst(j).state === "post").length;
+      if (fim !== tabSub2.fim) {
+        if (tabSub2.fim !== undefined) pegaTabForca();
+        tabSub2.fim = fim;
+      }
+      draw();
+    };
+    const pegaTabForca = () => {
+      if (o.tab) tabelaDe(o.tab, ano, dupla, true).depois.then(t => t && ((tabD = t), draw()));
+      else Object.keys(tabT).forEach(sl => {
+        const t = tabT[sl];
+        const k = Object.keys(TABG).find(x => TABG[x] === t);
+        if (k) tabelaDe(sl, Number(k.split("|")[1]), temporadaDupla(sl), true).depois.then(n => n && ((tabT[sl] = n), draw()));
+      });
+    };
+    liveSubs.add(tabSub2);
     el.addEventListener("click", e => {
       if (e.target.closest("[data-close]")) {
         closeFull(el);
@@ -6109,7 +6637,7 @@
         anim = novo > ano ? "l" : "r";
         topo = true;
         ano = novo;
-        if (aba !== "times") aba = ano < (dupla ? tempAtual : Y) ? "res" : "prox";
+        if (aba !== "times" && aba !== "tab") aba = ano < (dupla ? tempAtual : Y) ? "res" : "prox";
         carregar(false);
         return;
       }
@@ -6126,10 +6654,23 @@
         starPop(tf, on);
         return;
       }
+      const tbv = e.target.closest("[data-tbv]");
+      if (tbv) {
+        if (tbv.dataset.tbv === vista) return;
+        vista = tbv.dataset.tbv;
+        return draw();
+      }
+      const tbs = e.target.closest("[data-tbs]");
+      if (tbs) {
+        if (tbs.dataset.tbs === tabSub) return;
+        anim = tbs.dataset.tbs === "ck" ? "r" : "l";
+        tabSub = tbs.dataset.tbs;
+        return draw();
+      }
       const lt = e.target.closest("[data-lt]");
       if (lt) {
         if (lt.dataset.lt === aba) return;
-        const ix = k => ABAS.findIndex(x => x[0] === k);
+        const ix = k => abasAgora().findIndex(x => x[0] === k);
         anim = ix(lt.dataset.lt) > ix(aba) ? "r" : "l";
         topo = true;
         aba = lt.dataset.lt;
@@ -6153,6 +6694,8 @@
   document.addEventListener("click", e => {
     const layer = byId("layer");
     if (!layer || !e.target.closest || !layer.contains(e.target)) return;
+    const ct = e.target.closest("[data-cmptab]");
+    if (ct) return openCompJogos(ct.dataset.cmptab, "tab");
     const cm = e.target.closest("[data-cmp]");
     if (cm) return openCompJogos(cm.dataset.cmp);
     const jg = e.target.closest("[data-jgo]");
@@ -6186,11 +6729,13 @@
     return out;
   }
 
-  function openCompJogos(sl) {
+  function openCompJogos(sl, aba) {
     if (!sl) return;
     const nm = ligaNome(sl);
     openListaJogos({
       nome: nm,
+      tab: sl,
+      aba: aba || "",
       logo: compLogo(compRowOf(sl), 56, true),
       mini: compLogo(compRowOf(sl), 22, true),
       liga: false,
@@ -6215,7 +6760,7 @@
     return isFavTeam(name, eid);
   }
 
-  function openTimeJogos(eid, name) {
+  function openTimeJogos(eid, name, aba) {
     eid = String(eid || "");
     if (!eid) return;
     const cov = coveredSlugs();
@@ -6231,6 +6776,8 @@
       logo: crest(name, 56, true, eid),
       mini: crest(name, 22, true, eid),
       liga: true,
+      tabTime: eid,
+      aba: aba || "",
       filtro: j => (j.mandante_id === eid || j.visitante_id === eid) && cov.includes(j.slug),
       buscar: (de, ate) => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").or(`mandante_id.eq.${eid},visitante_id.eq.${eid}`).gte("data", de).lte("data", ate)) : Promise.resolve(JOGOS.filter(j => (j.mandante_id === eid || j.visitante_id === eid) && j.data >= de && j.data <= ate)))
     });
