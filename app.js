@@ -3747,6 +3747,36 @@
     return /^\s*(tbd|tba|tbc|a definir|to be (determined|confirmed))\b|\b(tbd|tba)\b|^(winner|loser|vencedor|perdedor)\b/i.test(String(n || ""));
   }
 
+  const SRX = () => `<button class="srx" type="button" aria-label="Limpar busca" tabindex="-1">${icon("x", 16)}</button>`;
+  let srxRaf = 0;
+  const srxFill = () => {
+    srxRaf = 0;
+    document.querySelectorAll(".srch").forEach(b => {
+      if (!b.querySelector(".srx") && b.querySelector("input")) b.insertAdjacentHTML("beforeend", SRX());
+    });
+  };
+  new MutationObserver(() => srxRaf || (srxRaf = requestAnimationFrame(srxFill))).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("pointerdown", e => e.target.closest && e.target.closest(".srx") && e.preventDefault(), true);
+  document.addEventListener(
+    "click",
+    e => {
+      const x = e.target.closest && e.target.closest(".srx");
+      if (!x) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const i = x.parentElement.querySelector("input");
+      if (!i) return;
+      const id = i.id;
+      i.value = "";
+      i.dispatchEvent(new Event("input", { bubbles: true }));
+      setTimeout(() => {
+        const n = (id && byId(id)) || i;
+        if (n && n.isConnected) n.focus();
+      }, 160);
+    },
+    true
+  );
+
   document.addEventListener("focusin", e => {
     const i = e.target;
     if (!i || i.tagName !== "INPUT" || !/^(text|search|tel|number|)$/.test(i.type || "") || i.id === "cs-q" || i.id === "cp-q" || i.id === "an-q") return;
@@ -4476,6 +4506,7 @@
       if (!state.favInit && LIGAS.length) {
         state.favComps = state.favComps || [];
         state.favTeams = state.favTeams || [];
+        migrateFavTeams();
         state.favInit = true;
         state.favInit2 = true;
         persist();
@@ -4484,6 +4515,7 @@
         state.favInit2 = true;
         persist();
       }
+      if (migrateFavTeams()) persist();
       syncStarred();
       autoAgenda();
       preloadLogos([todayIso()]);
@@ -5111,9 +5143,7 @@
   const STAR = on => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
 
   function favTeamCheck() {
-    const favT = (state.favTeams || []).map(normTeam);
-    const nm = n => normTeam(n);
-    return j => favT.includes(nm(j.mandante)) || favT.includes(nm(j.visitante)) || favT.includes(nm(teamOf(j.mandante) ? teamOf(j.mandante).name : "")) || favT.includes(nm(teamOf(j.visitante) ? teamOf(j.visitante).name : ""));
+    return j => isFavTeam(j.mandante, j.mandante_id) || isFavTeam(j.visitante, j.visitante_id);
   }
 
   function horaSort(list) {
@@ -5213,6 +5243,57 @@
   function teamNameOf(name, eid) {
     const t = (state.teams || []).find(x => eid && x.eid === String(eid)) || teamOf(name);
     return t ? t.name : name;
+  }
+
+  function favKeyOf(name, eid) {
+    eid = String(eid || "");
+    if (!eid) {
+      const t = teamOf(name);
+      eid = t && t.eid ? String(t.eid) : "";
+    }
+    return eid ? "#" + eid : String(name || "");
+  }
+
+  function isFavTeam(name, eid) {
+    const k = favKeyOf(name, eid),
+      l = state.favTeams || [];
+    return k[0] === "#" ? l.includes(k) : l.some(x => x[0] !== "#" && normTeam(x) === normTeam(k));
+  }
+
+  function toggleFavTeam(name, eid) {
+    const k = favKeyOf(name, eid),
+      l = state.favTeams || [];
+    const on = isFavTeam(name, eid);
+    state.favTeams = on ? l.filter(x => (k[0] === "#" ? x !== k : x[0] === "#" || normTeam(x) !== normTeam(k))) : [...l, k];
+    return !on;
+  }
+
+  function favTeamInfo(k) {
+    if (k[0] !== "#") return { k, n: k, eid: "" };
+    const eid = k.slice(1);
+    const t = (state.teams || []).find(x => x.eid === eid);
+    if (t) return { k, n: t.name, eid };
+    const j = JOGOS.find(x => x.mandante_id === eid || x.visitante_id === eid);
+    const m = timeSofa(eid);
+    return { k, n: (t && t.name) || (j ? (j.mandante_id === eid ? j.mandante : j.visitante) : (m && m.nome) || ""), eid };
+  }
+
+  function migrateFavTeams() {
+    const l = state.favTeams || [];
+    if (!l.some(x => x[0] !== "#")) return false;
+    let ch = false;
+    state.favTeams = [
+      ...new Set(
+        l.map(x => {
+          if (x[0] === "#") return x;
+          const t = (state.teams || []).find(y => y.eid && normTeam(y.name) === normTeam(x));
+          if (!t) return x;
+          ch = true;
+          return "#" + t.eid;
+        })
+      )
+    ];
+    return ch;
   }
 
   // Acha o jogo da tabela que é exatamente o mesmo evento (mesmo id, ou mesmos times, dia e hora)
@@ -5706,9 +5787,7 @@
       const tf = e.target.closest("[data-tfv]");
       if (tf) {
         e.stopPropagation();
-        const tn = teamNameOf(tf.dataset.tfn, tf.dataset.tfv);
-        const l = state.favTeams || [];
-        state.favTeams = l.some(n => normTeam(n) === normTeam(tn)) ? l.filter(n => normTeam(n) !== normTeam(tn)) : [...l, tn];
+        toggleFavTeam(tf.dataset.tfn, tf.dataset.tfv);
         autoAgenda();
         persist();
         const on = timeFav(tf.dataset.tfn, tf.dataset.tfv);
@@ -5799,8 +5878,7 @@
   }
 
   function timeFav(name, eid) {
-    const tn = teamNameOf(name, eid);
-    return (state.favTeams || []).some(n => normTeam(n) === normTeam(tn));
+    return isFavTeam(name, eid);
   }
 
   function openTimeJogos(eid, name) {
@@ -5812,11 +5890,8 @@
       nome: name || "",
       fav: tn
         ? {
-            on: () => (state.favTeams || []).some(n => normTeam(n) === normTeam(tn)),
-            toggle: () => {
-              const l = state.favTeams || [];
-              state.favTeams = l.some(n => normTeam(n) === normTeam(tn)) ? l.filter(n => normTeam(n) !== normTeam(tn)) : [...l, tn];
-            }
+            on: () => isFavTeam(tn, eid),
+            toggle: () => toggleFavTeam(tn, eid)
           }
         : null,
       logo: crest(name, 56, true),
@@ -6054,7 +6129,7 @@
       }
       el.innerHTML = `
  <div class="top"><h1 class="ttl">Jogos</h1>${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
- ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"><button class="srx" id="jg-qx" type="button" aria-label="Limpar busca">${icon("x", 16)}</button></div>` : ""}
+ ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
  ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase()}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
@@ -6084,12 +6159,6 @@
         renderJogos();
         if (jgSearchOpen) byId("jg-q").focus();
       };
-      if (byId("jg-qx"))
-        byId("jg-qx").onclick = () => {
-          jgSearch = "";
-          renderJogos();
-          byId("jg-q").focus();
-        };
       if (byId("jg-q"))
         byId("jg-q").oninput = e => {
           jgSearch = e.target.value;
@@ -6532,7 +6601,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const week = 7 * 864e5;
     const defs = coveredSlugs();
     const missing = defs.filter(sl => !(state.comps || []).some(c => c.slug === sl) && !(state.compsRemoved || []).includes(sl));
-    const stale = !state.compSync || Date.now() - state.compSync > week;
+    const stale = !state.compSync || Date.now() - state.compSync > week || state.compEidV !== 1;
     if (!missing.length && !stale) return;
     syncing = true;
     let changed = false;
@@ -6573,7 +6642,10 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         }
         changed = true;
       }
-      if (stale) state.compSync = Date.now();
+      if (stale) {
+        state.compSync = Date.now();
+        state.compEidV = 1;
+      }
       if (changed) applyOverrides(state);
     } finally {
       syncing = false;
@@ -7301,32 +7373,37 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         ? `<div class="empty">Nenhuma competição encontrada.</div>`
         : (minhas.length ? `<p class="fvh">Suas competições</p><div class="fvg">${minhas.map(ccard).join("")}</div>` : "") +
           (outras.length ? `${minhas.length ? `<p class="fvh">Outras competições</p>` : ""}<div class="fvg">${outras.map(ccard).join("")}</div>` : "");
-      const compsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-qc" placeholder="Buscar competição" autocomplete="off" value="${escapeHtml(qc)}"></div>${compsBody}`;
-      // Sem busca: times das competições favoritas; com busca: todos os times que batem
-      const favCompsTeams = [];
+      const compsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-qc" placeholder="Buscar competição" autocomplete="off" value="${escapeHtml(qc)}"></div><p class="fvhint">Toque para abrir. Segure para favoritar.</p>${compsBody}`;
+      const pool = new Map();
       (state.comps || [])
         .filter(c => c.slug && fc.includes(c.slug))
-        .sort((a, b) => a.name.localeCompare(b.name, "pt"))
-        .forEach(c => {
-          const l = (c.teams || []).map((n, i) => [n, (c.eids || [])[i] || ""]).filter(([n]) => !isTbd(n)).sort((a, b) => a[0].localeCompare(b[0], "pt"));
-          if (l.length) favCompsTeams.push([c, l]);
-        });
-      const tcard = (n, eid) => card("data-ft", n, ft.includes(n), crest(n, 44, false, typeof eid === "string" ? eid : ""), n);
+        .forEach(c =>
+          (c.teams || []).forEach((n, i) => {
+            if (isTbd(n)) return;
+            const eid = String((c.eids || [])[i] || "");
+            const k = favKeyOf(n, eid);
+            if (!pool.has(k)) pool.set(k, { k, n, eid });
+          })
+        );
+      const tcard = t => `<button class="fvb${isFavTeam(t.n, t.eid) ? " on" : ""}" type="button" data-ft="${escapeHtml(t.k)}" data-tn="${escapeHtml(t.n)}" data-te="${escapeHtml(t.eid)}"><span class="fvst">${STAR(isFavTeam(t.n, t.eid))}</span><span class="fvlg">${crest(t.n, 44, false, t.eid)}</span><small>${escapeHtml(t.n)}</small></button>`;
+      const byName = (a, b) => a.n.localeCompare(b.n, "pt");
+      const mineL = ft.map(favTeamInfo).filter(t => t.n).sort(byName);
       let teamsBody;
       if (nq) {
-        const res = state.teams.filter(t => !isTbd(t.name) && normTeam(t.name).includes(nq)).slice(0, 60);
-        teamsBody = res.length ? `<div class="fvg">${res.map(t => tcard(t.name, t.eid)).join("")}</div>` : `<div class="empty">Nenhuma equipe encontrada.</div>`;
+        const seen = new Set();
+        const res = [...mineL, ...pool.values(), ...(state.teams || []).filter(t => !isTbd(t.name)).map(t => ({ k: favKeyOf(t.name, t.eid), n: t.name, eid: String(t.eid || "") }))]
+          .filter(t => normTeam(t.n).includes(nq) && !seen.has(t.k) && seen.add(t.k))
+          .sort(byName)
+          .slice(0, 60);
+        teamsBody = res.length ? `<div class="fvg">${res.map(tcard).join("")}</div>` : `<div class="empty">Nenhuma equipe encontrada.</div>`;
       } else {
-        const mine = ft.length ? `<p class="fvh">Suas equipes</p><div class="fvg">${ft.slice().sort((a, b) => a.localeCompare(b, "pt")).map(tcard).join("")}</div>` : "";
+        const outrasL = [...pool.values()].filter(t => !isFavTeam(t.n, t.eid)).sort(byName);
         teamsBody =
-          mine +
-          (favCompsTeams.length
-            ? favCompsTeams.map(([c, l]) => `<button class="fvh fvhl" type="button" data-cmp="${escapeHtml(c.slug)}">${compLogo(c, 18, true)}${escapeHtml(c.name)}</button><div class="fvg">${l.map(([n, e]) => tcard(n, e)).join("")}</div>`).join("")
-            : mine
-              ? ""
-              : `<div class="empty">Favorite uma competição para ver as equipes dela aqui.</div>`);
+          (mineL.length ? `<p class="fvh">Suas equipes</p><div class="fvg">${mineL.map(tcard).join("")}</div>` : "") +
+          (outrasL.length ? `${mineL.length ? `<p class="fvh">Outras equipes</p>` : ""}<div class="fvg">${outrasL.map(tcard).join("")}</div>` : "") ||
+          `<div class="empty">Favorite uma competição para ver as equipes dela aqui.</div>`;
       }
-      const teamsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-q" placeholder="Buscar equipe" autocomplete="off" value="${escapeHtml(q)}"></div>${teamsBody}`;
+      const teamsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-q" placeholder="Buscar equipe" autocomplete="off" value="${escapeHtml(q)}"></div><p class="fvhint">Toque para abrir. Segure para favoritar.</p>${teamsBody}`;
       el.querySelector("#fv-l").innerHTML = seg + (tab === "c" ? compsHtml : teamsHtml);
       const i = el.querySelector("#fv-q");
       if (i) i.oninput = () => {
@@ -7354,6 +7431,59 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       starPop(c.querySelector(".fvst"), on);
     };
     draw();
+    let held = false,
+      hT = 0,
+      hEl = null,
+      hX = 0,
+      hY = 0;
+    const holdEnd = () => {
+      clearTimeout(hT);
+      if (hEl) hEl.classList.remove("fvhold");
+      hEl = null;
+    };
+    el.addEventListener("pointerdown", e => {
+      const b = e.target.closest("[data-fc],[data-ft]");
+      if (!b || (e.button || 0) > 0) return;
+      held = false;
+      hEl = b;
+      hX = e.clientX;
+      hY = e.clientY;
+      b.classList.add("fvhold");
+      hT = setTimeout(() => {
+        const x = hEl;
+        holdEnd();
+        if (!x) return;
+        held = true;
+        try {
+          navigator.vibrate && navigator.vibrate(25);
+        } catch (er) {}
+        let on, attr, val;
+        if (x.dataset.fc) {
+          const sl = x.dataset.fc,
+            l = state.favComps || [];
+          on = !l.includes(sl);
+          state.favComps = on ? [...l, sl] : l.filter(y => y !== sl);
+          state.favInit = true;
+          attr = "data-fc";
+          val = sl;
+        } else {
+          on = toggleFavTeam(x.dataset.tn, x.dataset.te);
+          autoAgenda();
+          attr = "data-ft";
+          val = x.dataset.ft;
+        }
+        persist();
+        draw();
+        favFx(attr, val, on);
+      }, 1500);
+    });
+    el.addEventListener("pointermove", e => {
+      if (hEl && Math.hypot(e.clientX - hX, e.clientY - hY) > 10) holdEnd();
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(ev => el.addEventListener(ev, holdEnd));
+    el.addEventListener("contextmenu", e => {
+      if (e.target.closest("[data-fc],[data-ft]")) e.preventDefault();
+    });
     el.addEventListener("click", e => {
       if (e.target.closest("[data-close]")) {
         closeFull(el);
@@ -7367,25 +7497,16 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       }
       const cm = e.target.closest("[data-cmp]");
       if (cm) return openCompJogos(cm.dataset.cmp);
-      const c = e.target.closest("[data-fc]");
-      if (c) {
-        const sl = c.dataset.fc,
-          l = state.favComps || [];
-        state.favComps = l.includes(sl) ? l.filter(x => x !== sl) : [...l, sl];
-        state.favInit = true;
-        persist();
-        draw();
-        return favFx("data-fc", sl, !l.includes(sl));
+      if (held) {
+        held = false;
+        return;
       }
+      const c = e.target.closest("[data-fc]");
+      if (c) return openCompJogos(c.dataset.fc);
       const t = e.target.closest("[data-ft]");
       if (t) {
-        const n = t.dataset.ft,
-          l = state.favTeams || [];
-        state.favTeams = l.includes(n) ? l.filter(x => x !== n) : [...l, n];
-        autoAgenda();
-        persist();
-        draw();
-        return favFx("data-ft", n, !l.includes(n));
+        if (t.dataset.te) openTimeJogos(t.dataset.te, t.dataset.tn);
+        return;
       }
     });
   }
