@@ -1958,11 +1958,12 @@
       const se = document.scrollingElement;
       for (let el = e.target instanceof Element ? e.target : null; el; el = el.parentElement) {
         const max = y ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
-        if (max <= 1) continue;
-        if (el !== se && !/auto|scroll|overlay/.test(y ? getComputedStyle(el).overflowY : getComputedStyle(el).overflowX)) continue;
-        const p = y ? el.scrollTop : el.scrollLeft;
-        if ((d < 0 && p > 0.5) || (d > 0 && p < max - 0.5)) return;
-        break;
+        const rolavel = max > 1 && (el === se || /auto|scroll|overlay/.test(y ? getComputedStyle(el).overflowY : getComputedStyle(el).overflowX));
+        if (rolavel) {
+          const p = y ? el.scrollTop : el.scrollLeft;
+          if ((d < 0 && p > 0.5) || (d > 0 && p < max - 0.5)) return;
+        }
+        if (el === se || el.matches(".full,.ovl,.confirm-overlay,.pfcrop")) break;
       }
       e.preventDefault();
     },
