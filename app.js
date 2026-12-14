@@ -3997,13 +3997,27 @@
     if (box) box.innerHTML = decodeURIComponent(img.getAttribute("data-fb") || "");
   };
 
+  // Competições com uma logo para cada modo (do próprio Sofascore): no escuro a versão "dark", de fundo vazado
+  // e blocos brancos; no claro a normal, de blocos pretos, sem o fundo branco. O troféu fica com a cor original.
+  const LOGO_TEMA = new Set(["290"]);
+
+  // Logo com versão própria para o modo claro: se ela não abrir, fica a do modo escuro
+  window.ctrlLgErr = function (img) {
+    const d = img.parentNode && img.parentNode.querySelector(".lgd");
+    if (d) d.classList.remove("lgd");
+    img.remove();
+  };
+
   function compLogo(c, s, exact) {
     s = exact ? s : (s || 0) > 30 ? CREST_L : CREST_S;
     const fb = `<b>${icon("trophy", Math.round(s * 0.62))}</b>`;
     const src = c && c.logo ? lsrc(c.logo) : "";
     const alt = compAlt(c, src);
-    const first = src || alt;
-    return `<span class="crest cl" style="--s:${s}px">${first ? `<img src="${escapeHtml(first)}" alt="" referrerpolicy="no-referrer"${src && alt ? ` data-alt="${escapeHtml(alt)}"` : ""} data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
+    let first = src || alt;
+    const tm = /^(https:\/\/img\.sofascore\.com\/api\/v1\/unique-tournament\/(\d+)\/image)(\/dark)?$/.exec(first);
+    const claro = tm && LOGO_TEMA.has(tm[2]) ? tm[1] : "";
+    if (claro) first = claro + "/dark";
+    return `<span class="crest cl" style="--s:${s}px">${first ? `<img${claro ? ` class="lgd"` : ""} src="${escapeHtml(first)}" alt="" referrerpolicy="no-referrer"${src && alt ? ` data-alt="${escapeHtml(alt)}"` : ""} data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">${claro ? `<img class="lgl" src="${escapeHtml(claro)}" alt="" referrerpolicy="no-referrer" onerror="ctrlLgErr(this)">` : ""}` : fb}</span>`;
   }
 
   function stackTeams(h, a) {
@@ -4439,6 +4453,40 @@
     return ch;
   }
 
+  // Competição tirada do app (sem jogos agendados) sai da conta junto com as equipes que só jogavam nela.
+  // Equipe que aparece em entrada ou análise continua guardada, para o escudo seguir aparecendo nelas.
+  function limparCompsRemovidas() {
+    if (!state || !LIGAS.length) return false;
+    const ok = new Set(LIGAS.map(l => l.slug));
+    const fora = (state.comps || []).filter(c => c.slug && !ok.has(c.slug));
+    const favFora = (state.favComps || []).some(sl => !ok.has(sl));
+    if (!fora.length && !favFora) return false;
+    state.comps = (state.comps || []).filter(c => !fora.includes(c));
+    state.favComps = (state.favComps || []).filter(sl => ok.has(sl));
+    const ficaEid = new Set(),
+      ficaNome = new Set();
+    state.comps.forEach(c => {
+      (c.teams || []).forEach(n => ficaNome.add(normTeam(n)));
+      (c.eids || []).forEach(e => e && ficaEid.add(String(e)));
+    });
+    const saiEid = new Set(),
+      saiNome = new Set();
+    fora.forEach(c =>
+      (c.teams || []).forEach((n, i) => {
+        const e = String((c.eids || [])[i] || "");
+        if ((e && ficaEid.has(e)) || ficaNome.has(normTeam(n))) return;
+        if (e) saiEid.add(e);
+        saiNome.add(normTeam(n));
+      })
+    );
+    const sai = (n, e) => (e ? saiEid.has(String(e)) : saiNome.has(normTeam(n)));
+    state.favTeams = (state.favTeams || []).filter(k => !(k[0] === "#" ? saiEid.has(k.slice(1)) : saiNome.has(normTeam(k))));
+    const usados = new Set();
+    (state.bets || []).concat(state.analyses || []).forEach(r => [r.home, r.away].forEach(n => n && usados.add(normTeam(n))));
+    state.teams = (state.teams || []).filter(t => !sai(t.name, t.eid) || usados.has(normTeam(t.name)));
+    return true;
+  }
+
   function coveredSlugs() {
     return LIGAS.length ? LIGAS.filter(l => l.ativo !== false).map(l => l.slug) : DEFAULT_COMPS;
   }
@@ -4596,7 +4644,8 @@
       if (!b.error && b.data) LIGAS = b.data;
       jogosAt = Date.now();
       const nm = sofaNames();
-      if (syncTeamsSofa() || nm) persist();
+      const lp = limparCompsRemovidas();
+      if (syncTeamsSofa() || nm || lp) persist();
       try {
         const lim = addDays(todayIso(), 14);
         localStorage.setItem("ctrl.jogos", JSON.stringify({ jogos: JOGOS.filter(j => j.data <= lim && j.data >= lo), ligas: LIGAS }));
@@ -5797,6 +5846,9 @@
     return DUPLA_PAIS.includes((l && l.pais) || (e && e[2]) || "");
   }
 
+  // Competições que não são anuais: [ano de uma edição, de quantos em quantos anos, último mês do torneio]
+  const PERIODICAS = { "fifa.world": [2026, 4, 7], "fifa.wwc": [2027, 4, 7], "conmebol.america": [2028, 4, 7], "uefa.euro": [2028, 4, 7], "fifa.cwc": [2029, 4, 7] };
+
   function openListaJogos(o) {
     const Y = Number(todayIso().slice(0, 4)),
       M = Number(todayIso().slice(5, 7));
@@ -5811,7 +5863,15 @@
     let sel = !!o.sel;
     const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", sel ? "Seleções" : "Times"]] : []);
     const anos = [];
-    if (dupla) for (let y = tempAtual + (M === 6 ? 1 : 0); y >= 2026; y--) anos.push(y);
+    const per = o.periodo;
+    if (per) {
+      let lim = per[0];
+      while (lim < Y + 1) lim += per[1];
+      for (let y = lim; y >= ANO_INI; y -= per[1]) anos.push(y);
+      const prox = anos.filter(y => y > Y || (y === Y && M <= per[2]));
+      ano = prox.length ? prox[prox.length - 1] : anos[0];
+      if (ano < Y) aba = "res";
+    } else if (dupla) for (let y = tempAtual + (M === 6 ? 1 : 0); y >= 2026; y--) anos.push(y);
     else for (let y = Y + 1; y >= ANO_INI; y--) anos.push(y);
     const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button><div class="ljmini">${o.mini}<b>${escapeHtml(o.nome)}</b></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : `<span class="ljfv"></span>`}</div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
     el.classList.add("ljf");
@@ -6025,6 +6085,7 @@
       liga: false,
       times: true,
       dupla: temporadaDupla(sl),
+      periodo: PERIODICAS[sl] || null,
       sel: ehSelecoes(((state.comps || []).find(c => c.slug === sl) || {}).teams),
       fav: {
         on: () => (state.favComps || []).includes(sl),
