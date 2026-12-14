@@ -3641,16 +3641,25 @@
     renderAnalises();
   }
 
+  const selRO = window.ResizeObserver ? new ResizeObserver(() => selSync()) : null;
   function agPlaceSel(el, d, anim) {
     const wk = el.querySelector(".agweek"),
       sel = el.querySelector(".agsel");
     if (!wk || !sel) return;
+    sel.dataset.d = d;
+    if (selRO && !wk.dataset.ro) {
+      wk.dataset.ro = "1";
+      selRO.observe(wk);
+      wk.querySelectorAll(".agd").forEach(x => selRO.observe(x.querySelector(".w") || x));
+    }
     const b = wk.querySelector(`[data-day="${d}"] b`);
     if (!b || !b.offsetWidth) return;
     const r = b.getBoundingClientRect(),
-      w = wk.getBoundingClientRect();
+      w = wk.getBoundingClientRect(),
+      tr = `translate(${r.left - w.left}px,${r.top - w.top}px)`;
+    if (sel.classList.contains("on") && sel.style.transform === tr && sel.style.width === r.width + "px" && sel.style.height === r.height + "px") return;
     if (!anim) sel.style.transition = "none";
-    sel.style.transform = `translate(${r.left - w.left}px,${r.top - w.top}px)`;
+    sel.style.transform = tr;
     sel.style.width = r.width + "px";
     sel.style.height = r.height + "px";
     sel.classList.add("on");
@@ -3702,10 +3711,17 @@
     agPrevDay = agDay;
   }
 
-  window.addEventListener("resize", () => {
-    const el = byId("view-analises");
-    if (el) agPlaceSel(el, agDay, false);
-  });
+  function selSync() {
+    document.querySelectorAll(".agweek .agsel").forEach(x => {
+      const el = x.closest(".view");
+      if (el && x.dataset.d) agPlaceSel(el, x.dataset.d, false);
+    });
+  }
+  window.addEventListener("resize", selSync);
+  if (document.fonts) {
+    document.fonts.ready && document.fonts.ready.then(selSync);
+    document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", selSync);
+  }
 
   function tagIds(r) {
     if (!r) return [];
