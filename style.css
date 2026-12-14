@@ -6791,6 +6791,7 @@ a.tmc:hover * {
 .fvb.on .fvst{color:#d9a400;opacity:1}
 .fvh{display:flex;align-items:center;gap:8px;margin:18px var(--px) 10px;font-size:14px;font-weight:700}
 .cpf .srch + .fvh{margin-top:14px}
+.fvhl{font:inherit;font-size:14px;font-weight:700;color:var(--text);background:none;border:0;padding:0;cursor:pointer;text-align:left}
 @media (min-width:900px){.fvg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* segurar para confirmar */
 .row.hold{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -7212,3 +7213,8 @@ html.notr .sb,html.notr .shell,html.notr .sb-ind,html.notr .sb *{transition:none
 @media (min-width:900px){.agsc{flex-direction:row;gap:6px;align-items:center}.agsc b+b::before{content:"-";margin-right:6px;color:var(--muted);font-weight:500}}
 em.live{font-style:normal}
 .agr .live{color:var(--neg)}
+
+.srx{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:4px;color:var(--muted);background:none;border:0;cursor:pointer}
+.srch input:placeholder-shown + .srx{display:none}
+.jgsr{cursor:pointer}
+.jgsa{display:inline-flex;color:var(--muted);flex:none}
