@@ -3910,12 +3910,46 @@
     return `<span class="crest flg" style="--s:${s}px"><img src="${f}" alt="" decoding="async" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)"></span>`;
   }
 
+  let LOGO_IDX = null,
+    LOGO_IDX_K = "";
+  function logoDe(name, eid) {
+    eid = String(eid || "");
+    const ts = state.teams || [];
+    if (eid) {
+      const m = TIMES[eid];
+      if (m && m.logo) return m.logo;
+      const t = ts.find(x => x.eid === eid && x.logo);
+      if (t) return t.logo;
+    }
+    const t = teamOf(name);
+    if (t && t.logo) return t.logo;
+    if (!eid && t && t.eid && TIMES[t.eid] && TIMES[t.eid].logo) return TIMES[t.eid].logo;
+    const k = Object.keys(TIMES).length + ":" + JOGOS.length + ":" + ts.length;
+    if (!LOGO_IDX || LOGO_IDX_K !== k) {
+      LOGO_IDX_K = k;
+      LOGO_IDX = new Map();
+      const add = (n, l) => {
+        const nk = normTeam(n);
+        if (!nk || !l) return;
+        if (!LOGO_IDX.has(nk)) LOGO_IDX.set(nk, l);
+        else if (LOGO_IDX.get(nk) !== l) LOGO_IDX.set(nk, "");
+      };
+      Object.values(TIMES).forEach(m => add(m.nome, m.logo));
+      JOGOS.forEach(j => {
+        add(j.mandante, jlogo(j.mandante_id, j.mandante_logo));
+        add(j.visitante, jlogo(j.visitante_id, j.visitante_logo));
+      });
+      ts.forEach(x => add(x.name, x.logo));
+    }
+    return LOGO_IDX.get(normTeam(name)) || "";
+  }
+
   function crest(name, s, exact, eid) {
     s = exact ? s : (s || 0) > 30 ? CREST_L : CREST_S;
     const fl = crestFlag(name, s);
     if (fl) return fl;
-    const t = (eid && (state.teams || []).find(x => x.eid === String(eid))) || teamOf(name);
-    const src = t && t.logo ? lsrc(t.logo) : "";
+    const lg = logoDe(name, eid);
+    const src = lg ? lsrc(lg) : "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
     return `<span class="crest${dkc(name)}" style="--s:${s}px">${src ? `<img src="${escapeHtml(src)}" alt="" decoding="async" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
   }
@@ -4780,11 +4814,10 @@
     return (m && m.logo) || logo || "";
   }
 
-  function jogoCrest(name, logo) {
+  function jogoCrest(name, logo, eid) {
     const fl = crestFlag(name, CREST_S);
     if (fl) return fl;
-    const t = teamOf(name);
-    if (t && t.logo) return crest(name, 24);
+    logo = logo || logoDe(name, eid);
     const fb = `<b>${escapeHtml(initialsOf(name))}</b>`;
     return `<span class="crest${dkc(name)}" style="--s:${CREST_S}px">${logo ? `<img src="${escapeHtml(logo)}" alt="" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
   }
@@ -5950,8 +5983,8 @@
             toggle: () => toggleFavTeam(tn, eid)
           }
         : null,
-      logo: crest(name, 56, true),
-      mini: crest(name, 22, true),
+      logo: crest(name, 56, true, eid),
+      mini: crest(name, 22, true, eid),
       liga: true,
       filtro: j => (j.mandante_id === eid || j.visitante_id === eid) && cov.includes(j.slug),
       buscar: (de, ate) => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").or(`mandante_id.eq.${eid},visitante_id.eq.${eid}`).gte("data", de).lte("data", ate)) : Promise.resolve(JOGOS.filter(j => (j.mandante_id === eid || j.visitante_id === eid) && j.data >= de && j.data <= ate)))
@@ -6769,8 +6802,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const tid = k => (k === "home" ? o.hid : o.aid);
     const team = (n, ph, g, k) =>
       !P && o.links && n && tid(k)
-        ? `<button class="anm lk" type="button" data-tid="${escapeHtml(tid(k))}" data-tn="${escapeHtml(n)}" aria-label="Ver jogos de ${escapeHtml(n)}">${crest(n, 44)}<b class="grow">${escapeHtml(n)}${rc(k)}</b>${gol(g, k)}</button>`
-        : `<${tg} class="anm${n ? "" : " ph"}${P ? " pk" : ""}"${P ? ` type="button" data-k="${k}"` : ""}>${n ? crest(n, 44) : `<span class="crest" style="--s:${CREST_L}px"><b></b></span>`}<b class="grow">${escapeHtml(n || ph)}${n ? rc(k) : ""}</b>${gol(g, k)}${P ? `<span class="chev">${icon("down", 16)}</span>` : ""}</${tg}>`;
+        ? `<button class="anm lk" type="button" data-tid="${escapeHtml(tid(k))}" data-tn="${escapeHtml(n)}" aria-label="Ver jogos de ${escapeHtml(n)}">${crest(n, 44, false, tid(k))}<b class="grow">${escapeHtml(n)}${rc(k)}</b>${gol(g, k)}</button>`
+        : `<${tg} class="anm${n ? "" : " ph"}${P ? " pk" : ""}"${P ? ` type="button" data-k="${k}"` : ""}>${n ? crest(n, 44, false, tid(k)) : `<span class="crest" style="--s:${CREST_L}px"><b></b></span>`}<b class="grow">${escapeHtml(n || ph)}${n ? rc(k) : ""}</b>${gol(g, k)}${P ? `<span class="chev">${icon("down", 16)}</span>` : ""}</${tg}>`;
     const c = compLook(o.champ, o.slug);
     return `<div class="anh${o.home && o.away ? "" : " ph"}"${o.bar || kst(o.tag)}>
  <div class="ant"><span>${escapeHtml(when || "Data a definir")}</span>${o.timeK ? `<button class="antb num" type="button" data-k="${o.timeK}">${o.time ? escapeHtml(o.time) : "--:--"}</button>` : `<b class="num">${o.time ? escapeHtml(o.time) : "--:--"}</b>`}</div>
