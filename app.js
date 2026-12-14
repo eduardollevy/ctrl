@@ -4788,7 +4788,7 @@
     if (!j) return Promise.resolve(null);
     if (VENUES[j.id] !== undefined) return Promise.resolve(VENUES[j.id]);
     if (venueDb(j)) return Promise.resolve(venueDb(j));
-    return espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id)
+    return summaryOf(j)
       .then(S => (VENUES[j.id] = (S && S.gameInfo && S.gameInfo.venue) || null))
       .catch(() => null);
   }
@@ -5411,12 +5411,52 @@
 
   // Ao tocar num jogo da aba Jogos: abre a análise, se houver; senão o card da partida.
   // Entrada nunca abre por aqui (mesmo cadastrada): só pela aba Entradas.
+  const SUMM = {};
+  function summaryOf(j, fresh) {
+    const c = SUMM[j.id],
+      agora = Date.now();
+    if (c && !fresh && (c.ok ? jst(j).state !== "in" || agora - c.t < 8000 : agora - c.t < 12000)) return c.p;
+    const n = { t: agora, ok: false };
+    n.p = espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id).then(S => {
+      n.ok = true;
+      n.t = Date.now();
+      return S;
+    });
+    n.p.catch(() => SUMM[j.id] === n && delete SUMM[j.id]);
+    SUMM[j.id] = n;
+    return n.p;
+  }
+
+  function preSummary(id) {
+    const j = JOGOS.find(x => x.id === String(id));
+    if (j && j.data <= todayIso() && jst(j).state !== "pre") summaryOf(j).catch(() => {});
+  }
+  ["pointerover", "pointerdown", "focusin"].forEach(ev =>
+    document.addEventListener(
+      ev,
+      e => {
+        const r = e.target.closest && e.target.closest("[data-jd]");
+        if (r) preSummary(r.dataset.jd);
+      },
+      { passive: true }
+    )
+  );
+
+  let abrindoJogo = false;
   function openGame(id) {
     const j = JOGOS.find(x => x.id === id);
-    if (!j) return;
-    const a = state.analyses.find(r => sameEvent(r, j));
-    if (a) return openAn(a);
-    openJogo(id);
+    if (!j || abrindoJogo) return;
+    const go = () => {
+      abrindoJogo = false;
+      const a = state.analyses.find(r => sameEvent(r, j));
+      if (a) return openAn(a);
+      openJogo(id);
+    };
+    const c = SUMM[j.id];
+    if (j.data <= todayIso() && jst(j).state !== "pre" && !(c && c.ok)) {
+      abrindoJogo = true;
+      withTimeout(summaryOf(j), 1200).then(go, go);
+    } else go();
   }
 
   // Cartões vermelhos pelos lances do resumo da partida (quando o cabeçalho não traz os detalhes)
@@ -5471,12 +5511,13 @@
 
   // Busca placar e gols da partida e avisa a tela; repete a cada 8 segundos enquanto o jogo está em andamento
   function watchGame(j, el, onData) {
-    let timer = 0;
+    let timer = 0,
+      vez = 0;
     const go = async () => {
       if (!el.isConnected) return;
       let S = null;
       try {
-        S = await espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id);
+        S = await summaryOf(j, vez++ > 0);
       } catch (e) {}
       const comp = S && S.header && S.header.competitions && S.header.competitions[0];
       let atras = false;
@@ -5807,6 +5848,7 @@
       }
       else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + rotulo(ano) + "." : "Nenhum resultado em " + rotulo(ano) + "."}</div>`;
       else {
+        if (aba === "res") list.slice(0, 6).forEach(j => preSummary(j.id));
         const rw = j => jogoRow(j, false, "", true);
         const dias = l => (o.liga ? compBlocks(l, rw) : `<div class="aglist jgl">${l.map(rw).join("")}</div>`);
         if (o.liga) box.innerHTML = dias(list);
