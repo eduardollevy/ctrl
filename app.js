@@ -1782,15 +1782,49 @@
     return ha < hb ? -1 : 1;
   }
 
+  const BUSCA_SIN = "copadomundo:worldcup,mundial:worldcup,mundialdeclubes:clubworldcup,ligadoscampeoes:championsleague,champions:championsleague,ligaeuropa:europaleague,ligadaeuropa:europaleague,ligaconferencia:conferenceleague,conferencia:conference,eurocopa:euro,eurocopa:europeanchampionship,ligadasnacoes:nationsleague,supercopa:supercup,supercopa:supercopa,copadorei:copadelrey,copadaliga:leaguecup,copadainglaterra:facup,eliminatorias:qualifying,eliminatorias:qualifiers,amistoso:friendly,amistosos:friendlies,feminino:women,feminina:women,sub17:u17,sub20:u20,sub23:u23,munique:munich,munique:munchen,milao:milan,napoles:napoli,turim:torino,turim:turin,florenca:fiorentina,genova:genoa,veneza:venezia,lisboa:lisbon,londres:london,sevilha:sevilla,madri:madrid,colonia:koln,colonia:cologne,hamburgo:hamburg,marselha:marseille,lion:lyon,atenas:athens,istambul:istanbul,moscou:moscow,praga:prague,praga:praha,viena:wien,viena:vienna,bruxelas:brussels,bruxelas:bruxelles,amsterda:amsterdam,copenhague:kobenhavn,copenhague:copenhagen,estocolmo:stockholm,varsovia:warszawa,varsovia:warsaw,belgrado:beograd,edimburgo:edinburgh,salonica:thessaloniki,pireu:piraeus,basileia:basel,genebra:geneve,zurique:zurich,bruges:brugge,antuerpia:antwerp,gotemburgo:goteborg,estrelavermelha:crvenazvezda,estrelavermelha:redstar,pequim:beijing,xangai:shanghai,toquio:tokyo,cidadedomexico:mexicocity,novayork:newyork,newyork:ny,interdemilao:inter";
+  let BUSCA_PARES = null;
+  const buscaNorm = x =>
+    String(x || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+  function buscaVariantes(q) {
+    if (!BUSCA_PARES) {
+      BUSCA_PARES = BUSCA_SIN.split(",").map(x => x.split(":"));
+      const grp = {};
+      BANDEIRA_TXT.split(",").forEach(x => {
+        const [n, c] = x.split(":");
+        (grp[c] = grp[c] || []).push(buscaNorm(n));
+      });
+      Object.values(grp).forEach(l => l.forEach(a => l.forEach(b => a !== b && BUSCA_PARES.push([a, b]))));
+    }
+    const v = new Set([q]);
+    BUSCA_PARES.forEach(([a, b]) => {
+      [[a, b], [b, a]].forEach(([x, y]) => {
+        if (q.includes(x)) v.add(q.replace(x, y));
+        else if (q.length >= 3 && x.startsWith(q)) v.add(y);
+      });
+    });
+    return [...v];
+  }
+  function buscaBate(texto, q) {
+    const nq = buscaNorm(q);
+    if (!nq) return true;
+    const t = buscaNorm(texto);
+    return buscaVariantes(nq).some(x => t.includes(x));
+  }
+
   function applyTeamSearch(list, term, mandante, visitante) {
     const q = (term || "").trim().toLowerCase();
     if (!q) return list;
     return list.filter(item => {
       const home = (item.home || "").toLowerCase();
       const away = (item.away || "").toLowerCase();
-      if (mandante && !visitante) return home.includes(q);
-      if (visitante && !mandante) return away.includes(q);
-      return home.includes(q) || away.includes(q);
+      if (mandante && !visitante) return buscaBate(home, q);
+      if (visitante && !mandante) return buscaBate(away, q);
+      return buscaBate(home, q) || buscaBate(away, q);
     });
   }
 
@@ -1956,19 +1990,23 @@
         d = y ? e.deltaY : e.deltaX;
       if (!d) return;
       const se = document.scrollingElement;
-      let preso = false;
       for (let el = e.target instanceof Element ? e.target : null; el; el = el.parentElement) {
         const max = y ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
         const ov = el === se ? "auto" : y ? getComputedStyle(el).overflowY : getComputedStyle(el).overflowX;
         const rolavel = max > 1 && /auto|scroll|overlay/.test(ov);
-        if (max > 1 && /hidden|clip/.test(ov)) preso = true;
         if (rolavel) {
           const p = y ? el.scrollTop : el.scrollLeft;
           if ((d < 0 && p > 0.5) || (d > 0 && p < max - 0.5)) {
-            if (!preso) return;
-            e.preventDefault();
             const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? (y ? el.clientHeight : el.clientWidth) : 1;
-            el.scrollBy(y ? { top: d * k } : { left: d * k });
+            const mexe = () => {
+              el.__mw = performance.now();
+              el.scrollBy(y ? { top: d * k } : { left: d * k });
+            };
+            if (el.__mw && performance.now() - el.__mw < 400) {
+              e.preventDefault();
+              return mexe();
+            }
+            setTimeout(() => (y ? el.scrollTop : el.scrollLeft) === p && mexe(), 90);
             return;
           }
         }
@@ -3142,10 +3180,7 @@
       q = (q || "").trim().toLowerCase();
       const items = opts.filter(
         x =>
-          !q ||
-          String(o.label ? o.label(x) : x)
-            .toLowerCase()
-            .includes(q)
+          !q || buscaBate(String(o.label ? o.label(x) : x), q)
       );
       let h = "";
       if (o.kind && q && !opts.some(x => x.toLowerCase() === q))
@@ -4111,7 +4146,7 @@
     if (agTag === "_") rows = rows.filter(r => !tagIds(r).length);
     else if (agTag) rows = rows.filter(r => tagIds(r).includes(agTag));
     const q = agSearch.trim().toLowerCase();
-    if (q) rows = rows.filter(r => [r.home, r.away, r.champ].some(x => String(x || "").toLowerCase().includes(q)));
+    if (q) rows = rows.filter(r => [r.home, r.away, r.champ].some(x => buscaBate(x, q)));
     return rows;
   }
 
@@ -5195,16 +5230,16 @@
     // Busca: próximos jogos do time (ou da competição) a partir de hoje, separados por dia
     if (q && mode !== "live") {
       const t0 = todayIso();
-      const hit = JOGOS.filter(j => cov.includes(j.slug) && j.data >= t0 && [j.mandante, j.visitante, ligaNome(j.slug)].some(x => normTeam(x).includes(q)))
+      const hit = JOGOS.filter(j => cov.includes(j.slug) && j.data >= t0 && [j.mandante, j.visitante, ligaNome(j.slug)].some(x => buscaBate(x, qq)))
         .sort((a, b) => (a.inicio || a.data + a.hora || "").localeCompare(b.inicio || b.data + b.hora || ""))
         .slice(0, 150);
       const cps = coveredSlugs()
-        .filter(sl => normTeam(ligaNome(sl)).includes(q))
+        .filter(sl => buscaBate(ligaNome(sl) + " " + ((ligaRow(sl) || {}).pais || ""), qq))
         .sort((a, b) => compCmp(a, b))
         .slice(0, 8);
       const tms = new Map();
       JOGOS.filter(j => cov.includes(j.slug)).forEach(j =>
-        [[j.mandante_id, j.mandante, j.mandante_logo], [j.visitante_id, j.visitante, j.visitante_logo]].forEach(([id, n, lg]) => id && n && !isTbd(n) && !tms.has(String(id)) && normTeam(n).includes(q) && tms.set(String(id), { id: String(id), n, lg }))
+        [[j.mandante_id, j.mandante, j.mandante_logo], [j.visitante_id, j.visitante, j.visitante_logo]].forEach(([id, n, lg]) => id && n && !isTbd(n) && !tms.has(String(id)) && buscaBate(n, qq) && tms.set(String(id), { id: String(id), n, lg }))
       );
       const eqs = [...tms.values()].sort((a, b) => a.n.localeCompare(b.n, "pt")).slice(0, 12);
       const topo =
@@ -7385,7 +7420,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       };
       const sortedLigas = ligas.slice().sort((a, b) => compCmp(a.slug, b.slug));
       const nqc = normTeam(qc);
-      const ligasVis = nqc ? sortedLigas.filter(l => normTeam(cname(l) + " " + (l.pais || "")).includes(nqc)) : sortedLigas;
+      const ligasVis = nqc ? sortedLigas.filter(l => buscaBate(cname(l) + " " + (l.pais || "") + " " + (l.nome || ""), qc)) : sortedLigas;
       // Favoritas no topo, num bloco próprio (como "Seus times"); depois as outras
       const ccard = l => card("data-fc", l.slug, fc.includes(l.slug), compLogo(compRowOf(l.slug), 44), cname(l));
       const minhas = ligasVis.filter(l => fc.includes(l.slug)).sort((a, b) => cname(a).localeCompare(cname(b), "pt")),
@@ -7413,7 +7448,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       if (nq) {
         const seen = new Set();
         const res = [...mineL, ...pool.values(), ...(state.teams || []).filter(t => !isTbd(t.name)).map(t => ({ k: favKeyOf(t.name, t.eid), n: t.name, eid: String(t.eid || "") }))]
-          .filter(t => normTeam(t.n).includes(nq) && !seen.has(t.k) && seen.add(t.k))
+          .filter(t => buscaBate(t.n, q) && !seen.has(t.k) && seen.add(t.k))
           .sort(byName)
           .slice(0, 60);
         teamsBody = res.length ? `<div class="fvg">${res.map(tcard).join("")}</div>` : `<div class="empty">Nenhuma equipe encontrada.</div>`;
@@ -7575,7 +7610,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       } else {
         const nq = normTeam(q);
         const list = state.teams
-          .filter(t => !isTbd(t.name) && (!nq || normTeam(t.name).includes(nq)))
+          .filter(t => !isTbd(t.name) && (!nq || buscaBate(t.name, q)))
           .slice()
           .sort((x, y) => x.name.localeCompare(y.name, "pt"));
         box.innerHTML = `${seg}<div class="srch">${icon("search", 18)}<input id="cp-q" placeholder="Buscar time" autocomplete="off" value="${escapeHtml(q)}"></div><p class="cph">${list.length} times</p><div class="tmgrid">${list.slice(0, 300).map(t => teamCard(t.name, t.eid)).join("")}</div>`;
@@ -7702,7 +7737,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       }
       const all = ESPN_LEAGUES.slice().sort((x, y) => x[5] - y[5]);
       const qq = norm(q.trim());
-      const res = qq ? all.filter(l => norm(l[1] + " " + l[2] + " " + l[4] + " " + l[0]).includes(qq)) : all.filter(l => !has(l));
+      const res = qq ? all.filter(l => buscaBate(l[1] + " " + l[2] + " " + l[4] + " " + l[0], qq)) : all.filter(l => !has(l));
       box.innerHTML = res.length ? `<p class="csh">Competições</p><div class="ls">${res.map(row).join("")}</div>` : `<p class="cs-h">Nada encontrado para "${escapeHtml(q.trim())}".</p>`;
     };
     draw();
@@ -8489,7 +8524,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   <div id="n-list" class="nlist"></div></div></div>`);
     el.classList.add("tall");
     const draw = () => {
-      const l = arr().filter(x => x.toLowerCase().includes(q.trim().toLowerCase()));
+      const l = arr().filter(x => buscaBate(x, q));
       el.querySelector("#n-list").innerHTML = l.length
         ? l
             .map(
