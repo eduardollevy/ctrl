@@ -5267,7 +5267,7 @@
         .sort((a, b) => (a.inicio || a.data + a.hora || "").localeCompare(b.inicio || b.data + b.hora || ""))
         .slice(0, 150);
       const cps = coveredSlugs()
-        .filter(sl => buscaBate(ligaNome(sl) + " " + ((ligaRow(sl) || {}).pais || ""), qq))
+        .filter(sl => buscaBate(ligaNome(sl) + " " + ((LIGAS.find(l => l.slug === sl) || {}).pais || (ESPN_LEAGUES.find(e => e[0] === sl) || [])[2] || ""), qq))
         .sort((a, b) => compCmp(a, b))
         .slice(0, 8);
       const tms = new Map();
@@ -5732,16 +5732,30 @@
   // Histórico: dezembro de 2026 fica guardado só até a virada; a partir de 01/01/2027 a rotina apaga dezembro
   // e o histórico passa a começar em 2027 (só nessa virada; nos próximos anos nada é apagado).
   const ANO_INI = todayIso() >= "2027-01-01" ? 2027 : 2026;
+  const DUPLA_PAIS = ["Inglaterra", "Espanha", "Itália", "Alemanha", "França", "Portugal", "Holanda", "Bélgica", "Escócia", "Grécia", "Turquia", "Arábia Saudita", "Áustria", "Suíça", "Dinamarca", "Polônia", "Ucrânia", "Rússia", "Croácia", "Sérvia", "República Tcheca", "Israel", "Chipre", "Catar", "Emirados Árabes Unidos", "Egito", "Marrocos", "Austrália"];
+  function temporadaDupla(sl) {
+    if (/^uefa\.(champions|europa|europa\.conf|wchampions)$/.test(sl) || /^(mex|jpn)\.1$/.test(sl)) return true;
+    const l = LIGAS.find(x => x.slug === sl),
+      e = ESPN_LEAGUES.find(x => x[0] === sl);
+    return DUPLA_PAIS.includes((l && l.pais) || (e && e[2]) || "");
+  }
+
   function openListaJogos(o) {
+    const Y = Number(todayIso().slice(0, 4)),
+      M = Number(todayIso().slice(5, 7));
+    const dupla = !!o.dupla;
+    const tempAtual = M >= 7 ? Y : Y - 1;
+    const rotulo = y => (dupla ? y + "/" + String(y + 1).slice(2) : String(y));
     let rows = null,
       aba = "prox",
-      ano = Number(todayIso().slice(0, 4)),
+      ano = dupla ? tempAtual : Y,
       pedido = 0;
     const cache = {};
     let sel = !!o.sel;
     const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", sel ? "Seleções" : "Times"]] : []);
     const anos = [];
-    for (let y = Number(todayIso().slice(0, 4)) + 1; y >= ANO_INI; y--) anos.push(y);
+    if (dupla) for (let y = tempAtual + (M >= 6 ? 1 : 0); y >= 2026; y--) anos.push(y);
+    else for (let y = Y + 1; y >= ANO_INI; y--) anos.push(y);
     const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button><div class="ljmini">${o.mini}<b>${escapeHtml(o.nome)}</b></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : `<span class="ljfv"></span>`}</div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
     el.classList.add("ljf");
     const sc = el.querySelector(".body"),
@@ -5768,7 +5782,7 @@
     const draw = () => {
       if (!el.isConnected) return;
       const t0 = todayIso();
-      el.querySelector(".lja").innerHTML = anos.map(y => `<button class="tf${y === ano ? " on" : ""}" type="button" data-ano="${y}">${y}</button>`).join("");
+      el.querySelector(".lja").innerHTML = anos.map(y => `<button class="tf${y === ano ? " on" : ""}" type="button" data-ano="${y}">${rotulo(y)}</button>`).join("");
       const all = (rows || []).filter(o.filtro);
       if (o.times && all.length) {
         sel = ehSelecoes([...new Set(all.flatMap(j => [j.mandante, j.visitante]))]);
@@ -5789,9 +5803,9 @@
         box.innerHTML = ts.length ? `<div class="aglist jgl">${ts.map(t => {
           const on = timeFav(t.n, t.id);
           return `<div class="jgr${on ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
-        }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"} em ${ano}.</div>`;
+        }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"} em ${rotulo(ano)}.</div>`;
       }
-      else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + ano + "." : "Nenhum resultado em " + ano + "."}</div>`;
+      else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + rotulo(ano) + "." : "Nenhum resultado em " + rotulo(ano) + "."}</div>`;
       else {
         const rw = j => jogoRow(j, false, "", true);
         const dias = l => (o.liga ? compBlocks(l, rw) : `<div class="aglist jgl">${l.map(rw).join("")}</div>`);
@@ -5821,7 +5835,7 @@
       rows = cache[y] || null;
       draw();
       if (cache[y]) return;
-      o.buscar(y + "-01-01", y + "-12-31")
+      o.buscar(dupla ? y + "-07-01" : y + "-01-01", dupla ? y + 1 + "-06-30" : y + "-12-31")
         .then(r => {
           cache[y] = r || [];
           if (n !== pedido) return;
@@ -5868,7 +5882,7 @@
         anim = novo > ano ? "l" : "r";
         topo = true;
         ano = novo;
-        if (aba !== "times") aba = ano < Number(todayIso().slice(0, 4)) ? "res" : "prox";
+        if (aba !== "times") aba = ano < (dupla ? tempAtual : Y) ? "res" : "prox";
         carregar(false);
         return;
       }
@@ -5952,6 +5966,7 @@
       mini: compLogo(compRowOf(sl), 22, true),
       liga: false,
       times: true,
+      dupla: temporadaDupla(sl),
       sel: ehSelecoes(((state.comps || []).find(c => c.slug === sl) || {}).teams),
       fav: {
         on: () => (state.favComps || []).includes(sl),
