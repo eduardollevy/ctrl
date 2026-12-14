@@ -1916,7 +1916,6 @@
       '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>',
     cam: '<path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.2"/>',
     lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
-    reset: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/>',
     chart: '<path d="M4 20h16"/><rect x="5" y="11" width="3.4" height="6" rx="1"/><rect x="10.3" y="6" width="3.4" height="11" rx="1"/><rect x="15.6" y="13" width="3.4" height="4" rx="1"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
     tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
@@ -3997,9 +3996,9 @@
     if (box) box.innerHTML = decodeURIComponent(img.getAttribute("data-fb") || "");
   };
 
-  // Competições com uma logo para cada modo (do próprio Sofascore): no escuro a versão "dark", de fundo vazado
-  // e blocos brancos; no claro a normal, de blocos pretos, sem o fundo branco. O troféu fica com a cor original.
-  const LOGO_TEMA = new Set(["290"]);
+  // Competições com uma logo para cada modo (do próprio Sofascore): no escuro a versão "dark", com as partes pretas
+  // em branco; no claro a normal. Copa do Mundo Feminina, Liga dos Campeões, Liga Europa e Conference League.
+  const LOGO_TEMA = new Set(["290", "7", "679", "17015"]);
 
   // Logo com versão própria para o modo claro: se ela não abrir, fica a do modo escuro
   window.ctrlLgErr = function (img) {
@@ -4384,7 +4383,7 @@
           .map(j => jogoRow(j, true))
           .join("");
       } catch (e) {}
-      for (const m of h.matchAll(/<img src="([^"]+)"/g)) urls.add(m[1].replace(/&amp;/g, "&"));
+      for (const m of h.matchAll(/<img[^>]*? src="([^"]+)"/g)) urls.add(m[1].replace(/&amp;/g, "&"));
     });
     document.querySelectorAll("#app img[src]").forEach(i => urls.add(i.getAttribute("src")));
     const todas = Promise.all([...urls].filter(Boolean).map(carregaLogo));
@@ -4403,7 +4402,7 @@
       try {
         h = JOGOS.filter(j => j.data === d).map(j => jogoRow(j, true)).join("");
       } catch (e) {}
-      for (const m of h.matchAll(/<img src="([^"]+)"/g)) urls.add(m[1].replace(/&amp;/g, "&"));
+      for (const m of h.matchAll(/<img[^>]*? src="([^"]+)"/g)) urls.add(m[1].replace(/&amp;/g, "&"));
     }
     const fila = [...urls].filter(u => u && !LOGO_MEM.has(u));
     const vai = () => {
@@ -5837,7 +5836,7 @@
   // Resultados: do mais recente ao mais antigo.
   // Histórico: dezembro de 2026 fica guardado só até a virada; a partir de 01/01/2027 a rotina apaga dezembro
   // e o histórico passa a começar em 2027 (só nessa virada; nos próximos anos nada é apagado).
-  const ANO_INI = todayIso() >= "2027-01-01" ? 2027 : 2026;
+  const anoIni = () => (todayIso() >= "2027-01-01" ? 2027 : 2026);
   const DUPLA_PAIS = ["Inglaterra", "Espanha", "Itália", "Alemanha", "França", "Portugal", "Holanda", "Bélgica", "Escócia", "Grécia", "Turquia", "Arábia Saudita", "Áustria", "Suíça", "Dinamarca", "Polônia", "Ucrânia", "Rússia", "Croácia", "Sérvia", "República Tcheca", "Israel", "Chipre", "Catar", "Emirados Árabes Unidos", "Egito", "Marrocos", "Austrália"];
   function temporadaDupla(sl) {
     if (/^uefa\.(champions|europa|europa\.conf|wchampions)$/.test(sl) || /^(mex|jpn)\.1$/.test(sl)) return true;
@@ -5856,10 +5855,13 @@
     const tempAtual = M >= 7 ? Y : Y - 1;
     const rotulo = y => (dupla ? y + "/" + String(y + 1).slice(2) : String(y));
     let rows = null,
+      selOn = false,
+      visT = [],
       aba = "prox",
       ano = dupla ? tempAtual : Y,
       pedido = 0;
-    const cache = {};
+    const cache = {},
+      selT = new Map();
     let sel = !!o.sel;
     const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", sel ? "Seleções" : "Times"]] : []);
     const anos = [];
@@ -5867,12 +5869,12 @@
     if (per) {
       let lim = per[0];
       while (lim < Y + 1) lim += per[1];
-      for (let y = lim; y >= ANO_INI; y -= per[1]) anos.push(y);
+      for (let y = lim; y >= anoIni(); y -= per[1]) anos.push(y);
       const prox = anos.filter(y => y > Y || (y === Y && M <= per[2]));
       ano = prox.length ? prox[prox.length - 1] : anos[0];
       if (ano < Y) aba = "res";
     } else if (dupla) for (let y = tempAtual + (M === 6 ? 1 : 0); y >= 2026; y--) anos.push(y);
-    else for (let y = Y + 1; y >= ANO_INI; y--) anos.push(y);
+    else for (let y = Y + 1; y >= anoIni(); y--) anos.push(y);
     const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button><div class="ljmini">${o.mini}<b>${escapeHtml(o.nome)}</b></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : `<span class="ljfv"></span>`}</div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
     el.classList.add("ljf");
     const sc = el.querySelector(".body"),
@@ -5917,9 +5919,10 @@
           [[j.mandante_id, j.mandante, j.mandante_logo], [j.visitante_id, j.visitante, j.visitante_logo]].forEach(([id, n, lg]) => id && n && !isTbd(n) && !tm.has(String(id)) && tm.set(String(id), { id: String(id), n, lg }));
         });
         const ts = [...tm.values()].sort((a, b) => a.n.localeCompare(b.n, "pt"));
-        box.innerHTML = ts.length ? `<div class="aglist jgl">${ts.map(t => {
+        visT = ts;
+        box.innerHTML = ts.length ? `${selBarHtml(selOn, selT.size, ts.every(t => selT.has(t.id)), false, !sel, "")}<div class="aglist jgl${selOn ? " selm" : ""}">${ts.map(t => {
           const on = timeFav(t.n, t.id);
-          return `<div class="jgr${on ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
+          return `<div class="jgr${on ? " on" : ""}${selT.has(t.id) ? " sel" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="jgck">${icon("check", 13)}</span><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
         }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"} em ${rotulo(ano)}.</div>`;
       }
       else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + rotulo(ano) + "." : "Nenhum resultado em " + rotulo(ano) + "."}</div>`;
@@ -5934,6 +5937,7 @@
           box.innerHTML = fs.map(f => `<div class="ljfh">${escapeHtml(f)}</div>${dias(list.filter(j => fx(j) === f))}`).join("");
         }
       }
+      selFoot(el, selOn && aba === "times", selT.size);
       slide();
       if (topo) {
         topo = false;
@@ -5982,6 +5986,44 @@
         if (currentTab === "jogos") refreshJogosView();
         return;
       }
+      if (e.target.closest("[data-selm]")) {
+        selOn = !selOn;
+        selT.clear();
+        return draw();
+      }
+      if (e.target.closest("[data-selall]")) {
+        const todos = visT.length && visT.every(t => selT.has(t.id));
+        visT.forEach(t => (todos ? selT.delete(t.id) : selT.set(t.id, t)));
+        return draw();
+      }
+      const sa = e.target.closest("[data-sa]");
+      if (sa) {
+        const on = sa.dataset.sa === "on";
+        let n = 0;
+        selT.forEach(t => {
+          if (timeFav(t.n, t.id) !== on) {
+            toggleFavTeam(t.n, t.id);
+            n++;
+          }
+        });
+        autoAgenda();
+        persist();
+        selOn = false;
+        selT.clear();
+        draw();
+        const qual = sel ? (n === 1 ? "seleção" : "seleções") : n === 1 ? "time" : "times";
+        const fem = sel;
+        showToast(n ? `${n} ${qual} ${on ? "favoritad" : "desfavoritad"}${fem ? "a" : "o"}${n === 1 ? "" : "s"}` : on ? "Já estavam nos favoritos" : "Já estavam fora dos favoritos");
+        return;
+      }
+      if (selOn && aba === "times") {
+        const r = e.target.closest(".jgr[data-tid]");
+        if (r) {
+          e.stopPropagation();
+          selT.has(r.dataset.tid) ? selT.delete(r.dataset.tid) : selT.set(r.dataset.tid, { id: r.dataset.tid, n: r.dataset.tn });
+          return draw();
+        }
+      }
       const fv = e.target.closest("[data-ljfv]");
       if (fv) {
         o.fav.toggle();
@@ -6024,6 +6066,8 @@
         anim = ix(lt.dataset.lt) > ix(aba) ? "r" : "l";
         topo = true;
         aba = lt.dataset.lt;
+        selOn = false;
+        selT.clear();
         draw();
         return;
       }
@@ -7560,10 +7604,40 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     teamSofa(teamOf(name) || { name }).then(u => u && window.open(u, "_blank", "noopener"));
   }
 
+  // Equipe que saiu dos times cadastrados (sem jogos guardados) não aparece nas listas de equipes
+  function timeCadastrado(t) {
+    return !Object.keys(TIMES).length || !t.eid || !!TIMES[String(t.eid)];
+  }
+
+  // Seleção de vários itens de uma vez (Favoritos e aba Times da competição)
+  function selBarHtml(on, n, todos, vazio, masc, dica) {
+    const a = masc ? "o" : "a";
+    const txt = !on ? (dica === undefined ? "Toque para abrir. Segure para favoritar." : dica) : !n ? "Toque para selecionar." : n === 1 ? "1 selecionad" + a : n + " selecionad" + a + "s";
+    return `<div class="selbar"><p class="fvhint">${txt}</p>${on && !vazio ? `<button class="selb" type="button" data-selall>${todos ? "Desmarcar tod" + a + "s" : "Selecionar tod" + a + "s"}</button>` : ""}${vazio && !on ? "" : `<button class="selb" type="button" data-selm>${on ? "Cancelar" : "Selecionar"}</button>`}</div>`;
+  }
+
+  function selFoot(el, on, n) {
+    let f = el.querySelector(".selft");
+    if (!on) {
+      if (f) f.remove();
+      return;
+    }
+    if (!f) {
+      f = document.createElement("div");
+      f.className = "foot selft";
+      el.querySelector(".fbox").appendChild(f);
+    }
+    f.innerHTML = `<div class="selfr"><button class="btn o" type="button" data-sa="off"${n ? "" : " disabled"}>Desfavoritar</button><button class="btn p" type="button" data-sa="on"${n ? "" : " disabled"}>Favoritar</button></div>`;
+  }
+
   function openFavs() {
     let q = "",
       qc = "",
-      tab = "c";
+      tab = "c",
+      selOn = false,
+      vis = [];
+    const selC = new Set(),
+      selT = new Map();
     const el = openFull(
       `<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">Favoritos</h1>`)}<div id="fv-l"></div></div></div>`
     );
@@ -7580,7 +7654,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const nq = normTeam(q);
       const seg = `<div class="seg3 seg2 cpseg" style="--i:${tab === "t" ? 1 : 0}"><span class="k3" style="--i:${tab === "t" ? 1 : 0}"></span><button type="button" data-tab="c" class="${tab === "c" ? "on" : ""}">Competições</button><button type="button" data-tab="t" class="${tab === "t" ? "on" : ""}">Equipes</button></div>`;
       // Blocos de três por linha, com o escudo em destaque
-      const card = (attr, val, on, logo, name) => `<button class="fvb${on ? " on" : ""}" type="button" ${attr}="${escapeHtml(val)}"><span class="fvst">${STAR(on)}</span><span class="fvlg">${logo}</span><small>${escapeHtml(name)}</small></button>`;
+      const card = (attr, val, on, logo, name, sl) => `<button class="fvb${on ? " on" : ""}${selOn ? " selm" : ""}${sl ? " sel" : ""}" type="button" ${attr}="${escapeHtml(val)}"><span class="fvck">${icon("check", 13)}</span><span class="fvst">${STAR(on)}</span><span class="fvlg">${logo}</span><small>${escapeHtml(name)}</small></button>`;
       const cname = l => {
         const c = (state.comps || []).find(x => x.slug === l.slug);
         return (c && c.name) || ligaNome(l.slug) || l.nome;
@@ -7589,14 +7663,15 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const nqc = normTeam(qc);
       const ligasVis = nqc ? sortedLigas.filter(l => buscaBate(cname(l) + " " + (l.pais || "") + " " + (l.nome || ""), qc)) : sortedLigas;
       // Favoritas no topo, num bloco próprio (como "Seus times"); depois as outras
-      const ccard = l => card("data-fc", l.slug, fc.includes(l.slug), compLogo(compRowOf(l.slug), 44), cname(l));
+      const ccard = l => card("data-fc", l.slug, fc.includes(l.slug), compLogo(compRowOf(l.slug), 44), cname(l), selC.has(l.slug));
       const minhas = ligasVis.filter(l => fc.includes(l.slug)).sort((a, b) => cname(a).localeCompare(cname(b), "pt")),
         outras = ligasVis.filter(l => !fc.includes(l.slug));
       const compsBody = !ligasVis.length
         ? `<div class="empty">Nenhuma competição encontrada.</div>`
         : (minhas.length ? `<p class="fvh">Suas competições</p><div class="fvg">${minhas.map(ccard).join("")}</div>` : "") +
           (outras.length ? `${minhas.length ? `<p class="fvh">Outras competições</p>` : ""}<div class="fvg">${outras.map(ccard).join("")}</div>` : "");
-      const compsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-qc" placeholder="Buscar competição" autocomplete="off" value="${escapeHtml(qc)}"></div><p class="fvhint">Toque para abrir. Segure para favoritar.</p>${compsBody}`;
+      if (tab === "c") vis = ligasVis.map(l => l.slug);
+      const compsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-qc" placeholder="Buscar competição" autocomplete="off" value="${escapeHtml(qc)}"></div>${tab === "c" ? selBarHtml(selOn, selC.size, vis.length > 0 && vis.every(k => selC.has(k)), !vis.length) : ""}${compsBody}`;
       const pool = new Map();
       (state.comps || [])
         .filter(c => c.slug && fc.includes(c.slug))
@@ -7605,29 +7680,34 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
             if (isTbd(n)) return;
             const eid = String((c.eids || [])[i] || "");
             const k = favKeyOf(n, eid);
-            if (!pool.has(k)) pool.set(k, { k, n, eid });
+            if (!pool.has(k) && timeCadastrado({ eid })) pool.set(k, { k, n, eid });
           })
         );
-      const tcard = t => `<button class="fvb${isFavTeam(t.n, t.eid) ? " on" : ""}" type="button" data-ft="${escapeHtml(t.k)}" data-tn="${escapeHtml(t.n)}" data-te="${escapeHtml(t.eid)}"><span class="fvst">${STAR(isFavTeam(t.n, t.eid))}</span><span class="fvlg">${crest(t.n, 44, false, t.eid)}</span><small>${escapeHtml(t.n)}</small></button>`;
+      const tcard = t => `<button class="fvb${isFavTeam(t.n, t.eid) ? " on" : ""}${selOn ? " selm" : ""}${selT.has(t.k) ? " sel" : ""}" type="button" data-ft="${escapeHtml(t.k)}" data-tn="${escapeHtml(t.n)}" data-te="${escapeHtml(t.eid)}"><span class="fvck">${icon("check", 13)}</span><span class="fvst">${STAR(isFavTeam(t.n, t.eid))}</span><span class="fvlg">${crest(t.n, 44, false, t.eid)}</span><small>${escapeHtml(t.n)}</small></button>`;
       const byName = (a, b) => a.n.localeCompare(b.n, "pt");
-      const mineL = ft.map(favTeamInfo).filter(t => t.n).sort(byName);
+      const mineL = ft.map(favTeamInfo).filter(t => t.n && timeCadastrado(t)).sort(byName);
+      let vt = [];
       let teamsBody;
       if (nq) {
         const seen = new Set();
-        const res = [...mineL, ...pool.values(), ...(state.teams || []).filter(t => !isTbd(t.name)).map(t => ({ k: favKeyOf(t.name, t.eid), n: t.name, eid: String(t.eid || "") }))]
+        const res = [...mineL, ...pool.values(), ...(state.teams || []).filter(t => !isTbd(t.name) && timeCadastrado(t)).map(t => ({ k: favKeyOf(t.name, t.eid), n: t.name, eid: String(t.eid || "") }))]
           .filter(t => buscaBate(t.n, q) && !seen.has(t.k) && seen.add(t.k))
           .sort(byName)
           .slice(0, 60);
+        vt = res;
         teamsBody = res.length ? `<div class="fvg">${res.map(tcard).join("")}</div>` : `<div class="empty">Nenhuma equipe encontrada.</div>`;
       } else {
         const outrasL = [...pool.values()].filter(t => !isFavTeam(t.n, t.eid)).sort(byName);
+        vt = mineL.concat(outrasL);
         teamsBody =
           (mineL.length ? `<p class="fvh">Suas equipes</p><div class="fvg">${mineL.map(tcard).join("")}</div>` : "") +
           (outrasL.length ? `${mineL.length ? `<p class="fvh">Outras equipes</p>` : ""}<div class="fvg">${outrasL.map(tcard).join("")}</div>` : "") ||
           `<div class="empty">Favorite uma competição para ver as equipes dela aqui.</div>`;
       }
-      const teamsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-q" placeholder="Buscar equipe" autocomplete="off" value="${escapeHtml(q)}"></div><p class="fvhint">Toque para abrir. Segure para favoritar.</p>${teamsBody}`;
+      if (tab === "t") vis = vt;
+      const teamsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-q" placeholder="Buscar equipe" autocomplete="off" value="${escapeHtml(q)}"></div>${tab === "t" ? selBarHtml(selOn, selT.size, vt.length > 0 && vt.every(t => selT.has(t.k)), !vt.length) : ""}${teamsBody}`;
       el.querySelector("#fv-l").innerHTML = seg + (tab === "c" ? compsHtml : teamsHtml);
+      selFoot(el, selOn, tab === "c" ? selC.size : selT.size);
       const i = el.querySelector("#fv-q");
       if (i) i.oninput = () => {
         q = i.value;
@@ -7666,7 +7746,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     };
     el.addEventListener("pointerdown", e => {
       const b = e.target.closest("[data-fc],[data-ft]");
-      if (!b || (e.button || 0) > 0) return;
+      if (!b || (e.button || 0) > 0 || selOn) return;
       held = false;
       hEl = b;
       hX = e.clientX;
@@ -7715,7 +7795,62 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       }
       const tb = e.target.closest("[data-tab]");
       if (tb) {
+        if (tb.dataset.tab !== tab) {
+          selOn = false;
+          selC.clear();
+          selT.clear();
+        }
         tab = tb.dataset.tab;
+        return draw();
+      }
+      if (e.target.closest("[data-selm]")) {
+        selOn = !selOn;
+        selC.clear();
+        selT.clear();
+        return draw();
+      }
+      if (e.target.closest("[data-selall]")) {
+        if (tab === "c") {
+          const todos = vis.length && vis.every(k => selC.has(k));
+          vis.forEach(k => (todos ? selC.delete(k) : selC.add(k)));
+        } else {
+          const todos = vis.length && vis.every(t => selT.has(t.k));
+          vis.forEach(t => (todos ? selT.delete(t.k) : selT.set(t.k, t)));
+        }
+        return draw();
+      }
+      const sa = e.target.closest("[data-sa]");
+      if (sa) {
+        const on = sa.dataset.sa === "on";
+        let n = 0;
+        if (tab === "c") {
+          const l = state.favComps || [];
+          n = [...selC].filter(sl => l.includes(sl) !== on).length;
+          state.favComps = on ? [...l, ...[...selC].filter(sl => !l.includes(sl))] : l.filter(sl => !selC.has(sl));
+          state.favInit = true;
+        } else {
+          selT.forEach(t => {
+            if (isFavTeam(t.n, t.eid) !== on) {
+              toggleFavTeam(t.n, t.eid);
+              n++;
+            }
+          });
+          autoAgenda();
+        }
+        persist();
+        const qual = tab === "c" ? (n === 1 ? "competição" : "competições") : n === 1 ? "equipe" : "equipes";
+        selOn = false;
+        selC.clear();
+        selT.clear();
+        draw();
+        showToast(n ? `${n} ${qual} ${on ? (n === 1 ? "favoritada" : "favoritadas") : n === 1 ? "desfavoritada" : "desfavoritadas"}` : on ? "Já estavam nos favoritos" : "Já estavam fora dos favoritos");
+        return;
+      }
+      if (selOn) {
+        const c = e.target.closest("[data-fc],[data-ft]");
+        if (!c) return;
+        if (c.dataset.fc) selC.has(c.dataset.fc) ? selC.delete(c.dataset.fc) : selC.add(c.dataset.fc);
+        else selT.has(c.dataset.ft) ? selT.delete(c.dataset.ft) : selT.set(c.dataset.ft, { k: c.dataset.ft, n: c.dataset.tn, eid: c.dataset.te });
         return draw();
       }
       const cm = e.target.closest("[data-cmp]");
@@ -8190,7 +8325,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">Perfil</h1>`)}
   <div class="pf-top" id="pf-top"></div>
   <div class="fg pf-fg">${finp("Nome", "pf-nome", profName(), "Seu nome", "text", true)}${finp("E-mail", "pf-mail", email, "seu@email.com", "email", true)}</div>
-  <div class="card grp pf-grp"><button class="row" type="button" id="pf-pw"><span class="sic">${icon("lock", 22)}</span><span class="grow"><span class="rt">Alterar senha</span></span><span class="chev">${icon("right", 20)}</span></button><button class="row" type="button" id="pf-zr"><span class="sic">${icon("reset", 22)}</span><span class="grow"><span class="rt">Zerar dados</span></span><span class="chev">${icon("right", 20)}</span></button><button class="row hold dng" type="button" id="pf-del"><span class="sic">${icon("trash", 22)}</span><span class="grow"><span class="rt hold-lbl">Excluir conta</span></span></button></div>
+  <div class="card grp pf-grp"><button class="row" type="button" id="pf-pw"><span class="sic">${icon("lock", 22)}</span><span class="grow"><span class="rt">Alterar senha</span></span><span class="chev">${icon("right", 20)}</span></button><button class="row hold dng" type="button" id="pf-del"><span class="sic">${icon("trash", 22)}</span><span class="grow"><span class="rt hold-lbl">Excluir conta</span></span></button></div>
   <input type="file" accept="image/*" hidden id="pf-file"></div></div>
   <div class="foot"><button class="btn p" id="f-save" type="button">Salvar</button></div>`);
     el.classList.add("tall");
@@ -8223,10 +8358,6 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       }
       if (e.target.closest("#pf-pw")) {
         openPasswordSheet();
-        return;
-      }
-      if (e.target.closest("#pf-zr")) {
-        openResetSheet();
         return;
       }
     });
@@ -8383,31 +8514,6 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     btn.addEventListener("keyup", e => {
       if (e.key === "Enter" || e.key === " ") stop();
     });
-  }
-
-  // Zerar dados: tudo, só análises ou só entradas
-  function openResetSheet() {
-    const opt = (k, t) => `<button class="row hold" type="button" data-zr="${k}"><span class="grow"><span class="rt hold-lbl">${t}</span></span></button>`;
-    const sh = openSheet("Zerar dados", `<div class="card grp zrg">${opt("all", "Zerar tudo")}${opt("an", "Zerar só as análises")}${opt("bet", "Zerar só as entradas")}</div><p class="zrh">Segure a opção por 3 segundos.</p>`);
-    sh.querySelectorAll("[data-zr]").forEach(b =>
-      bindHold(b, () => {
-        const k = b.dataset.zr;
-        snapshotForUndo();
-        if (k === "all" || k === "an") state.analyses = [];
-        if (k === "all" || k === "bet") {
-          state.bets = [];
-          (state.analyses || []).forEach(a => {
-            a.linkedBetId = null;
-            a.checked = false;
-          });
-        }
-        if (k === "all") state.movs = [];
-        persist();
-        closeSheet(sh);
-        renderTabs();
-        notifyUndoable(k === "all" ? "Dados zerados" : k === "an" ? "Análises zeradas" : "Entradas zeradas");
-      })
-    );
   }
 
   // Excluir conta: apaga os dados do Ctrl e sai. O login continua valendo nos outros apps.
