@@ -5947,7 +5947,7 @@
     const draw = () => {
       if (!el.isConnected) return;
       const t0 = todayIso();
-      el.querySelector(".lja").innerHTML = anos.map(y => `<button class="tf${y === ano ? " on" : ""}" type="button" data-ano="${y}">${rotulo(y)}</button>`).join("");
+      el.querySelector(".lja").innerHTML = !anosOk ? "" : anos.map(y => `<button class="tf${y === ano ? " on" : ""}" type="button" data-ano="${y}">${rotulo(y)}</button>`).join("");
       const all = (rows || []).filter(o.filtro);
       if (o.times && all.length) {
         sel = ehSelecoes([...new Set(all.flatMap(j => [j.mandante, j.visitante]))]);
@@ -5997,27 +5997,32 @@
       if (on && bar) bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
     };
     // Busca os jogos do ano escolhido (cada ano vem do banco uma vez só por tela)
-    const carregar = (primeira) => {
+    const busca = {};
+    const pega = y => (cache[y] ? Promise.resolve(cache[y]) : busca[y] || (busca[y] = o.buscar(dupla ? y + "-07-01" : y + "-01-01", dupla ? y + 1 + "-06-30" : y + "-12-31").then(r => (cache[y] = r || []), e => { delete busca[y]; throw e; })));
+    const temProx = r => {
+      const t0 = todayIso();
+      return r.some(j => o.filtro(j) && j.data >= t0 && jst(j).state !== "post");
+    };
+    // O ano de agora some da faixa quando não tem mais nenhum jogo por vir nele (se houver um ano seguinte para mostrar)
+    const atual = dupla && !per ? tempAtual : Y;
+    let anosOk = !anos.includes(atual) || !anos.some(a => a > atual);
+    const carregar = primeira => {
       const n = ++pedido,
         y = ano;
       rows = cache[y] || null;
       draw();
-      if (cache[y]) return;
-      o.buscar(dupla ? y + "-07-01" : y + "-01-01", dupla ? y + 1 + "-06-30" : y + "-12-31")
+      if (cache[y] && !primeira) return;
+      pega(y)
         .then(r => {
-          cache[y] = r || [];
           if (n !== pedido) return;
-          rows = cache[y];
+          rows = r;
           mergeJogos(rows);
-          const t0 = todayIso();
-          const temProx = rows.some(j => o.filtro(j) && j.data >= t0 && jst(j).state !== "post");
           if (aba !== "times") {
-            if (!temProx) aba = "res";
+            if (!temProx(rows)) aba = "res";
             else if (primeira) aba = "prox";
           }
           draw();
-          // Placar ao vivo dos jogos de hoje
-          if (rows.some(j => j.data === t0)) fetchScores(t0).then(draw).catch(() => {});
+          if (rows.some(j => j.data === todayIso())) fetchScores(todayIso()).then(draw).catch(() => {});
         })
         .catch(() => {
           if (n !== pedido) return;
@@ -6025,7 +6030,23 @@
           draw();
         });
     };
-    carregar(true);
+    if (anosOk) carregar(true);
+    else {
+      rows = null;
+      draw();
+      pega(atual)
+        .then(r => {
+          if (!temProx(r)) {
+            anos.splice(anos.indexOf(atual), 1);
+            if (ano === atual) ano = Math.min(...anos.filter(a => a > atual));
+          }
+        })
+        .catch(() => {})
+        .then(() => {
+          anosOk = true;
+          carregar(true);
+        });
+    }
     el.addEventListener("click", e => {
       if (e.target.closest("[data-close]")) {
         closeFull(el);
