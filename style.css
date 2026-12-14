@@ -6942,7 +6942,7 @@ a.tmc:hover * {
 .jdgs span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
 .jdgs b{font-size:13.5px;font-weight:600;color:var(--text)}
 /* escudos escuros (Juventus etc.) visíveis no modo escuro */
-:root:not([data-theme="light"]) .crest.dk img{filter:drop-shadow(.3px 0 0 rgba(255,255,255,.75)) drop-shadow(-.3px 0 0 rgba(255,255,255,.75)) drop-shadow(0 .3px 0 rgba(255,255,255,.75)) drop-shadow(0 -.3px 0 rgba(255,255,255,.75))}
+:root:not([data-theme="light"]) .crest.dk img{filter:drop-shadow(.15px 0 0 rgba(255,255,255,.6)) drop-shadow(-.15px 0 0 rgba(255,255,255,.6)) drop-shadow(0 .15px 0 rgba(255,255,255,.6)) drop-shadow(0 -.15px 0 rgba(255,255,255,.6))}
 
 /* Programação de TV: canais no card da partida e aba Programação (por horário ou por canal) */
 .tvb{display:flex;align-items:center;gap:7px}
@@ -7048,25 +7048,19 @@ a.tmc:hover * {
 :root:not([data-theme="light"]) .crest img[src$="/team/59247/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/5996/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/3009/image"],
-:root:not([data-theme="light"]) .crest img[src$="/team/1977/image"],
-:root:not([data-theme="light"]) .crest img[src$="/team/1968/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/21838/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/39723/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/2742/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/188441/image"],
-:root:not([data-theme="light"]) .crest img[src$="/team/337602/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/135324/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/65676/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/247089/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/304000/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/2504/image"],
-:root:not([data-theme="light"]) .crest img[src$="/team/134/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/274650/image"],
-:root:not([data-theme="light"]) .crest img[src$="/team/3050/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/2058/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/2898/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/1949/image"],
-:root:not([data-theme="light"]) .crest img[src$="/team/1979/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/6982/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/35279/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/21848/image"],
@@ -7078,7 +7072,7 @@ a.tmc:hover * {
 :root:not([data-theme="light"]) .crest img[src$="/team/3212/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/56/image"],
 :root:not([data-theme="light"]) .crest img[src$="/team/2918/image"] {
-  filter: drop-shadow(.3px 0 0 rgba(255,255,255,.75)) drop-shadow(-.3px 0 0 rgba(255,255,255,.75)) drop-shadow(0 .3px 0 rgba(255,255,255,.75)) drop-shadow(0 -.3px 0 rgba(255,255,255,.75));
+  filter: drop-shadow(.15px 0 0 rgba(255,255,255,.6)) drop-shadow(-.15px 0 0 rgba(255,255,255,.6)) drop-shadow(0 .15px 0 rgba(255,255,255,.6)) drop-shadow(0 -.15px 0 rgba(255,255,255,.6));
 }
 :root:not([data-theme="light"]) .crest img[src$="/unique-tournament/17/image"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/23.png"] {
@@ -7094,7 +7088,8 @@ a.tmc:hover * {
 :root:not([data-theme="light"]) .crest img[src$="/unique-tournament/34/image"],
 :root:not([data-theme="light"]) .crest img[src$="/unique-tournament/182/image"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/9.png"],
-:root:not([data-theme="light"]) .crest img[src*="soccer/500/96.png"]{filter:brightness(0) invert(1)}
+:root:not([data-theme="light"]) .crest img[src*="soccer/500/96.png"],
+:root:not([data-theme="light"]) .crest img[src*="leaguelogos/soccer/500/45.png"]{filter:brightness(0) invert(1)}
 :root:not([data-theme="light"]) .crest img[src$="/unique-tournament/52/image"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/2.png"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/2310.png"],
@@ -7245,3 +7240,5 @@ em.live{font-style:normal}
 .jgl.selm .jgr.sel .jgck svg{opacity:1}
 .jgl.selm .jgstar{pointer-events:none}
 .ljl .selbar{margin:6px 0 4px}
+:root:not([data-theme="light"]) .crest img[src$="/team/43/image"]{filter:url(#ctrl-sem-borda)}
+:root:not([data-theme="light"]) .crest img[src$="/team/3050/image"]{filter:url(#ctrl-borda-estrelas)}
