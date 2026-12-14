@@ -9682,9 +9682,10 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   function edgeBack(E, p) {
     if (!E.back || !E.back.length) return;
     p = Math.max(0, Math.min(1, p));
+    const claro = document.documentElement.getAttribute("data-theme") === "light";
     E.back.forEach(b => {
       b.style.transform = `translate3d(${(-28 * (1 - p)).toFixed(2)}%,0,0)`;
-      b.style.filter = `brightness(${(0.45 + 0.55 * p).toFixed(3)})`;
+      b.style.filter = claro ? "" : `brightness(${(0.45 + 0.55 * p).toFixed(3)})`;
     });
   }
 
