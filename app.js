@@ -5795,7 +5795,7 @@
     let sel = !!o.sel;
     const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", sel ? "Seleções" : "Times"]] : []);
     const anos = [];
-    if (dupla) for (let y = tempAtual + (M >= 6 ? 1 : 0); y >= 2026; y--) anos.push(y);
+    if (dupla) for (let y = tempAtual + (M === 6 ? 1 : 0); y >= 2026; y--) anos.push(y);
     else for (let y = Y + 1; y >= ANO_INI; y--) anos.push(y);
     const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button><div class="ljmini">${o.mini}<b>${escapeHtml(o.nome)}</b></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : `<span class="ljfv"></span>`}</div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
     el.classList.add("ljf");
