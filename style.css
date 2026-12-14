@@ -3463,6 +3463,10 @@ div.row.er:active {
     transform: translateX(-28%);
     filter: brightness(0.45);
   }
+  html[data-theme="light"].fopen .shell,
+  html[data-theme="light"].fopen .nav {
+    filter: none;
+  }
 }
 
 @keyframes fslide {
@@ -6726,6 +6730,7 @@ a.tmc:hover * {
 .jdf .jdinfo .pkh{margin:20px 0 4px;padding:0}
 .jdf .anf{justify-content:flex-start}
 .jdf .anf .sfl{margin-left:auto}
+.full.two.inb.jdf .anf{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .jdf .ang{color:var(--text)}
 .jdf .jdgs{padding:0 0 8px;margin:-6px 0 0 60px;font-size:13.5px;color:var(--muted)}
 .jdf .jdgs > div{display:flex;flex-direction:column;gap:3px}
@@ -7074,10 +7079,6 @@ a.tmc:hover * {
 :root:not([data-theme="light"]) .crest img[src$="/team/2918/image"] {
   filter: drop-shadow(.15px 0 0 rgba(255,255,255,.6)) drop-shadow(-.15px 0 0 rgba(255,255,255,.6)) drop-shadow(0 .15px 0 rgba(255,255,255,.6)) drop-shadow(0 -.15px 0 rgba(255,255,255,.6));
 }
-:root:not([data-theme="light"]) .crest img[src$="/unique-tournament/17/image"],
-:root:not([data-theme="light"]) .crest img[src*="soccer/500/23.png"] {
-  filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);
-}
 .ljfh{font-size:16px;font-weight:700;padding:22px 0 2px}
 .jdf .ftop .jdtop{color:var(--muted);transition:color .2s ease,transform .2s ease}
 .jdf .ftop .jdtop.on{color:#d9a400}
@@ -7085,6 +7086,8 @@ a.tmc:hover * {
 .full.under,.full.under .fbox,.full.under .wrap,.full.under .foot{animation:none !important}
 .jgr .agrt:has(.jghr){flex-direction:column;gap:2px}
 .jgr .agrt .jghr{font-size:12px;line-height:1.1}
+:root:not([data-theme="light"]) .crest img[src$="/unique-tournament/17/image"],
+:root:not([data-theme="light"]) .crest img[src*="soccer/500/23.png"],
 :root:not([data-theme="light"]) .crest img[src$="/unique-tournament/34/image"],
 :root:not([data-theme="light"]) .crest img[src$="/unique-tournament/182/image"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/9.png"],
@@ -7095,8 +7098,6 @@ a.tmc:hover * {
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/2310.png"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/20296.png"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/18.png"]{filter:url(#ctrl-preto-branco)}
-:root:not([data-theme="light"]) .crest:has(img[src$="/unique-tournament/17/image"])::before{content:"";position:absolute;inset:0;background:#fff;pointer-events:none;clip-path:polygon(35.8% 27.5%, 50.0% 23.3%, 60.0% 23.3%, 70.0% 27.5%, 74.2% 33.3%, 76.3% 40.0%, 75.3% 50.0%, 76.3% 60.0%, 75.0% 66.7%, 69.2% 70.0%, 62.5% 69.2%, 57.5% 61.7%, 53.3% 51.7%, 41.7% 40.8%, 37.0% 34.2%)}
-:root:not([data-theme="light"]) .crest img[src$="/unique-tournament/17/image"]{position:relative}
 .mcal.mc2{padding:0 0 12px}
 .mc2 .h{display:flex;align-items:center;justify-content:space-between;padding:0 var(--px);margin-bottom:4px}
 .mc2 .h b{flex:1;text-align:center;font-size:16px;font-weight:700}
