@@ -6117,7 +6117,6 @@
   const desempateDe = sl => ((DESEMPATE.find(x => x[0].test(sl)) || [0, ["Saldo de gols", "Gols marcados"]])[1]);
 
   let TAB_VISTA = "s";
-  const vistaHtml = () => `<div class="tbvis" role="group" aria-label="Jeito de ver a tabela">${[["s", "Simplificada"], ["c", "Compacta"]].map(x => `<button class="tf${TAB_VISTA === x[0] ? " on" : ""}" type="button" data-tbv="${x[0]}" aria-pressed="${TAB_VISTA === x[0]}">${x[1]}</button>`).join("")}</div>`;
 
   function lerTabela(r, sl) {
     const ch = (r && r.children) || [];
@@ -6287,7 +6286,7 @@
         const v = vivo[l.id];
         return `<div class="tbr${dest.includes(l.id) ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(l.id)}" data-tn="${escapeHtml(l.n)}"><span class="tbp num${TAB_OPT.zonas && l.z ? " z" + l.z : ""}">${l.pos}</span><span class="tbt">${jogoCrest(l.n, jlogo(l.id, ""), l.id)}<em>${escapeHtml(l.n)}</em>${v ? `<i class="tblv num" ${v.j ? `data-jgo="${escapeHtml(v.j)}"` : ""}>${escapeHtml(v.g)}</i>` : ""}</span><span class="num">${l.j}</span><span class="num tbvd">${l.v}</span><span class="num tbvd">${l.e}</span><span class="num tbvd">${l.d}</span><span class="num tbgl">${l.gp}</span><span class="num tbgl">${l.gc}</span><span class="num">${sgTxt(l.gp - l.gc)}</span><b class="num">${l.pts}</b></div>`;
       };
-      return `${g.nome && !o.semTitulo ? `<div class="tbg">${escapeHtml(g.nome)}</div>` : ""}<div class="tb ${(o.vista || TAB_VISTA) === "c" ? "vc" : "vs"}${o.trecho ? " tbc" : ""}"><div class="tbr tbh"><span>#</span><span class="tbt">${sel ? "Seleção" : "Time"}</span><span>J</span><span class="tbvd">V</span><span class="tbvd">E</span><span class="tbvd">D</span><span class="tbgl">GP</span><span class="tbgl">GC</span><span>SG</span><b>P</b></div>${ls.map(row).join("")}</div>`;
+      return `${g.nome && !o.semTitulo ? `<div class="tbg">${escapeHtml(g.nome)}</div>` : ""}<div class="tb ${(o.vista || TAB_VISTA) === "c" ? "vc" : "vs"}${o.trecho ? " tbc" : ""}"><div class="tbr tbh"><span>#</span><span class="tbt">${sel ? "Seleção" : "Time"}${!o.vista ? `<button class="tbvi" type="button" data-tbv="${TAB_VISTA === "c" ? "s" : "c"}" aria-label="${TAB_VISTA === "c" ? "Ver menos números" : "Ver mais números"}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></button>` : ""}</span><span>J</span><span class="tbvd">V</span><span class="tbvd">E</span><span class="tbvd">D</span><span class="tbgl">GP</span><span class="tbgl">GC</span><span>SG</span><b>P</b></div>${ls.map(row).join("")}</div>`;
     };
     const corpo = grupos.map(g => (grupos.length > 1 && !o.trecho ? `<div>${bloco(g)}</div>` : bloco(g))).join("");
     if (!corpo) return "";
@@ -6442,10 +6441,10 @@
         const subs = [gr.grupos.length ? ["cl", "Classificação"] : null, ch ? ["ck", "Mata-mata"] : null].filter(Boolean);
         if (!subs.some(x => x[0] === tabSub)) tabSub = subs[0][0];
         const fav = (state.teams || []).filter(t => isFavTeam(t.name, t.eid)).map(t => String(t.eid));
-        const chips = subs.length > 1 || tabSub === "cl" ? `<div class="tbbar${subs.length > 1 ? "" : " so"}">${subs.length > 1 ? `<div class="pjd tbsub">${subs.map(x => `<button class="tf${tabSub === x[0] ? " on" : ""}" type="button" data-tbs="${x[0]}">${x[1]}</button>`).join("")}</div>` : ""}${tabSub === "cl" ? vistaHtml() : ""}</div>` : "";
+        const chips = subs.length > 1 ? `<div class="tbbar"><div class="pjd tbsub">${subs.map(x => `<button class="tf${tabSub === x[0] ? " on" : ""}" type="button" data-tbs="${x[0]}">${x[1]}</button>`).join("")}</div></div>` : "";
         return chips + (tabSub === "cl" ? tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, sl: o.tab, dest: fav }) : chaveHtml(ch, sel));
       }
-      return `<div class="tbbar so">${vistaHtml()}</div><div class="tbtm">` + tabDeTime()
+      return `<div class="tbtm">` + tabDeTime()
         .map(({ sl, g }) => {
           const gr = tabelaViva([g], sl);
           const nm = ligaNome(sl);

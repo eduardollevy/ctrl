@@ -7279,8 +7279,6 @@ em.live{font-style:normal}
 .tbdl i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pill);color:var(--ic);font-style:normal;font-size:11.5px;font-weight:700}
 .tbbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;margin:4px 0 6px}
 .tbbar .tbsub{margin:0}
-.tbvis{display:flex;gap:2px;flex:none;margin-left:auto}
-.tbvis .tf{height:28px;padding:0 9px;font-size:12.5px}
 .jdir.jdtb .tbbar{margin:0 0 4px}
 .jdir.jdtb .tbbar>span{font-size:12.5px;color:var(--muted)}
 .tbsub{display:flex;gap:6px;margin:4px 0 6px}
@@ -7301,7 +7299,6 @@ em.live{font-style:normal}
   .tb.vc .tbt .crest{display:inline-grid}
   .tb.vc .tbr .tbt{gap:10px;padding-left:0}
   .tb.vc .tblv{margin-left:-4px}
-  .tbvis,.tbbar.so{display:none}
 }
 .ck{--w:168px;--gap:24px;overflow-x:auto;overflow-y:hidden;margin:4px calc(-1 * var(--px)) 0;padding:0 var(--px) 10px;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:none}
 .ck::-webkit-scrollbar{display:none}
@@ -7374,3 +7371,7 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .ljt::-webkit-scrollbar{display:none}
 .agtm>span:not(.crest){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media (max-width:360px){.ljt{gap:2px}.ljt .tf{padding:0 7px}}
+.tbh .tbt{display:flex;align-items:center}
+.tbvi{display:inline-grid;place-items:center;width:26px;height:22px;margin-left:6px;padding:0;border:0;border-radius:6px;background:none;color:var(--ic);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tbvi:active{opacity:.6}
+@media (min-width:900px){.tbvi{display:none}}
