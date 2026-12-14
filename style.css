@@ -7261,8 +7261,8 @@ em.live{font-style:normal}
 .tbp{position:relative;padding-left:6px;font-size:13px;color:var(--muted);font-weight:500}
 .tbr.tbh>span:first-child{padding-left:6px}
 .tbp[class*=" z"]::before{content:"";position:absolute;left:0;top:50%;width:3px;height:22px;margin-top:-11px;border-radius:0 3px 3px 0;background:var(--zc)}
-.z1{--zc:#2f6feb}.z2{--zc:#8fb4ff}.z3{--zc:#a594f9}.z4{--zc:#7d889e}.z8{--zc:#ff9a9e}.z9{--zc:#e5484d}
-:root[data-theme="light"] .z2{--zc:#6f9df0}:root[data-theme="light"] .z3{--zc:#8572e8}:root[data-theme="light"] .z4{--zc:#97a0b2}:root[data-theme="light"] .z8{--zc:#f08a8f}:root[data-theme="light"] .z9{--zc:#c8343a}
+.z1{--zc:#2f5bea}.z2{--zc:#8cc8ff}.z3{--zc:#ff8a1f}.z4{--zc:#ffd451}.z5{--zc:#a274ff}.z6{--zc:#e2d0ff}.z7{--zc:#e45fb5}.z8{--zc:#ff8f8f}.z9{--zc:#8f1828}.z10{--zc:#8a8f98}
+:root[data-theme="light"] .z1{--zc:#1e3a9e}:root[data-theme="light"] .z2{--zc:#5ca8f7}:root[data-theme="light"] .z3{--zc:#ea6d0c}:root[data-theme="light"] .z4{--zc:#f2b705}:root[data-theme="light"] .z5{--zc:#7433e0}:root[data-theme="light"] .z6{--zc:#c2a3f5}:root[data-theme="light"] .z7{--zc:#d23f9f}:root[data-theme="light"] .z8{--zc:#ff7a7a}:root[data-theme="light"] .z9{--zc:#5e0b17}:root[data-theme="light"] .z10{--zc:#8a8f98}
 .tbr .tbt{display:flex;align-items:center;gap:10px;min-width:0;text-align:left}
 .tbr .tbt .crest{flex:none}
 .tbr .tbt em{font-style:normal;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

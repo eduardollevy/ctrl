@@ -6019,8 +6019,9 @@
   const TAB_OPT = { zonas: true, desempate: true, vivo: true, card: true, time: true };
   let TABG = {};
   try {
-    TABG = JSON.parse(localStorage.getItem("ctrl.tabelas2") || "{}") || {};
+    TABG = JSON.parse(localStorage.getItem("ctrl.tabelas3") || "{}") || {};
     localStorage.removeItem("ctrl.tabelas");
+    localStorage.removeItem("ctrl.tabelas2");
   } catch (e) {}
   const tabBusca = {};
 
@@ -6028,7 +6029,7 @@
     try {
       const k = Object.keys(TABG).sort((a, b) => TABG[b].t - TABG[a].t);
       k.slice(40).forEach(x => delete TABG[x]);
-      localStorage.setItem("ctrl.tabelas2", JSON.stringify(TABG));
+      localStorage.setItem("ctrl.tabelas3", JSON.stringify(TABG));
     } catch (e) {}
   }
 
@@ -6069,12 +6070,12 @@
     "conference league qualifying": "Qualificação da Conference League",
     "conference league": "Conference League",
     promotion: "Acesso",
-    "promotion playoffs": "Repescagem de acesso",
-    "promotion playoff": "Repescagem de acesso",
+    "promotion playoffs": "Playoff de acesso",
+    "promotion playoff": "Playoff de acesso",
     relegation: "Rebaixamento",
     relegated: "Rebaixamento",
-    "relegation playoff": "Repescagem contra o rebaixamento",
-    "relegation playoffs": "Fase contra o rebaixamento",
+    "relegation playoff": "Playoff contra o rebaixamento",
+    "relegation playoffs": "Playoff contra o rebaixamento",
     "qualifies for round of 16": "Oitavas de final",
     "knockout phase playoffs - seeded": "Playoffs como cabeça de chave",
     "knockout phase playoffs - unseeded": "Playoffs",
@@ -6083,6 +6084,29 @@
     "european playoffs": "Playoffs europeus",
     "qualifies for mls cup playoffs - round one best-of-3 series": "Playoffs (primeira fase)",
     "qualifies for mls cup playoffs - wild card matches": "Playoffs (repescagem)"
+  };
+  const ZONA_Z = {
+    "champions league": 1,
+    "qualifies for round of 16": 1,
+    promotion: 1,
+    "championship playoffs": 1,
+    "qualifies for mls cup playoffs - round one best-of-3 series": 1,
+    "champions league qualifying": 2,
+    "knockout phase playoffs - seeded": 2,
+    "promotion playoffs": 2,
+    "promotion playoff": 2,
+    "qualifies for mls cup playoffs - wild card matches": 2,
+    "europa league": 3,
+    "knockout phase playoffs - unseeded": 3,
+    "european playoffs": 3,
+    "europa league qualifying": 4,
+    "conference league": 5,
+    "conference league qualifying": 6,
+    "relegation playoff": 8,
+    "relegation playoffs": 8,
+    relegation: 9,
+    relegated: 9,
+    eliminated: 10
   };
   function zonasDe(linhas) {
     const zd = l => String(l.zd || "").replace(/#+$/, "").trim().toLowerCase();
@@ -6099,7 +6123,7 @@
       if (!d) return;
       const lista = /relegat|eliminat/.test(d) ? baixo : cima;
       if (!lista.includes(d)) lista.push(d);
-      l.z = lista === cima ? Math.min(4, cima.indexOf(d) + 1) : /playoff/.test(d) ? 8 : 9;
+      l.z = ZONA_Z[d] || (lista === cima ? 7 : /playoff/.test(d) ? 8 : 9);
     });
     return linhas;
   }
