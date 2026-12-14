@@ -1956,12 +1956,21 @@
         d = y ? e.deltaY : e.deltaX;
       if (!d) return;
       const se = document.scrollingElement;
+      let preso = false;
       for (let el = e.target instanceof Element ? e.target : null; el; el = el.parentElement) {
         const max = y ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
-        const rolavel = max > 1 && (el === se || /auto|scroll|overlay/.test(y ? getComputedStyle(el).overflowY : getComputedStyle(el).overflowX));
+        const ov = el === se ? "auto" : y ? getComputedStyle(el).overflowY : getComputedStyle(el).overflowX;
+        const rolavel = max > 1 && /auto|scroll|overlay/.test(ov);
+        if (max > 1 && /hidden|clip/.test(ov)) preso = true;
         if (rolavel) {
           const p = y ? el.scrollTop : el.scrollLeft;
-          if ((d < 0 && p > 0.5) || (d > 0 && p < max - 0.5)) return;
+          if ((d < 0 && p > 0.5) || (d > 0 && p < max - 0.5)) {
+            if (!preso) return;
+            e.preventDefault();
+            const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? (y ? el.clientHeight : el.clientWidth) : 1;
+            el.scrollBy(y ? { top: d * k } : { left: d * k });
+            return;
+          }
         }
         if (el === se || el.matches(".full,.ovl,.confirm-overlay,.pfcrop")) break;
       }
