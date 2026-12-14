@@ -5543,6 +5543,7 @@
       ano = Number(todayIso().slice(0, 4)),
       pedido = 0;
     const cache = {};
+    const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", "Times"]] : []);
     const anos = [];
     for (let y = Number(todayIso().slice(0, 4)) + 1; y >= ANO_INI; y--) anos.push(y);
     const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button><div class="ljmini">${o.mini}<b>${escapeHtml(o.nome)}</b></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : `<span class="ljfv"></span>`}</div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
@@ -5575,10 +5576,21 @@
       const all = (rows || []).filter(o.filtro);
       const fut = all.filter(j => j.data >= t0 && jst(j).state !== "post").sort((a, b) => ord(a).localeCompare(ord(b)));
       const pas = all.filter(j => !fut.includes(j)).sort((a, b) => ord(b).localeCompare(ord(a)));
-      el.querySelector(".ljt").innerHTML = [["prox", "Próximos"], ["res", "Resultados"]].map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
+      el.querySelector(".ljt").innerHTML = ABAS.map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
       const list = aba === "prox" ? fut : pas;
       const box = el.querySelector(".ljl");
-      if (!rows) box.innerHTML = `<div class="empty">Carregando jogos...</div>`;
+      if (!rows) box.innerHTML = `<div class="empty">Carregando ${aba === "times" ? "times" : "jogos"}...</div>`;
+      else if (aba === "times") {
+        const tm = new Map();
+        all.forEach(j => {
+          [[j.mandante_id, j.mandante, j.mandante_logo], [j.visitante_id, j.visitante, j.visitante_logo]].forEach(([id, n, lg]) => id && n && !isTbd(n) && !tm.has(String(id)) && tm.set(String(id), { id: String(id), n, lg }));
+        });
+        const ts = [...tm.values()].sort((a, b) => a.n.localeCompare(b.n, "pt"));
+        box.innerHTML = ts.length ? `<div class="aglist jgl">${ts.map(t => {
+          const on = timeFav(t.n, t.id);
+          return `<div class="jgr${on ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
+        }).join("")}</div>` : `<div class="empty">Nenhum time em ${ano}.</div>`;
+      }
       else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + ano + "." : "Nenhum resultado em " + ano + "."}</div>`;
       else {
         const rw = j => jogoRow(j, false, "", true);
@@ -5617,8 +5629,10 @@
           mergeJogos(rows);
           const t0 = todayIso();
           const temProx = rows.some(j => o.filtro(j) && j.data >= t0 && jst(j).state !== "post");
-          if (!temProx) aba = "res";
-          else if (primeira) aba = "prox";
+          if (aba !== "times") {
+            if (!temProx) aba = "res";
+            else if (primeira) aba = "prox";
+          }
           draw();
           // Placar ao vivo dos jogos de hoje
           if (rows.some(j => j.data === t0)) fetchScores(t0).then(draw).catch(() => {});
@@ -5654,14 +5668,30 @@
         anim = novo > ano ? "l" : "r";
         topo = true;
         ano = novo;
-        aba = ano < Number(todayIso().slice(0, 4)) ? "res" : "prox";
+        if (aba !== "times") aba = ano < Number(todayIso().slice(0, 4)) ? "res" : "prox";
         carregar(false);
+        return;
+      }
+      const tf = e.target.closest("[data-tfv]");
+      if (tf) {
+        e.stopPropagation();
+        const tn = teamNameOf(tf.dataset.tfn, tf.dataset.tfv);
+        const l = state.favTeams || [];
+        state.favTeams = l.some(n => normTeam(n) === normTeam(tn)) ? l.filter(n => normTeam(n) !== normTeam(tn)) : [...l, tn];
+        autoAgenda();
+        persist();
+        const on = timeFav(tf.dataset.tfn, tf.dataset.tfv);
+        tf.closest(".jgr").classList.toggle("on", on);
+        tf.innerHTML = STAR(on);
+        tf.setAttribute("aria-label", on ? "Tirar dos favoritos" : "Favoritar");
+        starPop(tf, on);
         return;
       }
       const lt = e.target.closest("[data-lt]");
       if (lt) {
         if (lt.dataset.lt === aba) return;
-        anim = lt.dataset.lt === "res" ? "r" : "l";
+        const ix = k => ABAS.findIndex(x => x[0] === k);
+        anim = ix(lt.dataset.lt) > ix(aba) ? "r" : "l";
         topo = true;
         aba = lt.dataset.lt;
         draw();
@@ -5723,6 +5753,7 @@
       logo: compLogo(compRowOf(sl), 56, true),
       mini: compLogo(compRowOf(sl), 22, true),
       liga: false,
+      times: true,
       fav: {
         on: () => (state.favComps || []).includes(sl),
         toggle: () => {
@@ -5734,6 +5765,11 @@
       filtro: j => j.slug === sl,
       buscar: (de, ate) => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").eq("slug", sl).gte("data", de).lte("data", ate)) : Promise.resolve(JOGOS.filter(j => j.slug === sl && j.data >= de && j.data <= ate)))
     });
+  }
+
+  function timeFav(name, eid) {
+    const tn = teamNameOf(name, eid);
+    return (state.favTeams || []).some(n => normTeam(n) === normTeam(tn));
   }
 
   function openTimeJogos(eid, name) {
