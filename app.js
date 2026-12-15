@@ -6128,6 +6128,45 @@
     return linhas;
   }
   const zonaPt = d => ZONA_PT[String(d || "").replace(/#+$/, "").trim().toLowerCase()] || d || "";
+  const ZONA_TIPO = {
+    cl: ["Champions League", 1],
+    clq: ["Qualificação da Champions League", 2],
+    el: ["Europa League", 3],
+    elq: ["Qualificação da Europa League", 4],
+    ecl: ["Conference League", 5],
+    eclq: ["Qualificação da Conference League", 6],
+    eupo: ["Playoffs europeus", 7],
+    titulo: ["Fase final pelo título", 1],
+    oitavas: ["Oitavas de final", 1],
+    po: ["Playoffs", 2],
+    elim: ["Eliminado", 10],
+    acesso: ["Acesso", 1],
+    acessopo: ["Playoff de acesso", 2],
+    acle: ["Liga dos Campeões da AFC", 1],
+    acleq: ["Qualificação da Liga dos Campeões da AFC", 2],
+    acl2: ["Liga dos Campeões da AFC Two", 3],
+    golfo: ["Liga dos Campeões do Golfo", 4],
+    mlspo: ["Playoffs", 1],
+    mlswc: ["Repescagem dos playoffs", 2],
+    quartas: ["Quartas de final", 1],
+    quad: ["Quadrangulares", 1],
+    quadreb: ["Quadrangular contra o rebaixamento", 8],
+    rebpo: ["Playoff contra o rebaixamento", 8],
+    reb: ["Rebaixamento", 9]
+  };
+  function zonasFixas(grupos, sl) {
+    const lg = LIGAS.find(x => x.slug === sl);
+    const fx = lg && lg.zonas && Array.isArray(lg.zonas.faixas) ? lg.zonas.faixas : null;
+    if (!fx) return grupos;
+    return grupos.map(g => ({
+      nome: g.nome,
+      linhas: g.linhas.map((l, i) => {
+        const f = fx.find(a => i + 1 >= a[0] && i + 1 <= a[1] && ZONA_TIPO[a[2]]);
+        const t = f ? ZONA_TIPO[f[2]] : null;
+        return Object.assign({}, l, { z: t ? t[1] : 0, zt: t ? t[0] : "" });
+      })
+    }));
+  }
 
   const DESEMPATE = [
     [/^eng\.|^ger\.|^ned\.|^sco\.|^tur\.|^bel\.|^gre\.|^por\./, ["Saldo de gols", "Gols marcados", "Confronto direto"]],
@@ -6241,6 +6280,7 @@
   }
 
   function tabelaViva(grupos, sl) {
+    grupos = zonasFixas(grupos, sl);
     const vivo = {};
     if (!TAB_OPT.vivo) return { grupos, vivo };
     const js = JOGOS.filter(j => j.slug === sl && jst(j).state === "in");
