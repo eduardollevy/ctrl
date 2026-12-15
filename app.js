@@ -3235,7 +3235,7 @@
   document.addEventListener(
     "click",
     e => {
-      if (isDesk() && e.target.closest && e.target.closest(".sb [data-t]")) document.querySelectorAll("#layer .full.ljf:not(.out),#layer .full.jdf:not(.out)").forEach(closeFull);
+      if (isDesk() && e.target.closest && e.target.closest(".sb [data-t]")) [...document.querySelectorAll("#layer .ovl:not(.out) [data-x],#layer .full:not(.out) [data-close]")].reverse().forEach(b => b.click());
     },
     true
   );
@@ -8474,7 +8474,8 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const card = (attr, val, on, logo, name, sl) => `<button class="fvb${on ? " on" : ""}${selOn ? " selm" : ""}${sl ? " sel" : ""}" type="button" ${attr}="${escapeHtml(val)}"><span class="fvck">${icon("check", 13)}</span><span class="fvst">${STAR(on)}</span><span class="fvlg">${logo}</span><small>${escapeHtml(name)}</small></button>`;
       const grade = (l, f) => {
         const b = [];
-        for (let i = 0; i < l.length; i += 36) b.push(l.slice(i, i + 36));
+        const n = isDesk() ? l.length || 1 : 36;
+        for (let i = 0; i < l.length; i += n) b.push(l.slice(i, i + n));
         return b.map((x, i) => `<div class="fvg${i < b.length - 1 ? " blk" : ""}">${x.map(f).join("")}</div>`).join("");
       };
       const cname = l => {

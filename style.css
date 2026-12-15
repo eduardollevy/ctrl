@@ -4857,7 +4857,7 @@ html {
       z-index 0s 0.4s;
   }
   .sb.peek {
-    z-index: 65;
+    z-index: 75;
     width: 220px;
     box-shadow: var(--peek);
     transition:
@@ -6836,7 +6836,7 @@ a.tmc:hover * {
 .fvh{display:flex;align-items:center;gap:8px;margin:18px var(--px) 10px;font-size:14px;font-weight:700}
 .cpf .srch + .fvh{margin-top:14px}
 .fvhl{font:inherit;font-size:14px;font-weight:700;color:var(--text);background:none;border:0;padding:0;cursor:pointer;text-align:left}
-@media (min-width:900px){.fvg{grid-template-columns:repeat(4,minmax(0,1fr))}.fvg.blk{contain-intrinsic-size:auto 1140px}}
+@media (min-width:900px){.fvg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* segurar para confirmar */
 .row.hold{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
 .row.hold > *{position:relative;z-index:1}
@@ -7419,3 +7419,57 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
   html.fundo-off .shell,html.fundo-off .nav{visibility:hidden}
 }
 .natdt{position:fixed;left:50%;top:50%;width:1px;height:1px;padding:0;border:0;margin:0;opacity:0;font-size:16px;pointer-events:none;transform:translate(-50%,-50%)}
+@media (min-width:900px){
+  :root #layer .full,:root #layer .ovl:not(.pop){left:var(--sbw);top:0;right:0;bottom:0;background:var(--bg);display:block;animation:fade .2s ease}
+  :root #layer .full.out,:root #layer .ovl.out:not(.pop){animation:fadeOut .18s ease forwards}
+  :root #layer .full .fbox,:root #layer .ovl:not(.pop) .sheet{--px:32px;width:100%;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;animation:none;display:flex;flex-direction:column}
+  :root #layer .ovl.out:not(.pop) .sheet{animation:none}
+  :root #layer .full:not(.ljf):not(.jdf) .wrap,:root #layer .full:not(.ljf):not(.jdf) .foot{max-width:1180px;width:100%;margin:0 auto}
+  :root #layer .full:not(.ljf):not(.jdf) .wrap > .top.ftop{padding:18px var(--px) 14px !important}
+  :root #layer .full:not(.ljf):not(.jdf) .ftop .ttl{font-size:22px}
+  :root #layer .full:not(.ljf):not(.jdf) .foot{flex-direction:row;justify-content:flex-end;padding:16px var(--px) 28px}
+  :root #layer .full:not(.ljf):not(.jdf) .foot .btn,:root #layer .ovl:not(.pop) .shf .btn,:root #layer .ovl:not(.pop) .mvs > .btn{width:auto;min-width:220px;padding-left:28px;padding-right:28px}
+  :root #layer .ovl:not(.pop) .sheet > *{width:100%;max-width:1180px;margin-left:auto;margin-right:auto}
+  :root #layer .ovl:not(.pop) .sheet .hd{gap:20px;padding:18px var(--px) 14px;border-bottom:0}
+  :root #layer .ovl:not(.pop) .sheet .hd h2{font-size:22px}
+  :root #layer .ovl:not(.pop) .sheet > .ls,:root #layer .ovl:not(.pop) .sheet > .tgl{flex:1;overflow-y:auto}
+  :root #layer .ovl:not(.pop) .sheet .shf{flex-direction:row;justify-content:flex-end;padding:16px var(--px) 28px}
+  :root #layer .ovl:not(.pop) .sheet .si{padding-left:var(--px);padding-right:var(--px)}
+  :root #layer .ovl:not(.pop) .sheet .srch{margin-left:var(--px);margin-right:var(--px);max-width:520px}
+  :root #layer .full:has(#pf-top) .wrap{display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:48px;align-items:start}
+  :root #layer .full:has(#pf-top) .wrap > .ftop{grid-column:1 / -1}
+  :root #layer .full:has(#pf-top) #pf-top{grid-row:2 / span 2;padding:8px 0 0 var(--px)}
+  :root #layer .full:has(#pf-top) .pf-fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;padding-right:var(--px)}
+  :root #layer .full:has(#pf-top) .pf-fg .fc{padding-left:0;padding-right:0;grid-column:auto}
+  :root #layer .full:has(#pf-top) .pf-grp{margin-right:var(--px);margin-top:10px}
+  :root #layer .full:has(#pf-top) .pf-grp .row{padding-left:0;padding-right:0;background-size:100% 1px}
+  :root #layer .sheet:has(#pw-1) .mvs .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+  :root #layer .sheet:has(#pw-1) .mvs{display:flex;flex-direction:column;align-items:flex-end;padding:8px var(--px)}
+  :root #layer .sheet:has(#pw-1) .mvs .fg{width:100%;margin-bottom:18px}
+  :root #layer .sheet:has(#pw-1) .mvs .fc{padding-left:0;padding-right:0}
+  :root #layer .sheet .tgcards{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;padding:8px var(--px) 24px}
+  :root #layer .sheet:has(#tg-p) .tge{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:40px;align-items:start;padding:8px var(--px) 0}
+  :root #layer .sheet:has(#tg-p) .tge > *{grid-column:2}
+  :root #layer .sheet:has(#tg-p) #tg-p{grid-column:1;grid-row:1 / span 4;margin:0;padding:48px 0;min-height:260px;justify-content:center}
+  :root #layer .sheet:has(#tg-p) .shf{max-width:1180px}
+  :root #layer .sheet:has(#mt-n) .tge{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:end;padding:8px var(--px) 0}
+  :root #layer .sheet:has(#mt-n) .tge > p.fk{grid-column:2;grid-row:1;align-self:start;margin:0}
+  :root #layer .sheet:has(#mt-n) .tge > .tgn{grid-column:1;grid-row:1 / span 2}
+  :root #layer .sheet:has(#mt-n) .tge > .seg3{grid-column:2;grid-row:2}
+  :root #layer .ovl:not(.pop) .sheet > .ls:not(.tgpick){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:40px;align-content:start;padding:0 var(--px)}
+  :root #layer .ovl:not(.pop) .sheet > .ls:not(.tgpick) > *{grid-column:auto}
+  :root #layer .ovl:not(.pop) .sheet > .ls:not(.tgpick) > .pkh,:root #layer .ovl:not(.pop) .sheet > .ls:not(.tgpick) > .empty,:root #layer .ovl:not(.pop) .sheet > .ls:not(.tgpick) > .si.dis,:root #layer .ovl:not(.pop) .sheet > .ls:not(.tgpick) > [data-new]{grid-column:1 / -1}
+  :root #layer .ovl:not(.pop) .sheet > .ls:not(.tgpick) .si{padding-left:0;padding-right:0}
+  :root #layer .ovl:not(.pop) .sheet > .ls:not(.tgpick) .pkh{padding-left:0;padding-right:0}
+  :root #layer .ovl:not(.pop) .sheet .aglist.insheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px;padding:0 var(--px)}
+  :root #layer .full.cpf #fv-l{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:20px;align-items:center;padding:0 var(--px)}
+  :root #layer .full.cpf #fv-l > *{grid-column:1 / -1;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+  :root #layer .full.cpf #fv-l > .cpseg{grid-column:1;width:280px;margin:0}
+  :root #layer .full.cpf #fv-l > .srch{grid-column:2;max-width:none;margin:0}
+  :root #layer .full.cpf .fvg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  :root #layer .full.two.inb .wrap{max-width:1180px}
+  :root #layer .full.two.inb .blk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:44px;align-items:start;align-content:start;padding-left:var(--px);padding-right:var(--px)}
+  :root #layer .full.two.inb .blk > #an-h{grid-column:1;grid-row:1}
+  :root #layer .full.two.inb .blk > #f-grid{grid-column:2;grid-row:1;margin-top:0}
+  :root #layer .full.two.inb .blk > .anfx{grid-column:2;grid-row:2}
+}
