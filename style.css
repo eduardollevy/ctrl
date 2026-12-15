@@ -7324,6 +7324,7 @@ em.live{font-style:normal}
 @media (min-width:900px){
   .tb.vs .tbr,.tb.vc .tbr{grid-template-columns:36px minmax(0,1fr) repeat(6,44px) 52px 44px;column-gap:2px;min-height:36px;font-size:14.5px}
   .tb.vs .tbvd,.tb.vc .tbvd,.tb.vs .tbgl,.tb.vc .tbgl{display:block}
+  .tb.tbc.vs .tbr,.tb.tbc.vc .tbr{grid-template-columns:36px minmax(0,1fr) repeat(4,44px) 52px 44px}
   .tb.vc .tbt .crest{display:inline-grid}
   .tb.vc .tbr .tbt{gap:10px;padding-left:0}
   .tb.vc .tblv{margin-left:-4px}
@@ -7368,7 +7369,7 @@ em.live{font-style:normal}
   .full.jdf .jdc2 .jdinfo,.full.jdf .jdc2 .jdir{margin-top:0;padding-top:0}
   .full.jdf .jdc2 .tbbar{flex-wrap:nowrap;min-height:24px;padding-bottom:14px;margin:0 0 6px;border-bottom:1px solid var(--line)}
   .full.jdf .jdc2 .tbbar>span{font-size:14px;line-height:24px}
-  .full.jdf .jdc2 .tb .tbr{grid-template-columns:36px minmax(110px,1fr) repeat(6,minmax(26px,44px)) minmax(32px,52px) minmax(30px,44px)}
+  .full.jdf .jdc2 .tb .tbr{grid-template-columns:36px minmax(110px,1fr) repeat(4,minmax(26px,44px)) minmax(32px,52px) minmax(30px,44px)}
   .ljf .ljid{grid-template-columns:auto auto auto minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"c n a e";column-gap:12px;padding:14px 32px 22px}
   .ljf .ljid .crest{--s:64px !important}
   .ljf .ljid > b{font-size:22px}
