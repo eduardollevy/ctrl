@@ -6968,6 +6968,7 @@ a.tmc:hover * {
 .ljf .ljl > .ljfh:first-child{padding-top:0}
 .ljf .ljl > .empty:first-child{padding-top:26px}
 .ljf .ljl > .tbw:first-child{margin-top:-10px}
+.ljf .ljl > .aglist:first-child{margin-top:-12px}
 @media (min-width:900px){.ljf .ljt,.ljf .ljl,.ljf .ljid{padding-left:20px;padding-right:20px}}
 
 /* Cartão vermelho ao lado do nome do time (com número quando for mais de um) */
@@ -7267,13 +7268,6 @@ em.live{font-style:normal}
 .selft .selfr{display:flex;gap:10px}
 .selft .btn{flex:1;height:48px}
 .selft .btn:disabled{opacity:.4}
-.jgr .jgck{display:none;flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line2);place-items:center;color:#fff;margin-right:10px}
-.jgl.selm .jgr .jgck{display:grid}
-.jgl.selm .jgr .jgck svg{opacity:0}
-.jgl.selm .jgr.sel .jgck{background:var(--acc);box-shadow:none}
-.jgl.selm .jgr.sel .jgck svg{opacity:1}
-.jgl.selm .jgstar{pointer-events:none}
-.ljl .selbar{margin:6px 0 4px}
 :root:not([data-theme="light"]) .crest img[src$="/team/43/image"]{filter:url(#ctrl-sem-borda)}
 :root:not([data-theme="light"]) .crest img[src$="/team/3050/image"]{filter:url(#ctrl-borda-estrelas)}
 .tb{display:flex;flex-direction:column;margin:6px 0 4px}
