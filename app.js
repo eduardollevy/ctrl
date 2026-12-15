@@ -2053,6 +2053,40 @@
     document.body.scrollTop = 0;
   }
 
+  const CVB_SC = new WeakSet();
+  function fixaBlocos(sc) {
+    if (!sc) return;
+    const fixa = () => {
+      const bs = sc.querySelectorAll(".cvb");
+      if (!bs.length) return;
+      const r = sc.getBoundingClientRect(),
+        lim = r.bottom + r.height / 4;
+      bs.forEach(b => b.getBoundingClientRect().top < lim && b.classList.remove("cvb"));
+    };
+    fixa();
+    if (CVB_SC.has(sc)) return;
+    CVB_SC.add(sc);
+    let raf = 0;
+    sc.addEventListener(
+      "scroll",
+      () => {
+        if (!raf)
+          raf = requestAnimationFrame(() => {
+            raf = 0;
+            fixa();
+          });
+      },
+      { passive: true }
+    );
+  }
+
+  function sobeTela(sc) {
+    if (!sc) return;
+    if (sc.scrollTop > sc.clientHeight) sc.scrollTop = sc.clientHeight;
+    fixaBlocos(sc);
+    sc.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const deskMQ = window.matchMedia("(min-width:900px)");
 
   function isDesk() {
@@ -6724,8 +6758,7 @@
       slide();
       if (topo) {
         topo = false;
-        const sc = el.querySelector(".body");
-        if (sc) sc.scrollTo({ top: 0, behavior: "smooth" });
+        sobeTela(el.querySelector(".body"));
       }
     };
     // Busca os jogos do ano escolhido (cada ano vem do banco uma vez só por tela)
@@ -8478,7 +8511,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         const b = [];
         const n = isDesk() ? l.length || 1 : 36;
         for (let i = 0; i < l.length; i += n) b.push(l.slice(i, i + n));
-        return b.map((x, i) => `<div class="fvg${i < b.length - 1 ? " blk" : ""}">${x.map(f).join("")}</div>`).join("");
+        return b.map((x, i) => `<div class="fvg${i < b.length - 1 ? " blk cvb" : ""}">${x.map(f).join("")}</div>`).join("");
       };
       const cname = l => {
         const c = (state.comps || []).find(x => x.slug === l.slug);
@@ -8532,6 +8565,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       if (tab === "t") vis = vt;
       const teamsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-q" placeholder="Buscar equipe" autocomplete="off" value="${escapeHtml(q)}"></div>${tab === "t" ? selBarHtml(selOn, selT.size, vt.length > 0 && vt.every(t => selT.has(t.k)), !vt.length) : ""}${teamsBody}`;
       el.querySelector("#fv-l").innerHTML = seg + (tab === "c" ? compsHtml : teamsHtml);
+      fixaBlocos(el.querySelector(".body"));
       selFoot(el, selOn, tab === "c" ? selC.size : selT.size);
       const i = el.querySelector("#fv-q");
       if (i) i.oninput = () => {
@@ -8620,13 +8654,16 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       }
       const tb = e.target.closest("[data-tab]");
       if (tb) {
-        if (tb.dataset.tab !== tab) {
-          selOn = false;
-          selC.clear();
-          selT.clear();
-        }
+        if (tb.dataset.tab === tab) return;
+        selOn = false;
+        selC.clear();
+        selT.clear();
         tab = tb.dataset.tab;
-        return draw();
+        const sc = el.querySelector(".body");
+        if (sc.scrollTop > sc.clientHeight) sc.scrollTop = sc.clientHeight;
+        draw();
+        sobeTela(sc);
+        return;
       }
       if (e.target.closest("[data-selm]")) {
         selOn = !selOn;
