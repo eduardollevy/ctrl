@@ -8472,6 +8472,11 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const seg = `<div class="seg3 seg2 cpseg" style="--i:${tab === "t" ? 1 : 0}"><span class="k3" style="--i:${tab === "t" ? 1 : 0}"></span><button type="button" data-tab="c" class="${tab === "c" ? "on" : ""}">Competições</button><button type="button" data-tab="t" class="${tab === "t" ? "on" : ""}">Equipes</button></div>`;
       // Blocos de três por linha, com o escudo em destaque
       const card = (attr, val, on, logo, name, sl) => `<button class="fvb${on ? " on" : ""}${selOn ? " selm" : ""}${sl ? " sel" : ""}" type="button" ${attr}="${escapeHtml(val)}"><span class="fvck">${icon("check", 13)}</span><span class="fvst">${STAR(on)}</span><span class="fvlg">${logo}</span><small>${escapeHtml(name)}</small></button>`;
+      const grade = (l, f) => {
+        const b = [];
+        for (let i = 0; i < l.length; i += 36) b.push(l.slice(i, i + 36));
+        return b.map((x, i) => `<div class="fvg${i < b.length - 1 ? " blk" : ""}">${x.map(f).join("")}</div>`).join("");
+      };
       const cname = l => {
         const c = (state.comps || []).find(x => x.slug === l.slug);
         return (c && c.name) || ligaNome(l.slug) || l.nome;
@@ -8485,8 +8490,8 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         outras = ligasVis.filter(l => !fc.includes(l.slug));
       const compsBody = !ligasVis.length
         ? `<div class="empty">Nenhuma competição encontrada.</div>`
-        : (minhas.length ? `<p class="fvh">Suas competições</p><div class="fvg">${minhas.map(ccard).join("")}</div>` : "") +
-          (outras.length ? `${minhas.length ? `<p class="fvh">Outras competições</p>` : ""}<div class="fvg">${outras.map(ccard).join("")}</div>` : "");
+        : (minhas.length ? `<p class="fvh">Suas competições</p>${grade(minhas, ccard)}` : "") +
+          (outras.length ? `${minhas.length ? `<p class="fvh">Outras competições</p>` : ""}${grade(outras, ccard)}` : "");
       if (tab === "c") vis = ligasVis.map(l => l.slug);
       const compsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-qc" placeholder="Buscar competição" autocomplete="off" value="${escapeHtml(qc)}"></div>${tab === "c" ? selBarHtml(selOn, selC.size, vis.length > 0 && vis.every(k => selC.has(k)), !vis.length) : ""}${compsBody}`;
       const pool = new Map();
@@ -8512,13 +8517,13 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
           .sort(byName)
           .slice(0, 60);
         vt = res;
-        teamsBody = res.length ? `<div class="fvg">${res.map(tcard).join("")}</div>` : `<div class="empty">Nenhuma equipe encontrada.</div>`;
+        teamsBody = res.length ? grade(res, tcard) : `<div class="empty">Nenhuma equipe encontrada.</div>`;
       } else {
         const outrasL = [...pool.values()].filter(t => !isFavTeam(t.n, t.eid)).sort(byName);
         vt = mineL.concat(outrasL);
         teamsBody =
-          (mineL.length ? `<p class="fvh">Suas equipes</p><div class="fvg">${mineL.map(tcard).join("")}</div>` : "") +
-          (outrasL.length ? `${mineL.length ? `<p class="fvh">Outras equipes</p>` : ""}<div class="fvg">${outrasL.map(tcard).join("")}</div>` : "") ||
+          (mineL.length ? `<p class="fvh">Suas equipes</p>${grade(mineL, tcard)}` : "") +
+          (outrasL.length ? `${mineL.length ? `<p class="fvh">Outras equipes</p>` : ""}${grade(outrasL, tcard)}` : "") ||
           `<div class="empty">Favorite uma competição para ver as equipes dela aqui.</div>`;
       }
       if (tab === "t") vis = vt;
