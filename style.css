@@ -1553,6 +1553,18 @@ button.row:active {
   overflow-wrap: anywhere;
 }
 
+.pf-id {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pf-em {
+  display: none;
+}
+
 .pf-rm {
   font-size: 14px;
   font-weight: 600;
@@ -6136,6 +6148,14 @@ html {
   font-size: 17px;
   font-weight: 650;
 }
+.tgstage small {
+  margin-top: -4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.tgck {
+  margin: 18px 0 10px;
+}
 .tgstage .tgbig {
   animation: tgpop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
@@ -7436,21 +7456,26 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
   :root #layer .ovl:not(.pop) .sheet .shf{flex-direction:row;justify-content:flex-end;padding:16px var(--px) 28px}
   :root #layer .ovl:not(.pop) .sheet .si{padding-left:var(--px);padding-right:var(--px)}
   :root #layer .ovl:not(.pop) .sheet .srch{margin-left:var(--px);margin-right:var(--px);max-width:520px}
-  :root #layer .full:has(#pf-top) .wrap{display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:48px;align-items:start}
-  :root #layer .full:has(#pf-top) .wrap > .ftop{grid-column:1 / -1}
-  :root #layer .full:has(#pf-top) #pf-top{grid-row:2 / span 2;padding:8px 0 0 var(--px)}
-  :root #layer .full:has(#pf-top) .pf-fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;padding-right:var(--px)}
+  :root #layer .full:has(#pf-top) #pf-top{flex-direction:row;align-items:center;gap:28px;padding:10px var(--px) 34px}
+  :root #layer .full:has(#pf-top) .pf-top .pav.xl{width:112px;height:112px;font-size:42px}
+  :root #layer .full:has(#pf-top) .pf-top .pf-cam{width:34px;height:34px;right:0;bottom:2px}
+  :root #layer .full:has(#pf-top) .pf-id{align-items:flex-start;gap:4px}
+  :root #layer .full:has(#pf-top) .pf-nm{margin:0;font-size:26px;text-align:left}
+  :root #layer .full:has(#pf-top) .pf-em{display:block;font-size:14.5px;color:var(--muted);overflow-wrap:anywhere}
+  :root #layer .full:has(#pf-top) .pf-rm{margin:8px 0 0 -10px}
+  :root #layer .full:has(#pf-top) .pf-fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
   :root #layer .full:has(#pf-top) .pf-fg .fc{padding-left:0;padding-right:0;grid-column:auto}
-  :root #layer .full:has(#pf-top) .pf-grp{margin-right:var(--px);margin-top:10px}
+  :root #layer .full:has(#pf-top) .pf-grp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;margin:18px var(--px) 0}
   :root #layer .full:has(#pf-top) .pf-grp .row{padding-left:0;padding-right:0;background-size:100% 1px}
   :root #layer .sheet:has(#pw-1) .mvs .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
   :root #layer .sheet:has(#pw-1) .mvs{display:flex;flex-direction:column;align-items:flex-end;padding:8px var(--px)}
   :root #layer .sheet:has(#pw-1) .mvs .fg{width:100%;margin-bottom:18px}
   :root #layer .sheet:has(#pw-1) .mvs .fc{padding-left:0;padding-right:0}
   :root #layer .sheet .tgcards{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;padding:8px var(--px) 24px}
-  :root #layer .sheet:has(#tg-p) .tge{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:40px;align-items:start;padding:8px var(--px) 0}
-  :root #layer .sheet:has(#tg-p) .tge > *{grid-column:2}
-  :root #layer .sheet:has(#tg-p) #tg-p{grid-column:1;grid-row:1 / span 4;margin:0;padding:48px 0;min-height:260px;justify-content:center}
+  :root #layer .sheet:has(#tg-p) .tge{padding:8px var(--px) 0}
+  :root #layer .sheet:has(#tg-p) #tg-p{margin:0 0 28px;padding:40px 0 36px}
+  :root #layer .sheet:has(#tg-p) .tgck{margin:26px 0 12px}
+  :root #layer .sheet:has(#tg-p) .sw{grid-template-columns:repeat(auto-fill,44px);justify-content:start}
   :root #layer .sheet:has(#tg-p) .shf{max-width:1180px}
   :root #layer .sheet:has(#mt-n) .tge{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:end;padding:8px var(--px) 0}
   :root #layer .sheet:has(#mt-n) .tge > p.fk{grid-column:2;grid-row:1;align-self:start;margin:0}
