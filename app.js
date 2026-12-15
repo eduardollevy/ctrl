@@ -5001,7 +5001,7 @@
     if (!v || !v.fullName) return "";
     const fb = estadioLugar(v.fullName);
     const a = v.address || {};
-    const lugar = [ptLugar(a.city || (fb && fb[1])), ptLugar(a.country || (fb && fb[2]))].filter(Boolean).join(", ");
+    const lugar = [a.city || (fb && fb[1]), ptLugar(a.country || (fb && fb[2]))].filter(Boolean).join(", ");
     return `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}</div></div>`;
   }
 
@@ -6679,9 +6679,9 @@
       const t0 = todayIso();
       return r.some(j => o.filtro(j) && j.data >= t0 && jst(j).state !== "post");
     };
-    // O ano de agora some da faixa quando não tem mais nenhum jogo por vir nele (se houver um ano seguinte para mostrar)
+    // Ano seguinte sem nenhum jogo marcado some da faixa; o ano de agora some quando não tem mais jogo por vir nele (se sobrar um ano seguinte)
     const atual = dupla && !per ? tempAtual : Y;
-    let anosOk = !anos.includes(atual) || !anos.some(a => a > atual);
+    let anosOk = false;
     const carregar = primeira => {
       const n = ++pedido,
         y = ano;
@@ -6716,23 +6716,20 @@
           draw();
         });
     };
-    if (anosOk) carregar(true);
-    else {
-      rows = null;
-      draw();
-      pega(atual)
-        .then(r => {
-          if (!temProx(r)) {
-            anos.splice(anos.indexOf(atual), 1);
-            if (ano === atual) ano = Math.min(...anos.filter(a => a > atual));
-          }
-        })
-        .catch(() => {})
-        .then(() => {
-          anosOk = true;
-          carregar(true);
-        });
-    }
+    rows = null;
+    draw();
+    const tem = y => pega(y).then(r => r.some(o.filtro), () => true);
+    Promise.all(anos.filter(a => a > atual).map(y => tem(y).then(ok => [y, ok])))
+      .then(ls => {
+        ls.forEach(([y, ok]) => !ok && anos.length > 1 && anos.splice(anos.indexOf(y), 1));
+        if (anos.includes(atual) && anos.some(a => a > atual))
+          return pega(atual).then(r => !temProx(r) && anos.splice(anos.indexOf(atual), 1), () => {});
+      })
+      .then(() => {
+        if (!anos.includes(ano)) ano = anos.filter(a => a >= atual).sort((a, b) => a - b)[0] || anos[0];
+        anosOk = true;
+        carregar(true);
+      });
     const tabSub2 = () => {
       if (!el.isConnected) return liveSubs.delete(tabSub2);
       if (aba !== "tab") return;
@@ -6968,10 +6965,9 @@
     });
   }
 
-  // Cidades e países dos estádios em português (o que não estiver aqui fica como vem da ESPN)
+  // Países dos estádios em português; nome do estádio e cidade nunca são traduzidos
   const LUGAR_PT = {
-    England: "Inglaterra", Spain: "Espanha", Italy: "Itália", Germany: "Alemanha", France: "França", Brazil: "Brasil", Netherlands: "Holanda", Holland: "Holanda", Belgium: "Bélgica", Scotland: "Escócia", Wales: "País de Gales", Ireland: "Irlanda", "Northern Ireland": "Irlanda do Norte", "Republic of Ireland": "Irlanda", Switzerland: "Suíça", Austria: "Áustria", "Czech Republic": "República Tcheca", Czechia: "República Tcheca", Slovakia: "Eslováquia", Poland: "Polônia", Ukraine: "Ucrânia", Russia: "Rússia", Turkey: "Turquia", "Türkiye": "Turquia", Turkiye: "Turquia", Greece: "Grécia", Croatia: "Croácia", Serbia: "Sérvia", Romania: "Romênia", Hungary: "Hungria", Denmark: "Dinamarca", Norway: "Noruega", Sweden: "Suécia", Finland: "Finlândia", Iceland: "Islândia", Cyprus: "Chipre", Azerbaijan: "Azerbaijão", Kazakhstan: "Cazaquistão", Bulgaria: "Bulgária", Slovenia: "Eslovênia", "Bosnia and Herzegovina": "Bósnia e Herzegovina", Albania: "Albânia", Moldova: "Moldávia", Georgia: "Geórgia", Armenia: "Armênia", Belarus: "Bielorrússia", Monaco: "Mônaco", "North Macedonia": "Macedônia do Norte", Montenegro: "Montenegro", Kosovo: "Kosovo", Luxembourg: "Luxemburgo", Malta: "Malta", Lithuania: "Lituânia", Latvia: "Letônia", Estonia: "Estônia", Uruguay: "Uruguai", Paraguay: "Paraguai", Colombia: "Colômbia", Ecuador: "Equador", Bolivia: "Bolívia", Mexico: "México", USA: "Estados Unidos", "United States": "Estados Unidos", Canada: "Canadá", "Saudi Arabia": "Arábia Saudita", Qatar: "Catar", "United Arab Emirates": "Emirados Árabes Unidos", Japan: "Japão", "South Korea": "Coreia do Sul", Morocco: "Marrocos", Egypt: "Egito", "South Africa": "África do Sul", Algeria: "Argélia", Tunisia: "Tunísia",
-    London: "Londres", Seville: "Sevilha", Sevilla: "Sevilha", Munich: "Munique", "München": "Munique", Milan: "Milão", Milano: "Milão", Turin: "Turim", Torino: "Turim", Rome: "Roma", Naples: "Nápoles", Napoli: "Nápoles", Florence: "Florença", Firenze: "Florença", Genoa: "Gênova", Genova: "Gênova", Venice: "Veneza", Venezia: "Veneza", Bologna: "Bolonha", Bergamo: "Bérgamo", Lisbon: "Lisboa", Cologne: "Colônia", "Köln": "Colônia", Hamburg: "Hamburgo", Hanover: "Hanôver", Hannover: "Hanôver", Nuremberg: "Nuremberg", "Nürnberg": "Nuremberg", Moscow: "Moscou", "Saint Petersburg": "São Petersburgo", "St. Petersburg": "São Petersburgo", Athens: "Atenas", Piraeus: "Pireu", Brussels: "Bruxelas", Antwerp: "Antuérpia", Ghent: "Gante", Bruges: "Bruges", Prague: "Praga", Vienna: "Viena", Warsaw: "Varsóvia", Copenhagen: "Copenhague", Stockholm: "Estocolmo", Bucharest: "Bucareste", Belgrade: "Belgrado", Istanbul: "Istambul", Marseille: "Marselha", Strasbourg: "Estrasburgo", Edinburgh: "Edimburgo", Geneva: "Genebra", Zurich: "Zurique", "Zürich": "Zurique", Basel: "Basileia", Bern: "Berna", Kyiv: "Kiev", Kiev: "Kiev", Kharkiv: "Carcóvia", Amsterdam: "Amsterdã", Rotterdam: "Roterdã", "The Hague": "Haia", "A Coruña": "Corunha", "La Coruña": "Corunha", Valencia: "Valência", Cadiz: "Cádiz", Malaga: "Málaga", Mallorca: "Maiorca", "Palma de Mallorca": "Palma de Maiorca", Pamplona: "Pamplona", Vitoria: "Vitória", "Vitoria-Gasteiz": "Vitória", "San Sebastian": "San Sebastián", Leganes: "Leganés", "Mexico City": "Cidade do México", Montevideo: "Montevidéu", Asuncion: "Assunção", "Asunción": "Assunção", Bogota: "Bogotá", "Sao Paulo": "São Paulo", Brasilia: "Brasília", Cuiaba: "Cuiabá", Goiania: "Goiânia", Florianopolis: "Florianópolis", Belem: "Belém", Maceio: "Maceió", "Sao Luis": "São Luís", Riyadh: "Riade", Jeddah: "Jidá", Doha: "Doha", Cairo: "Cairo", Tokyo: "Tóquio", Seoul: "Seul", Baku: "Baku", Tbilisi: "Tbilisi", Yerevan: "Erevã", Minsk: "Minsk", Sofia: "Sófia", Budapest: "Budapeste", Zagreb: "Zagreb", Ljubljana: "Liubliana", Nicosia: "Nicósia", Limassol: "Limassol", Thessaloniki: "Salônica", Lyon: "Lyon", Lille: "Lille", Bordeaux: "Bordeaux", Toulouse: "Toulouse", Nice: "Nice", Dusseldorf: "Düsseldorf", Frankfurt: "Frankfurt", "Mönchengladbach": "Mönchengladbach", Wolfsburg: "Wolfsburg", Leverkusen: "Leverkusen", Freiburg: "Friburgo"
+    England: "Inglaterra", Spain: "Espanha", Italy: "Itália", Germany: "Alemanha", France: "França", Brazil: "Brasil", Netherlands: "Holanda", Holland: "Holanda", Belgium: "Bélgica", Scotland: "Escócia", Wales: "País de Gales", Ireland: "Irlanda", "Northern Ireland": "Irlanda do Norte", "Republic of Ireland": "Irlanda", Switzerland: "Suíça", Austria: "Áustria", "Czech Republic": "República Tcheca", Czechia: "República Tcheca", Slovakia: "Eslováquia", Poland: "Polônia", Ukraine: "Ucrânia", Russia: "Rússia", Turkey: "Turquia", "Türkiye": "Turquia", Turkiye: "Turquia", Greece: "Grécia", Croatia: "Croácia", Serbia: "Sérvia", Romania: "Romênia", Hungary: "Hungria", Denmark: "Dinamarca", Norway: "Noruega", Sweden: "Suécia", Finland: "Finlândia", Iceland: "Islândia", Cyprus: "Chipre", Azerbaijan: "Azerbaijão", Kazakhstan: "Cazaquistão", Bulgaria: "Bulgária", Slovenia: "Eslovênia", "Bosnia and Herzegovina": "Bósnia e Herzegovina", Albania: "Albânia", Moldova: "Moldávia", Georgia: "Geórgia", Armenia: "Armênia", Belarus: "Bielorrússia", Monaco: "Mônaco", "North Macedonia": "Macedônia do Norte", Montenegro: "Montenegro", Kosovo: "Kosovo", Luxembourg: "Luxemburgo", Malta: "Malta", Lithuania: "Lituânia", Latvia: "Letônia", Estonia: "Estônia", Uruguay: "Uruguai", Paraguay: "Paraguai", Colombia: "Colômbia", Ecuador: "Equador", Bolivia: "Bolívia", Mexico: "México", USA: "Estados Unidos", "United States": "Estados Unidos", Canada: "Canadá", "Saudi Arabia": "Arábia Saudita", Qatar: "Catar", "United Arab Emirates": "Emirados Árabes Unidos", Japan: "Japão", "South Korea": "Coreia do Sul", Morocco: "Marrocos", Egypt: "Egito", "South Africa": "África do Sul", Algeria: "Argélia", Tunisia: "Tunísia"
   };
 
   function ptLugar(x) {
