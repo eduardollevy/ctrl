@@ -2248,7 +2248,7 @@
  <div class="fadeb"></div>
  <nav class="nav" id="nav" aria-label="Navegação principal"><span class="nav-ind" id="navInd"></span>${tabsNow().filter(t => t[0] !== "tv").map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}</nav>
  <div id="layer"></div>`;
-    byId("layer").addEventListener("touchmove", bordaMove, { passive: false, capture: true });
+    byId("layer").addEventListener("touchmove", bordaMove, { passive: true, capture: true });
     indReady = false;
     lastAnimTab = null;
     fabShown = false;
@@ -3223,7 +3223,7 @@
   function openFull(html) {
     const el = document.createElement("div");
     el.className = "full";
-    el.innerHTML = `<div class="fbox">${html}</div>`;
+    el.innerHTML = `<div class="fbox">${html}</div><i class="borda" aria-hidden="true"></i>`;
     byId("layer").appendChild(el);
     document.documentElement.classList.add("ov-open", "fopen");
     el.addEventListener("click", e => {
@@ -3272,7 +3272,7 @@
   function openSheet(title, inner) {
     const o = document.createElement("div");
     o.className = "ovl";
-    o.innerHTML = `<div class="sheet" role="dialog" aria-label="${escapeHtml(title)}"><div class="hd"><button class="ib" data-x type="button" aria-label="Voltar">${icon("left", 22)}</button><h2>${escapeHtml(title)}</h2></div>${inner}</div>`;
+    o.innerHTML = `<div class="sheet" role="dialog" aria-label="${escapeHtml(title)}"><div class="hd"><button class="ib" data-x type="button" aria-label="Voltar">${icon("left", 22)}</button><h2>${escapeHtml(title)}</h2></div>${inner}<i class="borda" aria-hidden="true"></i></div>`;
     byId("layer").appendChild(o);
     document.documentElement.classList.add("ov-open");
     o.addEventListener("click", e => {
@@ -3389,10 +3389,8 @@
     v = new Date(v.getFullYear(), v.getMonth(), 1);
     const today = todayIso();
     const sh = openSheet("Calendário", `<div class="mcal mc2"></div>`);
-    const hd = sh.querySelector(".hd");
-    hd.querySelector("[data-x]").remove();
-    hd.classList.add("hdc");
-    ancorar(sh, toqueEl && toqueEl.closest && toqueEl.closest("button,[role=button],.hj"), 300);
+    sh.querySelector(".hd").remove();
+    ancorar(sh, toqueEl && toqueEl.closest && toqueEl.closest("button,[role=button],.hj"), 320);
     const box = sh.querySelector(".mcal");
     const draw = () => {
       const y = v.getFullYear(),
@@ -3405,7 +3403,7 @@
         const ds = isoDate(y, m, d);
         g += `<button type="button" data-d="${ds}" class="${ds === cur ? "s" : ""}${ds === today ? " t" : ""}">${d}</button>`;
       }
-      box.innerHTML = `<div class="h"><button class="ib flat" type="button" data-m="-1" aria-label="Mês anterior">${icon("left", 22)}</button><b>${MONTHS[m].toLowerCase()} de ${y}</b><button class="ib flat" type="button" data-m="1" aria-label="Próximo mês">${icon("right", 22)}</button></div><div class="wk">${["seg.", "ter.", "qua.", "qui.", "sex.", "sáb.", "dom."].map(x => `<span>${x}</span>`).join("")}</div><div class="g">${g}</div><div class="ft"><button class="hjb" type="button" data-d="${today}">Hoje</button></div>`;
+      box.innerHTML = `<div class="h"><b>${MONTHS[m].toLowerCase()} de ${y}</b><button class="ib flat" type="button" data-m="-1" aria-label="Mês anterior">${icon("left", 20)}</button><button class="ib flat" type="button" data-m="1" aria-label="Próximo mês">${icon("right", 20)}</button></div><div class="wk">${["SEG.", "TER.", "QUA.", "QUI.", "SEX.", "SÁB.", "DOM."].map(x => `<span>${x}</span>`).join("")}</div><div class="g">${g}</div>`;
     };
     draw();
     const move = (n, anim) => {
@@ -9700,7 +9698,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     });
   }
 
-  const EDGE_W = 24;
+  const EDGE_W = 20;
 
   function removeLayerNow(t) {
     t.remove();
@@ -9738,6 +9736,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const bt = backTarget();
       if (!bt) return;
       EDGE = { ...bt, x0: t.clientX, y0: t.clientY, dx: 0, axis: null, v: 0, lx: t.clientX, lt: performance.now() };
+      document.documentElement.classList.remove("fundo-off");
     },
     { passive: true, capture: true }
   );
@@ -9771,7 +9770,6 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         b.style.transition = "none";
       });
     }
-    e.preventDefault();
     e.stopPropagation();
     const now = performance.now();
     EDGE.v = (t.clientX - EDGE.lx) / Math.max(1, now - EDGE.lt);
@@ -9793,7 +9791,26 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     });
   }
 
-  let EDGE_ANIM = 0;
+  let EDGE_ANIM = 0,
+    fundoT = 0;
+
+  function armaFundo() {
+    clearTimeout(fundoT);
+    fundoT = setTimeout(() => {
+      const h = document.documentElement;
+      if (!h.classList.contains("fopen")) return;
+      if (EDGE || EDGE_ANIM) return armaFundo();
+      h.classList.add("fundo-off");
+    }, 650);
+  }
+
+  new MutationObserver(() => {
+    const h = document.documentElement;
+    if (!h.classList.contains("fopen")) {
+      clearTimeout(fundoT);
+      if (h.classList.contains("fundo-off")) h.classList.remove("fundo-off");
+    } else if (!h.classList.contains("fundo-off")) armaFundo();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
   function edgeEnd(e) {
     const E = EDGE;
