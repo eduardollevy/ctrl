@@ -3262,6 +3262,20 @@
     return o;
   }
 
+  function ancorar(sh, ae, w) {
+    sh.classList.add("topsh");
+    if (!isDesk() || !ae || !ae.isConnected) return;
+    const r = ae.getBoundingClientRect(),
+      bx = sh.querySelector(".sheet");
+    sh.classList.add("pop");
+    bx.style.width = w + "px";
+    bx.style.left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 12)) + "px";
+    const h = bx.offsetHeight;
+    const top = r.bottom + 8 + h > innerHeight - 12 ? Math.max(12, r.top - 8 - h) : r.bottom + 8;
+    bx.style.top = top + "px";
+    if (top < r.top) bx.classList.add("up");
+  }
+
   function closeSheet(o) {
     if (o.classList.contains("out")) return;
     o.classList.add("out");
@@ -3335,19 +3349,7 @@
     v = new Date(v.getFullYear(), v.getMonth(), 1);
     const today = todayIso();
     const sh = openSheet(title || "Data", `<div class="mcal mc2"></div>`);
-    sh.classList.add("topsh");
-    const ae = toqueEl && toqueEl.closest && toqueEl.closest("button,[role=button],.hj");
-    if (isDesk() && ae && ae.isConnected) {
-      const r = ae.getBoundingClientRect(),
-        bx = sh.querySelector(".sheet"),
-        w = 300;
-      sh.classList.add("pop");
-      bx.style.left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 12)) + "px";
-      const h = bx.offsetHeight;
-      const top = r.bottom + 8 + h > innerHeight - 12 ? Math.max(12, r.top - 8 - h) : r.bottom + 8;
-      bx.style.top = top + "px";
-      if (top < r.top) bx.classList.add("up");
-    }
+    ancorar(sh, toqueEl && toqueEl.closest && toqueEl.closest("button,[role=button],.hj"), 300);
     const box = sh.querySelector(".mcal");
     const draw = () => {
       const y = v.getFullYear(),
@@ -4997,11 +4999,15 @@
     return ESTADIO_LUGAR.find(e => n.includes(e[0])) || null;
   }
 
-  function venueHtml(v) {
-    if (!v || !v.fullName) return "";
+  function venueLugar(v) {
     const fb = estadioLugar(v.fullName);
     const a = v.address || {};
-    const lugar = [a.city || (fb && fb[1]), ptLugar(a.country || (fb && fb[2]))].filter(Boolean).join(", ");
+    return [a.city || (fb && fb[1]), ptLugar(a.country || (fb && fb[2]))].filter(Boolean).join(", ");
+  }
+
+  function venueHtml(v) {
+    if (!v || !v.fullName) return "";
+    const lugar = venueLugar(v);
     return `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>${escapeHtml(v.fullName)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}</div></div>`;
   }
 
@@ -6586,7 +6592,7 @@
       if (ano < Y) aba = "res";
     } else if (dupla) for (let y = tempAtual + (M === 6 ? 1 : 0); y >= 2026; y--) anos.push(y);
     else for (let y = Y + 1; y >= anoIni(); y--) anos.push(y);
-    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button><div class="ljmini">${o.mini}<b>${escapeHtml(o.nome)}</b></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : `<span class="ljfv"></span>`}</div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b></div><div class="pjd lja"></div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
+    const el = openFull(`<div class="body"><div class="wrap"><div class="top ftop"><button class="ib" data-close type="button" aria-label="Voltar">${icon("left", 22)}</button><div class="ljmini">${o.mini}<b>${escapeHtml(o.nome)}</b></div>${o.fav ? `<button class="ib ljfv${o.fav.on() ? " on" : ""}" data-ljfv type="button" aria-label="Favoritar">${STAR(o.fav.on())}</button>` : `<span class="ljfv"></span>`}</div><div class="ljid">${o.logo}<b>${escapeHtml(o.nome)}</b><span class="ljano"></span>${o.tabTime ? `<span class="ljes"></span>` : ""}</div><div class="pjd ljt"></div><div class="ljl"></div></div></div>`);
     el.classList.add("ljf");
     const sc = el.querySelector(".body"),
       idb = el.querySelector(".ljid"),
@@ -6612,7 +6618,21 @@
     const draw = () => {
       if (!el.isConnected) return;
       const t0 = todayIso();
-      el.querySelector(".lja").innerHTML = !anosOk ? "" : anos.map(y => `<button class="tf${y === ano ? " on" : ""}" type="button" data-ano="${y}">${rotulo(y)}</button>`).join("");
+      el.querySelector(".ljano").innerHTML = !anosOk ? "" : anos.length > 1 ? `<button class="ljab" type="button" data-anos aria-label="${dupla ? "Trocar temporada" : "Trocar ano"}">${rotulo(ano)}${icon("down", 16)}</button>` : rotulo(ano);
+      if (o.tabTime) {
+        const cnt = {};
+        let casa = null;
+        (rows || []).concat(JOGOS).forEach(j => {
+          if (j.mandante_id !== o.tabTime || !j.estadio) return;
+          cnt[j.estadio] = (cnt[j.estadio] || 0) + 1;
+          if (!casa || cnt[j.estadio] > cnt[casa.estadio]) casa = j;
+        });
+        const v = casa && venueDb(casa),
+          lugar = v ? venueLugar(v) : "";
+        const h = v ? `<b>${escapeHtml(v.fullName)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}` : "";
+        const es = el.querySelector(".ljes");
+        if (es.innerHTML !== h) es.innerHTML = h;
+      }
       const all = (rows || []).filter(o.filtro);
       if (o.times && all.length) {
         sel = ehSelecoes([...new Set(all.flatMap(j => [j.mandante, j.visitante]))]);
@@ -6666,11 +6686,6 @@
         const sc = el.querySelector(".body");
         if (sc) sc.scrollTo({ top: 0, behavior: "smooth" });
       }
-      // Ano escolhido sempre visível na faixa de anos
-      const on = el.querySelector(".lja .tf.on");
-      // (só na horizontal, para não mexer na rolagem da tela)
-      const bar = el.querySelector(".lja");
-      if (on && bar) bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
     };
     // Busca os jogos do ano escolhido (cada ano vem do banco uma vez só por tela)
     const busca = {};
@@ -6804,15 +6819,22 @@
         starPop(fv, on);
         return;
       }
-      const an = e.target.closest("[data-ano]");
-      if (an) {
-        const novo = Number(an.dataset.ano);
-        if (novo === ano) return;
-        anim = novo > ano ? "l" : "r";
-        topo = true;
-        ano = novo;
-        if (aba !== "times" && aba !== "tab") aba = ano < (dupla ? tempAtual : Y) ? "res" : "prox";
-        carregar(false);
+      const ab = e.target.closest("[data-anos]");
+      if (ab) {
+        const sh = openSheet(dupla ? "Temporada" : "Ano", `<div class="ls">${anos.map(y => `<button class="si${y === ano ? " on" : ""}" type="button" data-v="${y}"><span class="grow">${rotulo(y)}</span>${y === ano ? icon("check", 20) : ""}</button>`).join("")}</div>`);
+        ancorar(sh, ab, 220);
+        sh.querySelector(".ls").addEventListener("click", ev => {
+          const b = ev.target.closest("[data-v]");
+          if (!b) return;
+          closeSheet(sh);
+          const novo = Number(b.dataset.v);
+          if (novo === ano) return;
+          anim = novo > ano ? "l" : "r";
+          topo = true;
+          ano = novo;
+          if (aba !== "times" && aba !== "tab") aba = ano < (dupla ? tempAtual : Y) ? "res" : "prox";
+          carregar(false);
+        });
         return;
       }
       const tf = e.target.closest("[data-tfv]");
@@ -9126,7 +9148,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     el.classList.add("tall");
     const top = () => {
       el.querySelector("#pf-top").innerHTML =
-        `<button class="pf-av" type="button" id="pf-pic" aria-label="${profPhoto() ? "Trocar foto" : "Escolher foto"}">${avatarHtml("xl")}<span class="pf-cam" aria-hidden="true">${icon("cam", 17)}</span></button>${profPhoto() ? `<button class="pf-rm" type="button" id="pf-rmpic">Remover foto</button>` : ""}`;
+        `<button class="pf-av" type="button" id="pf-pic" aria-label="${profPhoto() ? "Trocar foto" : "Escolher foto"}">${avatarHtml("xl")}<span class="pf-cam" aria-hidden="true">${icon("cam", 18)}</span></button><b class="pf-nm" id="pf-nm">${escapeHtml(profName() || email)}</b>${profPhoto() ? `<button class="pf-rm" type="button" id="pf-rmpic">Remover foto</button>` : ""}`;
     };
     top();
     const mailInp = el.querySelector("#pf-mail");
@@ -9135,6 +9157,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     mailInp.classList.remove("num");
     el.querySelector("#pf-nome").classList.remove("num");
     el.querySelector("#pf-nome").setAttribute("autocomplete", "name");
+    el.querySelector("#pf-nome").addEventListener("input", e => (el.querySelector("#pf-nm").textContent = e.target.value.trim() || profName() || email));
     el.addEventListener("click", e => {
       if (e.target.closest("[data-close]")) {
         closeFull(el);
@@ -9410,7 +9433,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
  <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
  <div class="row cfrow"><span class="sic">${icon("chart", 22)}</span><span class="grow"><span class="rt">Modo punter/trader</span></span><button class="tgsw${apostOn() ? " on" : ""}" type="button" role="switch" id="cfg-pt" aria-checked="${apostOn()}" aria-label="Modo punter/trader"><i></i></button></div>
  ${apostOn() ? `<div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Investimento e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Investimento inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>` : ""}
- ${srow("cfg-tags", "tag", "Tags", `<span class="tgrow">${(state.tags || []).map(t => tagIco(t, 16)).join("")}</span>`, "")}
+ ${srow("cfg-tags", "tag", "Tags", (state.tags || []).length ? `<span class="tgrow">${state.tags.map(t => tagIco(t, 16)).join("")}</span>` : "", "")}
  ${apostOn() ? srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "") : ""}
  ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} ${(state.favComps || []).length === 1 ? "competição" : "competições"} · ${(state.favTeams || []).length} ${(state.favTeams || []).length === 1 ? "equipe" : "equipes"}`, "")}</div>
 
