@@ -6933,11 +6933,13 @@ a.tmc:hover * {
 .anm.lk:active,.anc.lk:active{opacity:.6}
 
 /* Tela de jogos de uma competição ou de um time */
-.ljf .ljid{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"c n" "c e" "c a";column-gap:14px;align-items:center;padding:20px var(--px) 18px}
+.ljf .ljid{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto auto 1fr;grid-template-areas:"c ." "c n" "c e" "c a" "c .";column-gap:14px;align-items:center;padding:20px var(--px) 18px}
 .ljf .ljid > :first-child{grid-area:c}
 .ljf .ljid > b{grid-area:n;font-size:22px;font-weight:700;line-height:1.2;min-width:0;overflow-wrap:anywhere}
 .ljf .ljes{grid-area:e;display:flex;flex-direction:column;gap:2px;margin-top:6px;min-width:0}
+.ljf .ljes > span{display:none;font-size:12.5px;line-height:1.25;color:var(--muted)}
 .ljf .ljes b{font-size:15.5px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.ljf .ljes b i{font-style:normal;font-weight:400;color:var(--muted)}
 .ljf .ljes small{font-size:13px;line-height:1.25;color:var(--muted)}
 .ljf .ljano{grid-area:a;justify-self:start;margin-top:10px;font-size:13.5px;font-weight:600;color:var(--muted)}
 .ljf .ljes:empty,.ljf .ljano:empty{display:none}
@@ -7369,9 +7371,11 @@ em.live{font-style:normal}
   .full.jdf .jdc2 .tbbar{flex-wrap:nowrap;min-height:24px;padding-bottom:14px;margin:0 0 6px;border-bottom:1px solid var(--line)}
   .full.jdf .jdc2 .tbbar>span{font-size:14px;line-height:24px}
   .full.jdf .jdc2 .tb .tbr{grid-template-columns:36px minmax(110px,1fr) repeat(6,minmax(26px,44px)) minmax(32px,52px) minmax(30px,44px)}
-  .ljf .ljid{grid-template-columns:auto auto auto minmax(0,1fr);grid-template-areas:"c n a e";column-gap:12px;padding:14px 32px 22px}
-  .ljf .ljid .crest{--s:40px !important}
-  .ljf .ljid > b{font-size:20px}
+  .ljf .ljid{grid-template-columns:auto auto auto minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"c n a e";column-gap:12px;padding:14px 32px 22px}
+  .ljf .ljid .crest{--s:64px !important}
+  .ljf .ljid > b{font-size:22px}
+  .ljf .ljes > span{display:block}
+  .ljf .ljes b i{display:none}
   .ljf .ljano{margin:0 0 0 4px}
   .ljf .ljes{justify-self:end;align-items:flex-end;text-align:right;margin:0 -8px 0 16px}
   .ljab:hover{background:var(--s2)}
