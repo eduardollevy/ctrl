@@ -7493,9 +7493,9 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
   :root #layer .full.cpf #fv-l > .cpseg{grid-column:1;width:280px;margin:0}
   :root #layer .full.cpf #fv-l > .srch{grid-column:2;max-width:none;margin:0}
   :root #layer .full.cpf .fvg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-  :root #layer .full.two.inb .wrap{max-width:1180px}
-  :root #layer .full.two.inb .blk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:44px;align-items:start;align-content:start;padding-left:var(--px);padding-right:var(--px)}
-  :root #layer .full.two.inb .blk > #an-h{grid-column:1;grid-row:1}
-  :root #layer .full.two.inb .blk > #f-grid{grid-column:2;grid-row:1;margin-top:0}
-  :root #layer .full.two.inb .blk > .anfx{grid-column:2;grid-row:2}
+  :root #layer .full.two.inb:not(.jdf) .wrap{max-width:1180px}
+  :root #layer .full.two.inb:not(.jdf) .blk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:44px;align-items:start;align-content:start;padding-left:var(--px);padding-right:var(--px)}
+  :root #layer .full.two.inb:not(.jdf) .blk > #an-h{grid-column:1;grid-row:1}
+  :root #layer .full.two.inb:not(.jdf) .blk > #f-grid{grid-column:2;grid-row:1;margin-top:0}
+  :root #layer .full.two.inb:not(.jdf) .blk > .anfx{grid-column:2;grid-row:2}
 }
