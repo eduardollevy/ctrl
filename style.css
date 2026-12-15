@@ -7338,7 +7338,10 @@ em.live{font-style:normal}
   .full.ljf .top,.full.jdf .top{padding:18px 32px 0}
   .full.jdf .blk{padding-left:32px;padding-right:32px}
   .full.jdf .jdcols.tem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:44px;align-items:start}
-  .full.jdf .jdc2 .jdinfo{padding-top:14px}
+  .full.jdf .jdc2 .jdinfo,.full.jdf .jdc2 .jdir{margin-top:0;padding-top:0}
+  .full.jdf .jdc2 .tbbar{flex-wrap:nowrap;min-height:24px;padding-bottom:14px;margin:0 0 6px;border-bottom:1px solid var(--line)}
+  .full.jdf .jdc2 .tbbar>span{font-size:14px;line-height:24px}
+  .full.jdf .jdc2 .tb .tbr{grid-template-columns:36px minmax(110px,1fr) repeat(6,minmax(26px,44px)) minmax(32px,52px) minmax(30px,44px)}
   .ljf .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
   .ljf .wrap>.ftop,.ljf .wrap>.ljl{grid-column:1 / -1}
   .ljf .ljid{grid-column:1 / -1;padding:6px 32px 10px;gap:12px}
