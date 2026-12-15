@@ -4770,6 +4770,7 @@
       if (rows) JOGOS = rows.concat(FAR.filter(j => j.data > hi), JOGOS.filter(j => j.data < lo));
       if (rows) pastWeeks[ws0] = pastWeeks[lo] = 2;
       setTimeout(() => loadFar(force), 1500);
+      setTimeout(aquecerTabelas, 4000);
       // A busca de times no Sofascore pelo celular foi desligada: o Sofascore recusa os pedidos vindos do app.
       // O vínculo fica na tabela jogos_times, feito fora do app.
       if (!b.error && b.data) LIGAS = b.data;
@@ -6265,6 +6266,28 @@
     return { agora: g || null, depois: tabBusca[k] || Promise.resolve(g || null) };
   }
 
+  let aquecendo = false;
+  async function aquecerTabelas() {
+    if (aquecendo) return;
+    aquecendo = true;
+    try {
+      const de = addDays(todayIso(), -3),
+        ate = addDays(todayIso(), 3);
+      const fav = state.favComps || [];
+      const js = JOGOS.filter(j => j.slug && j.data >= de && j.data <= ate);
+      const sls = [...new Set(fav.concat(js.map(j => j.slug)))].slice(0, 16);
+      for (const sl of sls) {
+        const j = js.find(x => x.slug === sl) || { data: todayIso(), slug: sl };
+        const ano = tabAno(j),
+          g = TABG[sl + "|" + ano];
+        if (g && Date.now() - g.t < 600000) continue;
+        await tabelaDe(sl, ano, temporadaDupla(sl)).depois.catch(() => null);
+      }
+    } finally {
+      aquecendo = false;
+    }
+  }
+
   function miniEvento(e) {
     const c = (e.competitions || [])[0] || {};
     const f = faseChave(e.season && e.season.slug);
@@ -6377,7 +6400,8 @@
       const base = c.evs[0].t;
       c.lados = [0, 1].map(i => {
         const x = base[i] || {};
-        return { id: x.id || "", n: x.n && !isTbd(x.n) ? tabNome(x.id, x.n, sl) : "" };
+        const ok = x.id && x.n && !isTbd(x.n);
+        return { id: ok ? x.id : "", n: ok ? tabNome(x.id, x.n, sl) : "" };
       });
       const jog = c.evs.filter(e => e.st !== "pre");
       c.jogou = jog.length > 0;
@@ -6597,7 +6621,7 @@
       const fut = all.filter(j => j.data >= t0 && jst(j).state !== "post").sort((a, b) => ord(a).localeCompare(ord(b)));
       const pas = all.filter(j => !fut.includes(j)).sort((a, b) => ord(b).localeCompare(ord(a)));
       if (aba === "tab" && rows && tabPronto && !temTab()) aba = "prox";
-      el.querySelector(".ljt").innerHTML = abasAgora().map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
+      el.querySelector(".ljt").innerHTML = !rows || !tabPronto ? "" : abasAgora().map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
       const list = aba === "prox" ? fut : pas;
       const box = el.querySelector(".ljl");
       const vivaAntes = TAB_VIVAS.has(el);
@@ -6665,7 +6689,7 @@
       rows = cache[y] || null;
       draw();
       if (cache[y] && !primeira) {
-        espera(pegaTab(y), 3500).then(() => {
+        espera(pegaTab(y), 8000).then(() => {
           if (n !== pedido) return;
           tabPronto = true;
           draw();
@@ -6673,7 +6697,7 @@
         return;
       }
       pega(y)
-        .then(r => espera(pegaTab(y), 3500).then(() => r))
+        .then(r => espera(pegaTab(y), 8000).then(() => r))
         .then(r => {
           if (n !== pedido) return;
           tabPronto = true;
