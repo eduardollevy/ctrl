@@ -4752,7 +4752,7 @@
       const [rows, b, tm, tv] = await Promise.all([
         jogosRange(lo, hi),
         withTimeout(supabase.from("jogos_ligas").select("*").order("ordem", { ascending: true }), 15000),
-        withTimeout(supabase.from("jogos_times").select("espn_id,nome,logo,sofa_id").range(0, 4999), 15000).catch(() => null),
+        withTimeout(supabase.from("jogos_times").select("espn_id,nome,logo,sofa_id,estadio,estadio_cidade,estadio_pais").range(0, 4999), 15000).catch(() => null),
         withTimeout(supabase.from("jogos_tv").select("jogo_id,canais").not("jogo_id", "is", null).range(0, 4999), 15000).catch(() => null)
       ]);
       if (tv && !tv.error && tv.data) {
@@ -6627,9 +6627,9 @@
           cnt[j.estadio] = (cnt[j.estadio] || 0) + 1;
           if (!casa || cnt[j.estadio] > cnt[casa.estadio]) casa = j;
         });
-        const v = casa && venueDb(casa),
+        const v = (casa && venueDb(casa)) || venueDb(TIMES[o.tabTime]),
           lugar = v ? venueLugar(v) : "";
-        const h = v ? `<b>${escapeHtml(v.fullName)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}` : "";
+        const h = v ? `<span>Estádio</span><b><i>Estádio: </i>${escapeHtml(v.fullName)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}` : "";
         const es = el.querySelector(".ljes");
         if (es.innerHTML !== h) es.innerHTML = h;
       }
@@ -6932,7 +6932,7 @@
       nome: nm,
       tab: sl,
       aba: aba || "",
-      logo: compLogo(compRowOf(sl), 56, true),
+      logo: compLogo(compRowOf(sl), 76, true),
       mini: compLogo(compRowOf(sl), 22, true),
       liga: false,
       times: true,
@@ -6976,7 +6976,7 @@
             toggle: () => toggleFavTeam(tn, eid)
           }
         : null,
-      logo: crest(name, 56, true, eid),
+      logo: crest(name, 76, true, eid),
       mini: crest(name, 22, true, eid),
       liga: true,
       dupla: timeDupla(eid),
