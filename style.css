@@ -218,6 +218,10 @@ body {
   overscroll-behavior: none;
 }
 
+html {
+  touch-action: pan-x pan-y;
+}
+
 @media (hover: none) and (pointer: coarse) {
   body {
     overflow-x: clip;
@@ -4849,11 +4853,17 @@ html {
     overflow: hidden;
     transition:
       width 0.4s cubic-bezier(0.32, 0.72, 0, 1),
-      box-shadow 0.3s;
+      box-shadow 0.3s,
+      z-index 0s 0.4s;
   }
   .sb.peek {
+    z-index: 65;
     width: 220px;
     box-shadow: var(--peek);
+    transition:
+      width 0.4s cubic-bezier(0.32, 0.72, 0, 1),
+      box-shadow 0.3s,
+      z-index 0s;
   }
   .sb-ind {
     position: absolute;
@@ -6742,7 +6752,7 @@ a.tmc:hover * {
   .jdf .jdb,.jdf .jdtabs,.jdf .jdh,.jdf .jdact{padding-left:24px;padding-right:24px}
 }
 /* deslizar entre dias e abas */
-.agbody,.jdb{touch-action:pan-y;will-change:transform}
+.agbody,.jdb{touch-action:pan-y}
 .sin-r{animation:sinr .28s cubic-bezier(.2,.9,.3,1)}
 .sin-l{animation:sinl .28s cubic-bezier(.2,.9,.3,1)}
 @keyframes sinr{from{opacity:0;transform:translateX(40px)}}
@@ -7294,7 +7304,9 @@ em.live{font-style:normal}
 .tbr .tbt .crest{flex:none}
 .tbr .tbt em{font-style:normal;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .tbr.tbh .tbt{padding-left:0}
-.tblv{flex:none;margin-left:-4px;font-style:normal;font-size:11px;font-weight:600;color:#fff;background:#e5484d;border-radius:5px;padding:0 4px;line-height:16px}
+.tblv{flex:none;margin-left:-4px;font-style:normal;font-size:11px;font-weight:700;border-radius:5px;padding:0 4px;line-height:16px;color:var(--yel);background:color-mix(in srgb,var(--yel) 18%,transparent)}
+.tblv.lvw{color:var(--pos);background:color-mix(in srgb,var(--pos) 18%,transparent)}
+.tblv.lvl{color:var(--neg);background:color-mix(in srgb,var(--neg) 18%,transparent)}
 .tbg{font-size:14px;font-weight:700;padding:18px 0 2px}
 .tbg:first-child,.tbsub+.tbg{padding-top:8px}
 .tbleg{display:flex;flex-direction:column;gap:7px;margin:14px 0 0;font-size:12.5px;color:var(--muted)}
@@ -7409,3 +7421,6 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .tbvi{display:inline-grid;place-items:center;width:26px;height:22px;margin-left:6px;padding:0;border:0;border-radius:6px;background:none;color:var(--ic);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tbvi:active{opacity:.6}
 @media (min-width:900px){.tbvi{display:none}}
+.sheet .hd.hdc{justify-content:center;min-height:30px}
+.sheet .hd.hdc h2{text-align:center}
+.natdt{position:fixed;left:50%;top:50%;width:1px;height:1px;padding:0;border:0;margin:0;opacity:0;font-size:16px;pointer-events:none;transform:translate(-50%,-50%)}

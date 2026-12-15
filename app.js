@@ -362,7 +362,7 @@
     );
   }
 
-  const DOW = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+  const DOW = ["Seg.", "Ter.", "Qua.", "Qui.", "Sex.", "Sáb.", "Dom."];
 
   const MONTHS = [
     "janeiro",
@@ -1530,7 +1530,7 @@
     const keys = Object.keys(map).sort();
     return keys.map(key => {
       const [y, m] = key.split("-").map(Number);
-      return { key, label: `${MONTHS[m - 1].slice(0, 3)}/${String(y).slice(2)}`, profit: map[key] };
+      return { key, label: `${MONTHS[m - 1].slice(0, 3)}./${String(y).slice(2)}`, profit: map[key] };
     });
   }
 
@@ -1997,21 +1997,33 @@
     return window.pageYOffset || document.body.scrollTop || 0;
   }
 
-  let dedos = 0;
+  let dedos = 0,
+    tocouEm = 0,
+    rolouEm = 0;
   const aposToque = new Map();
   let dedoT = null;
-  const soltou = e => {
-    dedos = e ? e.touches.length : 0;
-    if (dedos || !aposToque.size) return;
+  const mexendo = () => dedos > 0 || performance.now() - rolouEm < 350;
+  const solta = () => {
     clearTimeout(dedoT);
+    if (!aposToque.size) return;
+    if (dedos && performance.now() - tocouEm > 6000) dedos = 0;
+    if (mexendo()) {
+      dedoT = setTimeout(solta, 150);
+      return;
+    }
     const fs = [...aposToque.values()];
     aposToque.clear();
     requestAnimationFrame(() => fs.forEach(f => f()));
+  };
+  const soltou = e => {
+    dedos = e && e.touches ? e.touches.length : 0;
+    if (!dedos) solta();
   };
   document.addEventListener(
     "touchstart",
     e => {
       dedos = e.touches.length;
+      tocouEm = performance.now();
       const t = e.target;
       if (t && t.addEventListener) ["touchend", "touchcancel"].forEach(n => t.addEventListener(n, soltou, { once: true, passive: true }));
     },
@@ -2019,17 +2031,24 @@
   );
   document.addEventListener("touchend", soltou, { capture: true, passive: true });
   document.addEventListener("touchcancel", soltou, { capture: true, passive: true });
+  document.addEventListener(
+    "scroll",
+    () => {
+      rolouEm = performance.now();
+    },
+    { capture: true, passive: true }
+  );
 
   function semDedo(f, k) {
-    if (!dedos) return f();
+    if (!mexendo()) return f();
     aposToque.set(k || f, f);
     clearTimeout(dedoT);
-    dedoT = setTimeout(soltou, 6000);
+    dedoT = setTimeout(solta, 150);
   }
 
   // Volta a tela para o topo na hora, sem passar pelo conteúdo; a troca do conteúdo já tem a própria animação
   function toTop() {
-    if (dedos) return semDedo(toTop, "toTop");
+    if (mexendo()) return semDedo(toTop, "toTop");
     window.scrollTo(0, 0);
     document.body.scrollTop = 0;
   }
@@ -2121,7 +2140,7 @@
     { passive: false }
   );
 
-  const MS3 = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const MS3 = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
   const WDAY = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const LEIT_TAG = { "Leitura pró favorito": "t-blue", "Favorito sob risco": "t-red", "Leitura dinâmica": "t-yel" };
 
@@ -2229,6 +2248,7 @@
  <div class="fadeb"></div>
  <nav class="nav" id="nav" aria-label="Navegação principal"><span class="nav-ind" id="navInd"></span>${tabsNow().filter(t => t[0] !== "tv").map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}</nav>
  <div id="layer"></div>`;
+    byId("layer").addEventListener("touchmove", bordaMove, { passive: false, capture: true });
     indReady = false;
     lastAnimTab = null;
     fabShown = false;
@@ -2318,7 +2338,7 @@
       analises: "Agenda " + K("g", "a"),
       entradas: "Entradas " + K("g", "e"),
       config: "Ajustes " + K("g", "j"),
-      today: `Ir para hoje <em>${WDAY[n.getDay()].slice(0, 3)}, ${pad2(n.getDate())}/${pad2(n.getMonth() + 1)}</em> ` + K("t"),
+      today: `Ir para hoje <em>${WDAY[n.getDay()].slice(0, 3)}., ${pad2(n.getDate())}/${pad2(n.getMonth() + 1)}</em> ` + K("t"),
       abrir: "Abrir barra lateral " + K("ctrl", "\\"),
       toggle: "Recolher barra lateral " + K("ctrl", "\\")
     }[k];
@@ -3130,8 +3150,7 @@
               entradasFilterDate = d;
               entFx = true;
               renderEntradas();
-            },
-            "Filtrar por data"
+            }
           );
       byId("ent-today").onclick = () => {
         entradasFilterDate = entradasFilterDate === todayIso() ? null : todayIso();
@@ -3344,11 +3363,35 @@
   let toqueEl = null;
   document.addEventListener("pointerdown", e => (toqueEl = e.target), true);
 
-  function pickDate(cur, cb, title) {
+  function dataNativa(cur, cb) {
+    document.querySelectorAll(".natdt").forEach(x => x.remove());
+    const i = document.createElement("input");
+    i.type = "date";
+    i.className = "natdt";
+    i.value = cur || todayIso();
+    i.setAttribute("aria-label", "Calendário");
+    document.body.appendChild(i);
+    const tira = () => setTimeout(() => i.isConnected && i.remove(), 400);
+    i.addEventListener("change", () => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(i.value)) cb(i.value);
+      tira();
+    });
+    i.addEventListener("blur", tira);
+    i.focus({ preventScroll: true });
+    try {
+      if (i.showPicker) i.showPicker();
+    } catch (e) {}
+  }
+
+  function pickDate(cur, cb) {
+    if (!isDesk()) return dataNativa(cur, cb);
     let v = new Date((cur || todayIso()) + "T12:00");
     v = new Date(v.getFullYear(), v.getMonth(), 1);
     const today = todayIso();
-    const sh = openSheet(title || "Data", `<div class="mcal mc2"></div>`);
+    const sh = openSheet("Calendário", `<div class="mcal mc2"></div>`);
+    const hd = sh.querySelector(".hd");
+    hd.querySelector("[data-x]").remove();
+    hd.classList.add("hdc");
     ancorar(sh, toqueEl && toqueEl.closest && toqueEl.closest("button,[role=button],.hj"), 300);
     const box = sh.querySelector(".mcal");
     const draw = () => {
@@ -5262,6 +5305,10 @@
     );
     if (!ch) return;
     saveLive();
+    semDedo(mostraPlacar, "placar");
+  }
+
+  function mostraPlacar() {
     liveSubs.forEach(f => f());
     finalsToAnalyses();
     if (currentTab === "jogos") refreshJogosView();
@@ -5272,7 +5319,7 @@
   // Atualiza a Programação ao vivo: se a lista não mudou, só troca minuto e placar;
   // se algum jogo acabou, redesenha mantendo a rolagem onde estava
   function refreshTvView() {
-    if (dedos) return semDedo(refreshTvView, "tv");
+    if (mexendo()) return semDedo(refreshTvView, "tv");
     const el = byId("view-tv"),
       body = el && el.querySelector(".agbody");
     if (!body) return renderTv();
@@ -5387,7 +5434,7 @@
 
   // Atualiza a aba Jogos em segundo plano: se os mesmos jogos seguem na tela, só troca os números
   function refreshJogosView() {
-    if (dedos) return semDedo(refreshJogosView, "jogos");
+    if (mexendo()) return semDedo(refreshJogosView, "jogos");
     const el = byId("view-jogos");
     if (!el || currentTab !== "jogos" || !el.querySelector(".agbody")) return renderJogos();
     const body = el.querySelector(".agbody");
@@ -6341,8 +6388,9 @@
           l.pts += 1;
         } else l.d++;
       });
-      if (h) vivo[h.id] = { g: hs + "-" + as, j: j.id };
-      if (a) vivo[a.id] = { g: as + "-" + hs, j: j.id };
+      const r = (x, y) => (x > y ? "w" : x < y ? "l" : "d");
+      if (h) vivo[h.id] = { g: hs + "-" + as, j: j.id, r: r(hs, as) };
+      if (a) vivo[a.id] = { g: as + "-" + hs, j: j.id, r: r(as, hs) };
     });
     gs.forEach(g => {
       const ant = Object.fromEntries(g.linhas.map(l => [l.id, l.pos]));
@@ -6377,7 +6425,7 @@
       ls.forEach(l => TAB_OPT.zonas && l.z && l.zt && !legenda.has(l.zt) && legenda.set(l.zt, l.z));
       const row = l => {
         const v = vivo[l.id];
-        return `<div class="tbr${dest.includes(l.id) ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(l.id)}" data-tn="${escapeHtml(l.n)}"><span class="tbp num${TAB_OPT.zonas && l.z ? " z" + l.z : ""}">${l.pos}</span><span class="tbt">${jogoCrest(l.n, jlogo(l.id, ""), l.id)}<em>${escapeHtml(l.n)}</em>${v ? `<i class="tblv num" ${v.j ? `data-jgo="${escapeHtml(v.j)}"` : ""}>${escapeHtml(v.g)}</i>` : ""}</span><span class="num">${l.j}</span><span class="num tbvd">${l.v}</span><span class="num tbvd">${l.e}</span><span class="num tbvd">${l.d}</span>${o.trecho ? "" : `<span class="num tbgl">${l.gp}</span><span class="num tbgl">${l.gc}</span>`}<span class="num">${sgTxt(l.gp - l.gc)}</span><b class="num">${l.pts}</b></div>`;
+        return `<div class="tbr${dest.includes(l.id) ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(l.id)}" data-tn="${escapeHtml(l.n)}"><span class="tbp num${TAB_OPT.zonas && l.z ? " z" + l.z : ""}">${l.pos}</span><span class="tbt">${jogoCrest(l.n, jlogo(l.id, ""), l.id)}<em>${escapeHtml(l.n)}</em>${v ? `<i class="tblv num lv${v.r || "d"}" ${v.j ? `data-jgo="${escapeHtml(v.j)}"` : ""}>${escapeHtml(v.g)}</i>` : ""}</span><span class="num">${l.j}</span><span class="num tbvd">${l.v}</span><span class="num tbvd">${l.e}</span><span class="num tbvd">${l.d}</span>${o.trecho ? "" : `<span class="num tbgl">${l.gp}</span><span class="num tbgl">${l.gc}</span>`}<span class="num">${sgTxt(l.gp - l.gc)}</span><b class="num">${l.pts}</b></div>`;
       };
       return `${g.nome && !o.semTitulo ? `<div class="tbg">${escapeHtml(g.nome)}</div>` : ""}<div class="tb ${(o.vista || TAB_VISTA) === "c" ? "vc" : "vs"}${o.trecho ? " tbc" : ""}"><div class="tbr tbh"><span>#</span><span class="tbt">${sel ? "Seleção" : "Time"}${!o.vista ? `<button class="tbvi" type="button" data-tbv="${TAB_VISTA === "c" ? "s" : "c"}" aria-label="${TAB_VISTA === "c" ? "Ver menos números" : "Ver mais números"}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></button>` : ""}</span><span>J</span><span class="tbvd">V</span><span class="tbvd">E</span><span class="tbvd">D</span>${o.trecho ? "" : `<span class="tbgl">GP</span><span class="tbgl">GC</span>`}<span>SG</span><b>P</b></div>${ls.map(row).join("")}</div>`;
     };
@@ -7086,7 +7134,6 @@
           dx = e.touches[0].clientX - x0;
         if (lock === null && (Math.abs(d) > 8 || Math.abs(dx) > 8)) lock = d > 0 && Math.abs(d) > Math.abs(dx) * 1.2 ? "y" : "n";
         if (lock !== "y") return;
-        if (e.cancelable) e.preventDefault();
         dy = Math.min(90, d * 0.45);
         pulling = true;
         const i = ind();
@@ -7095,7 +7142,7 @@
         i.classList.toggle("go", dy > 52);
         box.style.transition = "none";
       },
-      { passive: false }
+      { passive: true }
     );
     const end = async () => {
       if (!on) return;
@@ -7169,7 +7216,7 @@
       el.innerHTML = `
  <div class="top"><h1 class="ttl">Jogos</h1>${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
- ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase()}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
+ ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
       applySlide(el.querySelector(".agbody"));
@@ -7227,7 +7274,7 @@
         if (c("[data-jd]", x => openGame(x.dataset.jd))) return;
         if (c("[data-day]", x => ((slideDir = x.dataset.day > jgDay ? "r" : x.dataset.day < jgDay ? "l" : ""), (jgDay = x.dataset.day), renderJogos()))) return;
         if (c("[data-wk]", x => ((slideDir = Number(x.dataset.wk) > 0 ? "r" : "l"), (jgDay = addDays(jgDay, Number(x.dataset.wk))), renderJogos()))) return;
-        if (c("[data-hoje]", () => pickDate(jgDay, v => ((jgDay = v), renderJogos()), "Calendário"))) return;
+        if (c("[data-hoje]", () => pickDate(jgDay, v => ((jgDay = v), renderJogos())))) return;
       };
       requestAnimationFrame(() => agPlaceSel(el, jgDay, false));
     });
@@ -7358,7 +7405,7 @@
   function weekRange(ws) {
     const a = new Date(ws + "T12:00"),
       b = new Date(addDays(ws, 6) + "T12:00");
-    const m = x => MONTHS[x.getMonth()].slice(0, 3);
+    const m = x => MONTHS[x.getMonth()].slice(0, 3).toLowerCase() + ".";
     return a.getMonth() === b.getMonth() ? `${a.getDate()} a ${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)} a ${b.getDate()} ${m(b)}`;
   }
 
@@ -7399,7 +7446,7 @@
       el.innerHTML = `
  <div class="top"><h1 class="ttl">Agenda</h1><button class="ib" id="an-s" type="button" aria-label="Buscar"${agSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${agSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="an-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(agSearch)}"></div>` : ""}
- <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${seg}<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${agView === "lista" ? weekRange(ws) : agDay === todayIso() ? "Hoje" : fmtDay(agDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase()}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
+ <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${seg}<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${agView === "lista" ? weekRange(ws) : agDay === todayIso() ? "Hoje" : fmtDay(agDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
  ${agView === "lista" ? "" : `<div class="agweek w-${agView}"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-${agView}">${body}</div>`;
       byId("an-s").onclick = () => {
@@ -7427,7 +7474,7 @@
         if (c("[data-wk]", x => agGo(addDays(agDay, Number(x.dataset.wk))))) return;
         if (
           c("[data-hoje]", () =>
-            pickDate(agDay, v => agGo(v, agView === "lista" ? null : agView), "Calendário")
+            pickDate(agDay, v => agGo(v, agView === "lista" ? null : agView))
           )
         )
           return;
@@ -9521,8 +9568,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
           v => {
             dt = v;
             sh.querySelector("#mv-d").textContent = shortDate(dt);
-          },
-          "Data"
+          }
         );
       sh.querySelector("#mv-ok").onclick = () => {
         const v = parseBRL(sh.querySelector("#mv-v").value);
@@ -9696,50 +9742,46 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     { passive: true, capture: true }
   );
 
-  document.addEventListener(
-    "touchmove",
-    e => {
-      if (!EDGE) return;
-      const t = e.touches[0],
-        dx = t.clientX - EDGE.x0,
-        dy = t.clientY - EDGE.y0;
-      if (!EDGE.axis) {
-        if (Math.abs(dx) + Math.abs(dy) < 8) return;
-        EDGE.axis = dx > 0 && Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-        if (EDGE.axis !== "x") {
-          EDGE = null;
-          return;
-        }
-        EDGE.el.style.animation = "none";
-        EDGE.el.style.transition = "none";
-        if (EDGE.wrap._back && EDGE.wrap.classList.contains("full")) {
-          EDGE.wrap._back();
-          const u = EDGE.wrap.previousElementSibling;
-          if (u && u.classList.contains("under")) EDGE.under = u;
-        }
-        EDGE.back =
-          !EDGE.el.classList.contains("sheet") &&
-          document.querySelectorAll("#layer .full:not(.out)").length === 1 &&
-          matchMedia("(max-width:899px)").matches
-            ? [...document.querySelectorAll(".shell,.nav")]
-            : [];
-        EDGE.back.forEach(b => {
-          b.style.transition = "none";
-        });
+  function bordaMove(e) {
+    if (!EDGE) return;
+    const t = e.touches[0],
+      dx = t.clientX - EDGE.x0,
+      dy = t.clientY - EDGE.y0;
+    if (!EDGE.axis) {
+      if (Math.abs(dx) + Math.abs(dy) < 8) return;
+      EDGE.axis = dx > 0 && Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (EDGE.axis !== "x") {
+        EDGE = null;
+        return;
       }
-      e.preventDefault();
-      e.stopPropagation();
-      const now = performance.now();
-      EDGE.v = (t.clientX - EDGE.lx) / Math.max(1, now - EDGE.lt);
-      EDGE.lx = t.clientX;
-      EDGE.lt = now;
-      EDGE.dx = Math.max(0, dx);
-      EDGE.el.style.transform = `translate3d(${EDGE.dx}px,0,0)`;
-      edgeBack(EDGE, EDGE.dx / innerWidth);
-      if (EDGE.wrap !== EDGE.el) EDGE.wrap.style.opacity = String(Math.max(0.2, 1 - EDGE.dx / innerWidth));
-    },
-    { passive: false, capture: true }
-  );
+      EDGE.el.style.animation = "none";
+      EDGE.el.style.transition = "none";
+      if (EDGE.wrap._back && EDGE.wrap.classList.contains("full")) {
+        EDGE.wrap._back();
+        const u = EDGE.wrap.previousElementSibling;
+        if (u && u.classList.contains("under")) EDGE.under = u;
+      }
+      EDGE.back =
+        !EDGE.el.classList.contains("sheet") &&
+        document.querySelectorAll("#layer .full:not(.out)").length === 1 &&
+        matchMedia("(max-width:899px)").matches
+          ? [...document.querySelectorAll(".shell,.nav")]
+          : [];
+      EDGE.back.forEach(b => {
+        b.style.transition = "none";
+      });
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    const now = performance.now();
+    EDGE.v = (t.clientX - EDGE.lx) / Math.max(1, now - EDGE.lt);
+    EDGE.lx = t.clientX;
+    EDGE.lt = now;
+    EDGE.dx = Math.max(0, dx);
+    EDGE.el.style.transform = `translate3d(${EDGE.dx}px,0,0)`;
+    edgeBack(EDGE, EDGE.dx / innerWidth);
+    if (EDGE.wrap !== EDGE.el) EDGE.wrap.style.opacity = String(Math.max(0.2, 1 - EDGE.dx / innerWidth));
+  }
 
   function edgeBack(E, p) {
     if (!E.back || !E.back.length) return;
