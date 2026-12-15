@@ -6497,8 +6497,6 @@
     const tempAtual = M >= 7 ? Y : Y - 1;
     const rotulo = y => (dupla ? y + "/" + String(y + 1).slice(2) : String(y));
     let rows = null,
-      selOn = false,
-      visT = [],
       aba = o.aba || "prox",
       tabSub = "",
       tabD = null,
@@ -6506,8 +6504,7 @@
       tabPronto = false,
       ano = dupla ? tempAtual : Y,
       pedido = 0;
-    const cache = {},
-      selT = new Map();
+    const cache = {};
     let sel = !!o.sel;
     const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", sel ? "Seleções" : "Times"]] : []);
     const tabDeTime = () => {
@@ -6661,10 +6658,9 @@
           [[j.mandante_id, j.mandante, j.mandante_logo], [j.visitante_id, j.visitante, j.visitante_logo]].forEach(([id, n, lg]) => id && n && !isTbd(n) && !tm.has(String(id)) && tm.set(String(id), { id: String(id), n, lg }));
         });
         const ts = [...tm.values()].sort((a, b) => a.n.localeCompare(b.n, "pt"));
-        visT = ts;
-        box.innerHTML = ts.length ? `${selBarHtml(selOn, selT.size, ts.every(t => selT.has(t.id)), false, !sel, "")}<div class="aglist jgl${selOn ? " selm" : ""}">${ts.map(t => {
+        box.innerHTML = ts.length ? `<div class="aglist jgl">${ts.map(t => {
           const on = timeFav(t.n, t.id);
-          return `<div class="jgr${on ? " on" : ""}${selT.has(t.id) ? " sel" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="jgck">${icon("check", 13)}</span><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
+          return `<div class="jgr${on ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
         }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"} em ${rotulo(ano)}.</div>`;
       }
       else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + rotulo(ano) + "." : "Nenhum resultado em " + rotulo(ano) + "."}</div>`;
@@ -6679,7 +6675,6 @@
           box.innerHTML = fs.map(f => `<div class="ljfh">${escapeHtml(f)}</div>${dias(list.filter(j => fx(j) === f))}`).join("");
         }
       }
-      selFoot(el, selOn && aba === "times", selT.size);
       slide();
       if (topo) {
         topo = false;
@@ -6770,44 +6765,6 @@
         if (currentTab === "jogos") refreshJogosView();
         return;
       }
-      if (e.target.closest("[data-selm]")) {
-        selOn = !selOn;
-        selT.clear();
-        return draw();
-      }
-      if (e.target.closest("[data-selall]")) {
-        const todos = visT.length && visT.every(t => selT.has(t.id));
-        visT.forEach(t => (todos ? selT.delete(t.id) : selT.set(t.id, t)));
-        return draw();
-      }
-      const sa = e.target.closest("[data-sa]");
-      if (sa) {
-        const on = sa.dataset.sa === "on";
-        let n = 0;
-        selT.forEach(t => {
-          if (timeFav(t.n, t.id) !== on) {
-            toggleFavTeam(t.n, t.id);
-            n++;
-          }
-        });
-        autoAgenda();
-        persist();
-        selOn = false;
-        selT.clear();
-        draw();
-        const qual = sel ? (n === 1 ? "seleção" : "seleções") : n === 1 ? "time" : "times";
-        const fem = sel;
-        showToast(n ? `${n} ${qual} ${on ? "favoritad" : "desfavoritad"}${fem ? "a" : "o"}${n === 1 ? "" : "s"}` : on ? "Já estavam nos favoritos" : "Já estavam fora dos favoritos");
-        return;
-      }
-      if (selOn && aba === "times") {
-        const r = e.target.closest(".jgr[data-tid]");
-        if (r) {
-          e.stopPropagation();
-          selT.has(r.dataset.tid) ? selT.delete(r.dataset.tid) : selT.set(r.dataset.tid, { id: r.dataset.tid, n: r.dataset.tn });
-          return draw();
-        }
-      }
       const fv = e.target.closest("[data-ljfv]");
       if (fv) {
         o.fav.toggle();
@@ -6870,8 +6827,6 @@
         anim = ix(lt.dataset.lt) > ix(aba) ? "r" : "l";
         topo = true;
         aba = lt.dataset.lt;
-        selOn = false;
-        selT.clear();
         draw();
         return;
       }
