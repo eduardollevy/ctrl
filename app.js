@@ -8032,13 +8032,15 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const d = t ? { ...t } : { id: uid(), name: "", color: TAG_COLORS[0][1] };
     const sh = openSheet(
       isNew ? "Nova tag" : "Editar tag",
-      `<div class="tge"><div class="tgstage" id="tg-p"></div><label class="tgn"><span class="fk">Nome</span><input id="tg-n" maxlength="28" autocomplete="off" value="${escapeHtml(d.name)}" placeholder="Exemplo: valor no empate"></label><p class="fk" style="margin:18px 0 10px">Cor</p><div class="sw">${TAG_COLORS.map(c => `<button type="button" data-c="${c[1]}" class="${c[1] === d.color ? "on" : ""}" style="--k:${c[1]}" aria-label="${c[0]}"></button>`).join("")}<label class="swc" aria-label="Outra cor" style="--k:${d.color}">${icon("plus", 18)}<input type="color" id="tg-cc" value="${d.color}"></label></div></div><div class="shf"><button class="btn p" type="button" id="tg-s">${isNew ? "Criar tag" : "Salvar"}</button>${isNew ? "" : `<button class="btn r" type="button" id="tg-d">${icon("trash", 18)}Excluir tag</button>`}</div>`
+      `<div class="tge"><div class="tgstage" id="tg-p"></div><label class="tgn"><span class="fk">Nome</span><input id="tg-n" maxlength="28" autocomplete="off" value="${escapeHtml(d.name)}" placeholder="Exemplo: valor no empate"></label><p class="fk tgck">Cor</p><div class="sw">${TAG_COLORS.map(c => `<button type="button" data-c="${c[1]}" class="${c[1] === d.color ? "on" : ""}" style="--k:${c[1]}" aria-label="${c[0]}"></button>`).join("")}<label class="swc" aria-label="Outra cor" style="--k:${d.color}">${icon("plus", 18)}<input type="color" id="tg-cc" value="${d.color}"></label></div></div><div class="shf"><button class="btn p" type="button" id="tg-s">${isNew ? "Criar tag" : "Salvar"}</button>${isNew ? "" : `<button class="btn r" type="button" id="tg-d">${icon("trash", 18)}Excluir tag</button>`}</div>`
     );
     const inp = sh.querySelector("#tg-n");
+    const usos = isNew ? 0 : state.analyses.filter(r => tagIds(r).includes(t.id)).length;
+    const uso = isNew ? "" : `<small>${usos ? (usos === 1 ? "Em 1 jogo" : `Em ${usos} jogos`) : "Ainda não está em nenhum jogo"}</small>`;
     const prev = () => {
       const st = sh.querySelector("#tg-p");
       st.style.setProperty("--k", d.color);
-      st.innerHTML = `<span class="tgbig">${TAG_SVG(84)}</span><b>${escapeHtml(d.name || "Nome da tag")}</b>`;
+      st.innerHTML = `<span class="tgbig">${TAG_SVG(84)}</span><b>${escapeHtml(d.name || "Nome da tag")}</b>${uso}`;
     };
     sh.querySelector("#tg-cc").oninput = e => {
       d.color = e.target.value;
@@ -9154,7 +9156,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     el.classList.add("tall");
     const top = () => {
       el.querySelector("#pf-top").innerHTML =
-        `<button class="pf-av" type="button" id="pf-pic" aria-label="${profPhoto() ? "Trocar foto" : "Escolher foto"}">${avatarHtml("xl")}<span class="pf-cam" aria-hidden="true">${icon("cam", 18)}</span></button><b class="pf-nm" id="pf-nm">${escapeHtml(profName() || email)}</b>${profPhoto() ? `<button class="pf-rm" type="button" id="pf-rmpic">Remover foto</button>` : ""}`;
+        `<button class="pf-av" type="button" id="pf-pic" aria-label="${profPhoto() ? "Trocar foto" : "Escolher foto"}">${avatarHtml("xl")}<span class="pf-cam" aria-hidden="true">${icon("cam", 18)}</span></button><div class="pf-id"><b class="pf-nm" id="pf-nm">${escapeHtml(profName() || email)}</b>${profName() && email ? `<small class="pf-em">${escapeHtml(email)}</small>` : ""}${profPhoto() ? `<button class="pf-rm" type="button" id="pf-rmpic">Remover foto</button>` : ""}</div>`;
     };
     top();
     const mailInp = el.querySelector("#pf-mail");
