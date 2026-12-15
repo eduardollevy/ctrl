@@ -6852,7 +6852,8 @@ a.tmc:hover * {
 .fvb .fvst svg{width:15px;height:15px}
 .fvb.on{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#d9a400 55%,transparent);background:color-mix(in srgb,#d9a400 7%,transparent)}
 .fvb.on .fvst{color:#d9a400;opacity:1}
-.fvg.blk{padding-bottom:10px;content-visibility:auto;contain-intrinsic-size:auto 1520px}
+.fvg.blk{padding-bottom:10px}
+.fvg.cvb{content-visibility:auto;contain-intrinsic-size:auto 1517px}
 .fvh{display:flex;align-items:center;gap:8px;margin:18px var(--px) 10px;font-size:14px;font-weight:700}
 .cpf .srch + .fvh{margin-top:14px}
 .fvhl{font:inherit;font-size:14px;font-weight:700;color:var(--text);background:none;border:0;padding:0;cursor:pointer;text-align:left}
