@@ -1840,7 +1840,7 @@
     return ha < hb ? -1 : 1;
   }
 
-  const BUSCA_SIN = "copadomundo:worldcup,mundial:worldcup,mundialdeclubes:clubworldcup,ligadoscampeoes:championsleague,champions:championsleague,ligaeuropa:europaleague,ligadaeuropa:europaleague,ligaconferencia:conferenceleague,conferencia:conference,eurocopa:euro,eurocopa:europeanchampionship,ligadasnacoes:nationsleague,supercopa:supercup,supercopa:supercopa,copadorei:copadelrey,copadaliga:leaguecup,copadainglaterra:facup,eliminatorias:qualifying,eliminatorias:qualifiers,amistoso:friendly,amistosos:friendlies,feminino:women,feminina:women,sub17:u17,sub20:u20,sub23:u23,munique:munich,munique:munchen,milao:milan,napoles:napoli,turim:torino,turim:turin,florenca:fiorentina,genova:genoa,veneza:venezia,lisboa:lisbon,londres:london,sevilha:sevilla,madri:madrid,colonia:koln,colonia:cologne,hamburgo:hamburg,marselha:marseille,lion:lyon,atenas:athens,istambul:istanbul,moscou:moscow,praga:prague,praga:praha,viena:wien,viena:vienna,bruxelas:brussels,bruxelas:bruxelles,amsterda:amsterdam,copenhague:kobenhavn,copenhague:copenhagen,estocolmo:stockholm,varsovia:warszawa,varsovia:warsaw,belgrado:beograd,edimburgo:edinburgh,salonica:thessaloniki,pireu:piraeus,basileia:basel,genebra:geneve,zurique:zurich,bruges:brugge,antuerpia:antwerp,gotemburgo:goteborg,estrelavermelha:crvenazvezda,estrelavermelha:redstar,pequim:beijing,xangai:shanghai,toquio:tokyo,cidadedomexico:mexicocity,novayork:newyork,newyork:ny,interdemilao:inter";
+  const BUSCA_SIN = "copadomundo:worldcup,mundial:worldcup,mundialdeclubes:clubworldcup,ligadoscampeoes:championsleague,champions:championsleague,ligaeuropa:europaleague,ligadaeuropa:europaleague,ligaconferencia:conferenceleague,conferencia:conference,eurocopa:euro,eurocopa:europeanchampionship,ligadasnacoes:nationsleague,supercopa:supercup,supercopa:supercopa,copadorei:copadelrey,copadaliga:leaguecup,copadainglaterra:facup,copadeportugal:tacadeportugal,copadaitalia:coppaitalia,copadafranca:coupedefrance,copadaalemanha:dfbpokal,eliminatorias:qualifying,eliminatorias:qualifiers,amistoso:friendly,amistosos:friendlies,feminino:women,feminina:women,sub17:u17,sub20:u20,sub23:u23,munique:munich,munique:munchen,milao:milan,napoles:napoli,turim:torino,turim:turin,florenca:fiorentina,genova:genoa,veneza:venezia,lisboa:lisbon,londres:london,sevilha:sevilla,madri:madrid,colonia:koln,colonia:cologne,hamburgo:hamburg,marselha:marseille,lion:lyon,atenas:athens,istambul:istanbul,moscou:moscow,praga:prague,praga:praha,viena:wien,viena:vienna,bruxelas:brussels,bruxelas:bruxelles,amsterda:amsterdam,copenhague:kobenhavn,copenhague:copenhagen,estocolmo:stockholm,varsovia:warszawa,varsovia:warsaw,belgrado:beograd,edimburgo:edinburgh,salonica:thessaloniki,pireu:piraeus,basileia:basel,genebra:geneve,zurique:zurich,bruges:brugge,antuerpia:antwerp,gotemburgo:goteborg,estrelavermelha:crvenazvezda,estrelavermelha:redstar,pequim:beijing,xangai:shanghai,toquio:tokyo,cidadedomexico:mexicocity,novayork:newyork,newyork:ny,interdemilao:inter";
   let BUSCA_PARES = null;
   const buscaNorm = x =>
     String(x || "")
@@ -5133,7 +5133,7 @@
     const nm = String(L.nm || ""),
       min = parseInt(L.clock, 10) || 0,
       parado = L.ch ? Date.now() - L.ch : 0,
-      ini = new Date(j.data + "T" + (j.hora || "00:00")).getTime(),
+      ini = j.inicio ? Date.parse(j.inicio) : new Date(j.data + "T" + (j.hora || "00:00") + ":00-03:00").getTime(),
       desde = isNaN(ini) ? 0 : Date.now() - ini;
     if (/SHOOTOUT|END_OF_EXTRA/i.test(nm) || min >= 120) return parado > 900000 || desde > 10200000;
     if (min >= 90 && !/EXTRA/i.test(nm)) return parado > 1200000;
@@ -5147,7 +5147,7 @@
   }
 
   function velho(j) {
-    const t = new Date(j.data + "T" + (j.hora || "00:00")).getTime();
+    const t = j.inicio ? Date.parse(j.inicio) : new Date(j.data + "T" + (j.hora || "00:00") + ":00-03:00").getTime();
     return !isNaN(t) && Date.now() - t > 4 * 3600000;
   }
 
@@ -5870,12 +5870,8 @@
   }
 
   function faseNome(f) {
-    const mn = ["de", "da", "do", "das", "dos", "e", "a", "o"];
-    return String(f || "")
-      .trim()
-      .split(/\s+/)
-      .map((w, i) => (!w ? "" : i && mn.includes(w.toLowerCase()) ? w.toLowerCase() : w === w.toUpperCase() && w.length > 1 && /[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
-      .join(" ");
+    const t = String(f || "").trim().replace(/\s+/g, " ");
+    return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
   function compBlocks(js, rowFn) {
@@ -6303,6 +6299,11 @@
     "third-round": "Terceira fase",
     "fourth-round": "Quarta fase",
     "fifth-round": "Quinta fase",
+    "1st-round": "Primeira fase",
+    "2nd-round": "Segunda fase",
+    "3rd-round": "Terceira fase",
+    "4th-round": "Quarta fase",
+    "5th-round": "Quinta fase",
     "wild-card": "Repescagem",
     "round-one": "Primeira fase",
     "mls-cup": "Final"
@@ -7635,6 +7636,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     "fra.super_cup": "Trophée des Champions",
     "ned.1": "Eredivisie",
     "por.1": "Liga Portugal",
+    "por.taca.portugal": "Taça de Portugal",
     "ksa.1": "Saudi Pro League",
     "arg.1": "Liga Profesional de Fútbol",
     "col.1": "Primera A",
