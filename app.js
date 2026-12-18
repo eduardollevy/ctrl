@@ -6601,7 +6601,8 @@
         .filter(Boolean)
         .sort((a, b) => compCmp(a.sl, b.sl));
     };
-    const temTab = () => (o.tab ? !!(tabD && ((tabD.grupos || []).length || chaveDe(tabD, o.tab))) : tabDeTime().length > 0);
+    const emAno = () => (anosOk && !anos.length ? "" : " em " + rotulo(ano));
+    const temTab = () => (anosOk && !anos.length ? false : o.tab ? !!(tabD && ((tabD.grupos || []).length || chaveDe(tabD, o.tab))) : tabDeTime().length > 0);
     const abasAgora = () => {
       const l = ABAS.slice();
       if (temTab()) l.splice(2, 0, ["tab", "Tabela"]);
@@ -6697,7 +6698,7 @@
     const draw = () => {
       if (!el.isConnected) return;
       const t0 = todayIso();
-      el.querySelector(".ljano").innerHTML = !anosOk ? "" : anos.length > 1 ? `<button class="ljab" type="button" data-anos aria-label="${dupla ? "Trocar temporada" : "Trocar ano"}">${rotulo(ano)}${icon("down", 16)}</button>` : rotulo(ano);
+      el.querySelector(".ljano").innerHTML = !anosOk || !anos.length ? "" : anos.length > 1 ? `<button class="ljab" type="button" data-anos aria-label="${dupla ? "Trocar temporada" : "Trocar ano"}">${rotulo(ano)}${icon("down", 16)}</button>` : rotulo(ano);
       if (o.tabTime) {
         const cnt = {};
         let casa = null;
@@ -6743,9 +6744,9 @@
         box.innerHTML = ts.length ? `<div class="aglist jgl">${ts.map(t => {
           const on = timeFav(t.n, t.id);
           return `<div class="jgr${on ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
-        }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"} em ${rotulo(ano)}.</div>`;
+        }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"}${emAno()}.</div>`;
       }
-      else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo em " + rotulo(ano) + "." : "Nenhum resultado em " + rotulo(ano) + "."}</div>`;
+      else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"}${emAno()}.</div>`;
       else {
         if (aba === "res") list.slice(0, 6).forEach(j => preSummary(j.id));
         const rw = j => jogoRow(j, false, "", true);
@@ -6770,7 +6771,7 @@
       const t0 = todayIso();
       return r.some(j => o.filtro(j) && j.data >= t0 && jst(j).state !== "post");
     };
-    // Ano seguinte sem nenhum jogo marcado some da faixa; o ano de agora some quando não tem mais jogo por vir nele (se sobrar um ano seguinte)
+    // Ano sem nenhum jogo guardado some da faixa; o ano de agora some quando não tem mais jogo por vir nele (se sobrar um ano seguinte)
     const atual = dupla && !per ? tempAtual : Y;
     let anosOk = false;
     const carregar = primeira => {
@@ -6810,15 +6811,22 @@
     rows = null;
     draw();
     const tem = y => pega(y).then(r => r.some(o.filtro), () => true);
-    Promise.all(anos.filter(a => a > atual).map(y => tem(y).then(ok => [y, ok])))
+    Promise.all(anos.map(y => tem(y).then(ok => [y, ok])))
       .then(ls => {
-        ls.forEach(([y, ok]) => !ok && anos.length > 1 && anos.splice(anos.indexOf(y), 1));
+        ls.forEach(([y, ok]) => !ok && anos.splice(anos.indexOf(y), 1));
         if (anos.includes(atual) && anos.some(a => a > atual))
           return pega(atual).then(r => !temProx(r) && anos.splice(anos.indexOf(atual), 1), () => {});
       })
       .then(() => {
-        if (!anos.includes(ano)) ano = anos.filter(a => a >= atual).sort((a, b) => a - b)[0] || anos[0];
         anosOk = true;
+        if (!anos.length) {
+          rows = [];
+          tabPronto = true;
+          aba = aba === "times" ? "times" : "prox";
+          draw();
+          return;
+        }
+        if (!anos.includes(ano)) ano = anos.filter(a => a >= atual).sort((a, b) => a - b)[0] || anos[0];
         carregar(true);
       });
     const tabSub2 = () => {
