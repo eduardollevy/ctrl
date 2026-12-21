@@ -5130,7 +5130,8 @@
   // no jogo aberto (card, análise ou entrada), a cada 30 segundos enquanto estiver em andamento;
   // e sempre que o app volta a ficar visível.
   let LIVE = {};
-  const liveSubs = new Set();
+  const liveSubs = new Set(),
+    RAPIDO = {};
   const liveAt = {};
   try {
     LIVE = JSON.parse(localStorage.getItem("ctrl.live") || "{}") || {};
@@ -5343,7 +5344,7 @@
       doDia = [...new Set(JOGOS.filter(j => j.data === day && (!jaTinha || day !== todayIso() || ativo(j))).map(j => j.slug))].filter(sl => cov.includes(sl));
     const slugs = JOGOS.length ? doDia : cov;
     if (!slugs.length) return;
-    const res = await Promise.all(slugs.map(sl => espnJson(ESPN_SITE + sl + "/scoreboard?dates=" + ds).catch(() => null)));
+    const res = await Promise.all(slugs.map(sl => espnJson(ESPN_SITE + sl + "/scoreboard?dates=" + ds + (day === todayIso() ? "&_=" + Math.floor(Date.now() / 2000) : "")).catch(() => null)));
     if (res.every(x => !x)) liveAt[day] = 0;
     let ch = false;
     res.forEach((sb, i) =>
@@ -5355,6 +5356,8 @@
           a = c.competitors.find(x => x.homeAway === "away");
         const v = liveFrom(e.status, h, a, c.details || []);
         const o = LIVE[e.id];
+        const r = RAPIDO[e.id];
+        if (r && Date.now() - r.t < 60000 && !(o && o.state === "post" && r.state !== "post")) Object.assign(v, { state: r.state, clock: r.clock, det: r.det, ht: r.ht, nm: r.nm, hs: r.hs, as: r.as });
         if (o && !o.ch) {
           o.ch = Date.now();
           ch = true;
@@ -5412,6 +5415,54 @@
 
   setInterval(tickScores, 8000);
 
+  let rapidoVez = 0,
+    rapidoRodando = false;
+
+  function vendoPlacar() {
+    return (currentTab === "jogos" && (jgDay === todayIso() || jgMode === "live")) || currentTab === "analises" || currentTab === "tv" || TAB_VIVAS.size > 0 || liveSubs.size > 0;
+  }
+
+  async function placarRapido() {
+    if (rapidoRodando || document.hidden || !state || !isOnline() || !vendoPlacar()) return;
+    const hoje = todayIso(),
+      agora = Date.now();
+    const vivos = JOGOS.filter(j => {
+      if (!j.slug || !j.mandante_id || !j.visitante_id || (j.data !== hoje && j.data !== addDays(hoje, -1)) || !LIVE[j.id]) return false;
+      const L = jst(j);
+      if (L.state === "in") return true;
+      const t = Date.parse(j.inicio || "");
+      return L.state === "pre" && !isNaN(t) && agora - t > -60000 && agora - t < 1800000;
+    });
+    if (!vivos.length) return;
+    const lote = vivos.length > 30 ? vivos.concat(vivos).slice((rapidoVez = (rapidoVez + 30) % vivos.length), rapidoVez + 30) : vivos;
+    rapidoRodando = true;
+    const q = "?_=" + Math.floor(agora / 2000);
+    let ch = false;
+    await Promise.all(
+      lote.map(async j => {
+        const b = ESPN_CORE + j.slug + "/events/" + j.id + "/competitions/" + j.id + "/";
+        const [s, h, a] = await Promise.all([b + "status", b + "competitors/" + j.mandante_id + "/score", b + "competitors/" + j.visitante_id + "/score"].map(u => espnJson(u + q).catch(() => null)));
+        const o = LIVE[j.id];
+        if (!s || !h || !a || !o || o.state === "post") return;
+        const t = s.type || {};
+        const n = { state: t.state || o.state, clock: s.displayClock || o.clock, det: t.shortDetail || o.det, ht: /HALFTIME/i.test(t.name || ""), nm: t.name || o.nm, hs: String(h.displayValue ?? h.value ?? o.hs), as: String(a.displayValue ?? a.value ?? o.as), t: Date.now() };
+        if (n.state === "pre" && o.state !== "pre") return;
+        RAPIDO[j.id] = n;
+        if (["state", "clock", "ht", "nm", "hs", "as"].some(k => o[k] !== n[k])) {
+          const v = Object.assign({}, o, n);
+          delete v.t;
+          LIVE[j.id] = marcaMudanca(v, o);
+          ch = true;
+        }
+      })
+    ).finally(() => (rapidoRodando = false));
+    if (!ch) return;
+    saveLive();
+    semDedo(mostraPlacar, "placar");
+  }
+
+  setInterval(placarRapido, 3000);
+
   let saiuEm = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
@@ -5429,6 +5480,7 @@
     }
     loadJogos();
     tickScores();
+    placarRapido();
   });
 
   function jogoTime(j, dt) {
