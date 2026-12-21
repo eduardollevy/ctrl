@@ -7501,3 +7501,4 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
   :root #layer .full.two.inb:not(.jdf) .blk > #f-grid{grid-column:2;grid-row:1;margin-top:0}
   :root #layer .full.two.inb:not(.jdf) .blk > .anfx{grid-column:2;grid-row:2}
 }
+a.mapa,a.mapa:hover,a.mapa:active{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
