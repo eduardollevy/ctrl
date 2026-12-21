@@ -6711,7 +6711,7 @@
           cnt[j.estadio] = (cnt[j.estadio] || 0) + 1;
           if (!casa || cnt[j.estadio] > cnt[casa.estadio]) casa = j;
         });
-        const v = (casa && venueDb(casa)) || venueDb(TIMES[o.tabTime]),
+        const v = venueDb(TIMES[o.tabTime]) || (casa && venueDb(casa)),
           lugar = v ? venueLugar(v) : "";
         const h = v ? `<span>Estádio</span><b><i>Estádio: </i>${escapeHtml(v.fullName)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}` : "";
         const es = el.querySelector(".ljes");
