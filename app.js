@@ -3586,7 +3586,7 @@
         ra: LV ? LV.ra : 0,
         champ: d.champ,
         tag: an ? tagOf(an) : null,
-        extra: legsHtml(jogoOfRow(d))
+        extra: seguro(() => legsHtml(jogoOfRow(d)))
       });
       hd.classList.toggle("jdlive", !!(LV && LV.live));
       putGoals(hd, GL);
@@ -4573,12 +4573,22 @@
   function grafiaTxt(t, esc) {
     let s = String(t || "");
     if (!s || !esc) return s;
-    GRAFIA.filter(g => (g.escopo || []).includes(esc))
+    GRAFIA.filter(g => g.de && g.para && (g.escopo || []).includes(esc))
       .sort((a, b) => b.de.length - a.de.length)
       .forEach(g => {
-        s = s.replace(new RegExp("(^|[^\\p{L}])" + g.de.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&") + "(?![\\p{L}])", "gu"), "$1" + g.para);
+        seguro(() => {
+          s = s.replace(new RegExp("(^|[^\\p{L}])" + escapeRegex(g.de) + "(?![\\p{L}])", "gu"), (m, a) => a + g.para);
+        });
       });
     return s;
+  }
+  function seguro(f) {
+    try {
+      return f() || "";
+    } catch (e) {
+      console.error(e);
+      return "";
+    }
   }
 
   // Logos guardadas na memória: carregadas antes de aparecer na tela, para a lista entrar inteira de uma vez
@@ -5877,7 +5887,7 @@
   }
 
   function golsLine(l) {
-    return l && l.length ? `<div class="jdgs"><div>${l.map(x => `<span><b>${escapeHtml(x.n)}</b> ${escapeHtml(x.m.join(" | "))}</span>`).join("")}</div></div>` : "";
+    return l && l.length ? `<div class="jdgs"><div>${l.map(x => `<span><b>${escapeHtml(x.n)}</b> ${escapeHtml(x.m.join(", "))}</span>`).join("")}</div></div>` : "";
   }
 
   // Coloca os autores dos gols logo abaixo de cada time no cabeçalho
@@ -6080,7 +6090,7 @@
       if (!el.isConnected) return;
       const L = jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, kick: horaDe(j), time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra, extra: legsHtml(j, S) });
+      const head = evHead({ date: j.data, kick: horaDe(j), time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra, extra: seguro(() => legsHtml(j, S)) });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = starredOf(j.id);
       const tb = el.querySelector(".jdtop");
@@ -6088,9 +6098,9 @@
       tb.innerHTML = STAR(!!st);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       TAB_VISTA = vista;
-      const tbj = tabJogoHtml(j);
+      const tbj = seguro(() => tabJogoHtml(j));
       const html = `<div class="jdcols${tbj ? " tem" : ""}"><div class="jdc1"><div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
- ${venueHtml(v)}${tvHtml(j.id)}
+ ${seguro(() => venueHtml(v))}${seguro(() => tvHtml(j.id))}
  <div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div></div>${tbj ? `<div class="jdc2">${tbj}</div>` : ""}</div>
  ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Lançar entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
       el.querySelector("#jd").innerHTML = html;
@@ -8012,7 +8022,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       away: d.away,
       champ: d.champ,
       tag: tagOf(d),
-      extra: legsHtml(jogoOfRow(d))
+      extra: seguro(() => legsHtml(jogoOfRow(d)))
     });
   }
 
@@ -8117,7 +8127,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       hd.innerHTML = anHeader(d, r, LV);
       hd.classList.toggle("jdlive", !!(LV && LV.live));
       putGoals(hd, GL);
-      el.querySelector("#an-v").innerHTML = venueHtml(VN) + (jv ? tvHtml(jv.id) : "");
+      el.querySelector("#an-v").innerHTML = seguro(() => venueHtml(VN)) + (jv ? seguro(() => tvHtml(jv.id)) : "");
       el.querySelector("#an-f").innerHTML = anFoot(d, r);
     };
     let VN = null;
