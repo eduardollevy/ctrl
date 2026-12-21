@@ -3486,8 +3486,7 @@ div.row.er:active {
   .full.out {
     animation: fslideOut 0.4s cubic-bezier(0.7, 0, 0.2, 1) forwards;
   }
-  .shell,
-  .nav {
+  .shell {
     transition:
       transform 0.5s cubic-bezier(0.7, 0, 0.2, 1),
       filter 0.5s;
@@ -3496,12 +3495,7 @@ div.row.er:active {
     transform: translateX(-28%);
     filter: brightness(0.45);
   }
-  html.fopen .nav {
-    transform: translateX(-50%) translateX(-28vw);
-    filter: brightness(0.45);
-  }
-  html[data-theme="light"].fopen .shell,
-  html[data-theme="light"].fopen .nav {
+  html[data-theme="light"].fopen .shell {
     filter: none;
   }
 }

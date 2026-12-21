@@ -5099,7 +5099,7 @@
     const fb = estadioLugar(v.fullName);
     const a = v.address || {};
     const pa = a.country || (fb && fb[2]);
-    return [grafiaTxt(a.city || (fb && fb[1]), pa), ptLugar(pa)].filter(Boolean).join(" | ");
+    return [cidadePt(grafiaTxt(a.city || (fb && fb[1]), pa)), ptLugar(pa)].filter(Boolean).join(", ");
   }
   function venueNome(v) {
     return grafiaTxt(v.fullName, (v.address || {}).country);
@@ -7117,10 +7117,21 @@
     });
   }
 
-  // Países dos estádios em português; nome do estádio e cidade nunca são traduzidos
+  // Países dos estádios em português; cidade só ganha o nome em português quando ele é tradicional, sem mudar a grafia dos outros
   const LUGAR_PT = {
     England: "Inglaterra", Spain: "Espanha", Italy: "Itália", Germany: "Alemanha", France: "França", Brazil: "Brasil", Netherlands: "Holanda", Holland: "Holanda", Belgium: "Bélgica", Scotland: "Escócia", Wales: "País de Gales", Ireland: "Irlanda", "Northern Ireland": "Irlanda do Norte", "Republic of Ireland": "Irlanda", Switzerland: "Suíça", Austria: "Áustria", "Czech Republic": "República Tcheca", Czechia: "República Tcheca", Slovakia: "Eslováquia", Poland: "Polônia", Ukraine: "Ucrânia", Russia: "Rússia", Turkey: "Turquia", "Türkiye": "Turquia", Turkiye: "Turquia", Greece: "Grécia", Croatia: "Croácia", Serbia: "Sérvia", Romania: "Romênia", Hungary: "Hungria", Denmark: "Dinamarca", Norway: "Noruega", Sweden: "Suécia", Finland: "Finlândia", Iceland: "Islândia", Cyprus: "Chipre", Azerbaijan: "Azerbaijão", Kazakhstan: "Cazaquistão", Bulgaria: "Bulgária", Slovenia: "Eslovênia", "Bosnia and Herzegovina": "Bósnia e Herzegovina", Albania: "Albânia", Moldova: "Moldávia", Georgia: "Geórgia", Armenia: "Armênia", Belarus: "Bielorrússia", Monaco: "Mônaco", "North Macedonia": "Macedônia do Norte", Montenegro: "Montenegro", Kosovo: "Kosovo", Luxembourg: "Luxemburgo", Malta: "Malta", Lithuania: "Lituânia", Latvia: "Letônia", Estonia: "Estônia", Uruguay: "Uruguai", Paraguay: "Paraguai", Colombia: "Colômbia", Ecuador: "Equador", Bolivia: "Bolívia", Mexico: "México", USA: "Estados Unidos", "United States": "Estados Unidos", Canada: "Canadá", "Saudi Arabia": "Arábia Saudita", Qatar: "Catar", "United Arab Emirates": "Emirados Árabes Unidos", Japan: "Japão", "South Korea": "Coreia do Sul", Morocco: "Marrocos", Egypt: "Egito", "South Africa": "África do Sul", Algeria: "Argélia", Tunisia: "Tunísia"
   };
+
+  const CIDADE_PT = {
+    London: "Londres", Edinburgh: "Edimburgo", Milano: "Milão", Firenze: "Florença", Genova: "Gênova", Napoli: "Nápoles", Torino: "Turim", Venezia: "Veneza", Padova: "Pádua", Mantova: "Mântua", Bergamo: "Bérgamo", Bologna: "Bolonha", Modena: "Módena", München: "Munique", Köln: "Colônia", Berlin: "Berlim", Hamburg: "Hamburgo", Hannover: "Hanôver", Nürnberg: "Nuremberg", Marseille: "Marselha", Strasbourg: "Estrasburgo", Monaco: "Mônaco", Sevilla: "Sevilha", València: "Valência", Zaragoza: "Saragoça", Cádiz: "Cádis", "Palma de Mallorca": "Palma de Maiorca", Amsterdam: "Amsterdã", Rotterdam: "Roterdã", "Den Haag": "Haia", Antwerpen: "Antuérpia", Brugge: "Bruges", Gent: "Gante", Leuven: "Lovaina", København: "Copenhague", Praha: "Praga", Salzburg: "Salzburgo", Athens: "Atenas", Piraeus: "Pireu", Thessaloniki: "Salônica", İstanbul: "Istambul", București: "Bucareste", Beograd: "Belgrado", Budapest: "Budapeste", Nicosia: "Nicósia", Paphos: "Pafos", Pretoria: "Pretória", Tokyo: "Tóquio", Kyoto: "Quioto", "New York City": "Nova York", "Andorra la Vella": "Andorra-a-Velha", California: "Califórnia", Florida: "Flórida", Pennsylvania: "Pensilvânia", "North Carolina": "Carolina do Norte", "New Jersey": "Nova Jersey", Georgia: "Geórgia", "District of Columbia": "Distrito de Colúmbia"
+  };
+
+  function cidadePt(c) {
+    return String(c || "")
+      .split(/\s*,\s*/)
+      .map(x => CIDADE_PT[x] || x)
+      .join(", ");
+  }
 
   function ptLugar(x) {
     const k = String(x || "").trim();
@@ -7913,7 +7924,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
 
   function evHead(o) {
     const x = o.date ? new Date(o.date + "T12:00") : null;
-    const when = x ? WDAY[x.getDay()] + " | " + fmtDay(o.date) + (o.kick && (o.timeK || String(o.time || "") !== String(o.kick)) ? " | " + o.kick : "") : "";
+    const when = x ? WDAY[x.getDay()] + " | " + fmtDay(o.date) + (o.kick && (o.timeK || String(o.time || "") !== String(o.kick)) ? " - " + o.kick : "") : "";
     const sc = String(o.placar || "").split(/\s*x\s*/);
     const ps = o.pen ? String(o.pen).split(/\s*x\s*/) : null;
     // Gols, com os pênaltis da disputa entre parênteses, e os cartões vermelhos de cada time
@@ -9907,7 +9918,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         !EDGE.el.classList.contains("sheet") &&
         document.querySelectorAll("#layer .full:not(.out)").length === 1 &&
         matchMedia("(max-width:899px)").matches
-          ? [...document.querySelectorAll(".shell,.nav")]
+          ? [...document.querySelectorAll(".shell")]
           : [];
       EDGE.back.forEach(b => {
         b.style.transition = "none";
