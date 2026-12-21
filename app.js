@@ -6698,7 +6698,11 @@
     const draw = () => {
       if (!el.isConnected) return;
       const t0 = todayIso();
-      el.querySelector(".ljano").innerHTML = !anosOk || !anos.length ? "" : anos.length > 1 ? `<button class="ljab" type="button" data-anos aria-label="${dupla ? "Trocar temporada" : "Trocar ano"}">${rotulo(ano)}${icon("down", 16)}</button>` : rotulo(ano);
+      const ja = el.querySelector(".ljano"),
+        jah = !anosOk || !anos.length ? "" : anos.length > 1 ? `<button class="ljab" type="button" data-anos aria-label="${dupla ? "Trocar temporada" : "Trocar ano"}">${rotulo(ano)}${icon("down", 16)}</button>` : rotulo(ano);
+      if (ja.innerHTML !== jah) ja.innerHTML = jah;
+      ja.classList.toggle("on", !!jah);
+      ja.classList.toggle("sem", anosOk && !anos.length);
       if (o.tabTime) {
         const cnt = {};
         let casa = null;
