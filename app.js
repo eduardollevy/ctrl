@@ -5105,24 +5105,10 @@
     return grafiaTxt(v.fullName, (v.address || {}).country);
   }
 
-  function venueMapa(v) {
-    const q = encodeURIComponent([venueNome(v), venueLugar(v)].filter(Boolean).join(", ")),
-      ua = navigator.userAgent || "",
-      ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (ios) return `<a class="mapa" href="maps://?q=${q}">`;
-    if (/Android/i.test(ua)) return `<a class="mapa" href="geo:0,0?q=${q}">`;
-    if (/Macintosh/.test(ua)) return `<a class="mapa" href="https://maps.apple.com/?q=${q}" target="_blank" rel="noopener">`;
-    return `<a class="mapa" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">`;
-  }
-
-  function venueLink(v) {
-    return `${venueMapa(v)}${escapeHtml(venueNome(v))}</a>`;
-  }
-
   function venueHtml(v) {
     if (!v || !v.fullName) return "";
     const lugar = venueLugar(v);
-    return `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>${venueLink(v)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}</div></div>`;
+    return `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>${escapeHtml(venueNome(v))}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}</div></div>`;
   }
 
   // Escudo do jogo: o do Sofascore (tabela jogos_times) vem antes do da ESPN
@@ -6805,7 +6791,7 @@
         });
         const v = venueDb(TIMES[o.tabTime]) || (casa && venueDb(casa)),
           lugar = v ? venueLugar(v) : "";
-        const h = v ? `<span>Estádio</span><b><i>Estádio: </i>${venueLink(v)}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}` : "";
+        const h = v ? `<span>Estádio</span><b><i>Estádio: </i>${escapeHtml(venueNome(v))}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}` : "";
         const es = el.querySelector(".ljes");
         if (es.innerHTML !== h) es.innerHTML = h;
       }
