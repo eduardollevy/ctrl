@@ -2241,12 +2241,12 @@
   function dayLabel(d) {
     if (!d) return "Sem data";
     const t = todayIso();
-    if (d === t) return "Hoje, " + fmtDay(d);
-    if (d === addDaysIso(-1)) return "Ontem, " + fmtDay(d);
-    if (d === addDaysIso(1)) return "Amanhã, " + fmtDay(d);
+    if (d === t) return "Hoje | " + fmtDay(d);
+    if (d === addDaysIso(-1)) return "Ontem | " + fmtDay(d);
+    if (d === addDaysIso(1)) return "Amanhã | " + fmtDay(d);
     const x = new Date(d + "T12:00"),
       w = WDAY[x.getDay()];
-    return w[0].toUpperCase() + w.slice(1) + ", " + fmtDay(d);
+    return w[0].toUpperCase() + w.slice(1) + " | " + fmtDay(d);
   }
 
   function shortDate(d) {
@@ -2822,7 +2822,7 @@
         "Taxa de acerto",
         s.taxaAcerto,
         "pct",
-        `<span class="nw">${s.wins} ${s.wins === 1 ? "ganha" : "ganhas"}</span> · <span class="nw">${s.pushes} ${s.pushes === 1 ? "devolvida" : "devolvidas"}</span> · <span class="nw">${s.losses} ${s.losses === 1 ? "perdida" : "perdidas"}</span>` +
+        `<span class="nw">${s.wins} ${s.wins === 1 ? "ganha" : "ganhas"}</span> | <span class="nw">${s.pushes} ${s.pushes === 1 ? "devolvida" : "devolvidas"}</span> | <span class="nw">${s.losses} ${s.losses === 1 ? "perdida" : "perdidas"}</span>` +
           propBar(s)
       ]
     ];
@@ -2882,7 +2882,7 @@
     const head = `<div class="top"><h1 class="ttl">Painel</h1></div><div class="agbar pbar"><b class="agdt msl">${MONTHS[m]} <span>${y}</span></b><div class="agnv"><button class="ib flat" id="cal-prev" type="button" aria-label="Mês anterior">${icon("left", 18)}</button><button class="ib flat" id="cal-next" type="button" aria-label="Próximo mês">${icon("right", 18)}</button></div></div>`;
     const mainCls = dotCls(ms.profit);
     const isCur = y === new Date().getFullYear() && m === new Date().getMonth();
-    const result = `<div class="card pres"><div class="ptop"><p class="lbl">Resultado do mês</p><div class="seg" id="seg-v" role="group" aria-label="Ver em"><span class="k"></span><button id="v-brl" type="button" class="${calView === "brl" ? "on" : ""}">R$</button><button id="v-pct" type="button" class="${calView === "pct" ? "on" : ""}">%</button></div></div><span class="pval num ${mainCls}" id="pval"></span><span class="badge num cv ${mainCls}">${side}</span>${s.nOpen ? `<p class="emj"><span class="nw"><b class="num">${fmtBRL(s.emJogo)}</b> em jogo</span> · <span class="nw">${s.nOpen} ${s.nOpen > 1 ? "entradas em aberto" : "entrada em aberto"}</span></p>` : ""}<div class="spk${fx === "vals" || fx === "rank" ? " still" : ""}" id="spk"></div><div class="spcap"><span>Investimento no mês</span><span>dia ${isCur ? new Date().getDate() : dim}</span></div></div>`;
+    const result = `<div class="card pres"><div class="ptop"><p class="lbl">Resultado do mês</p><div class="seg" id="seg-v" role="group" aria-label="Ver em"><span class="k"></span><button id="v-brl" type="button" class="${calView === "brl" ? "on" : ""}">R$</button><button id="v-pct" type="button" class="${calView === "pct" ? "on" : ""}">%</button></div></div><span class="pval num ${mainCls}" id="pval"></span><span class="badge num cv ${mainCls}">${side}</span>${s.nOpen ? `<p class="emj"><span class="nw"><b class="num">${fmtBRL(s.emJogo)}</b> em jogo</span> | <span class="nw">${s.nOpen} ${s.nOpen > 1 ? "entradas em aberto" : "entrada em aberto"}</span></p>` : ""}<div class="spk${fx === "vals" || fx === "rank" ? " still" : ""}" id="spk"></div><div class="spcap"><span>Investimento no mês</span><span>dia ${isCur ? new Date().getDate() : dim}</span></div></div>`;
     const cal = `<div class="card pcal"><div class="cg msl" id="cal-grid">${cells}</div></div>`;
     const tiles = `<div class="tiles">${inds.map((c, i) => `<div class="card tile"><p class="lbl">${c[0]}</p><span class="num" data-n="${c[1]}" data-f="${c[2]}" data-k="t${i}">${NUMF[c[2]](c[1])}</span>${c[3] ? `<span class="sm">${c[3]}</span>` : ""}</div>`).join("")}</div>`;
     const rkHead = `<div class="sec"><p class="lbl">Ranking de clubes</p><div class="seg" id="seg-rk"><span class="k"></span><button id="rk-month" type="button" class="${rankingScope === "month" ? "on" : ""}">Mês</button><button id="rk-all" type="button" class="${rankingScope === "all" ? "on" : ""}">Total</button></div></div>`;
@@ -4215,7 +4215,7 @@
 
   function betRow(b) {
     const c = betCalc(b);
-    const sub = [b.champ, b.pick ? apostaLabel(b.pick, b.home, b.away) : "Sem mercado", b.placar].filter(Boolean).map(escapeHtml).join(" · ");
+    const sub = [b.champ, b.pick ? apostaLabel(b.pick, b.home, b.away) : "Sem mercado", b.placar].filter(Boolean).map(escapeHtml).join(" | ");
     return `<div class="agr er nt${c.open ? " op" : ""}" role="button" tabindex="0" data-id="${b.id}"><span class="agrc">${crest(b.home, 24)}${crest(b.away, 24)}</span><span class="agri">${stackTeams(b.home, b.away)}<b>${escapeHtml(b.home || "")} <i>x</i> ${escapeHtml(b.away || "")}</b><span>${sub}${pendIco(b.id)}</span></span><span class="agrg">${c.odd !== null ? `<span class="agb num">odd ${fmtOdd(c.odd)}</span>` : ""}${c.open ? `<span class="opn">em aberto</span><span class="agb num">stake ${fmtBRL(Number(b.stake) || 0)}</span>` : `<span class="rv num ${dotCls(c.profit)}">${sBRL(c.profit)}</span>`}</span></div>`;
   }
 
@@ -4757,7 +4757,7 @@
   // Lista de canais em texto: "SporTV, Record News e YouTube (CazéTV)"
   function tvTexto(s) {
     const l = tvCanais(s);
-    return l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " e " + l[l.length - 1];
+    return l.join(" | ");
   }
   function tvHtml(id) {
     const c = id && tvTexto(TV[id]);
@@ -5099,7 +5099,7 @@
     const fb = estadioLugar(v.fullName);
     const a = v.address || {};
     const pa = a.country || (fb && fb[2]);
-    return [grafiaTxt(a.city || (fb && fb[1]), pa), ptLugar(pa)].filter(Boolean).join(", ");
+    return [grafiaTxt(a.city || (fb && fb[1]), pa), ptLugar(pa)].filter(Boolean).join(" | ");
   }
   function venueNome(v) {
     return grafiaTxt(v.fullName, (v.address || {}).country);
@@ -5137,6 +5137,11 @@
   } catch (e) {}
 
   function jst(j) {
+    const L = jst0(j);
+    return L.state === "post" && j.data > todayIso() && /POSTPONED/i.test((L.nm || "") + " " + (j.status || "")) ? Object.assign({}, L, { state: "pre", ht: false }) : L;
+  }
+
+  function jst0(j) {
     const s = j.status || "";
     const L = LIVE[j.id];
     if (L && !(L.state !== "post" && /FINAL|FULL_TIME|POSTPONED|SUSPENDED|ABANDONED|CANCEL/i.test(s)) && !(L.state === "in" && velho(j))) return acabou(L, j) ? Object.assign({}, L, { state: "post", ht: false }) : L;
@@ -5820,7 +5825,7 @@
   }
 
   function golsLine(l) {
-    return l && l.length ? `<div class="jdgs"><div>${l.map(x => `<span><b>${escapeHtml(x.n)}</b> ${escapeHtml(x.m.join(", "))}</span>`).join("")}</div></div>` : "";
+    return l && l.length ? `<div class="jdgs"><div>${l.map(x => `<span><b>${escapeHtml(x.n)}</b> ${escapeHtml(x.m.join(" | "))}</span>`).join("")}</div></div>` : "";
   }
 
   // Coloca os autores dos gols logo abaixo de cada time no cabeçalho
@@ -5900,13 +5905,17 @@
   function faseTxt(j) {
     const f = faseNome(j.fase);
     if (!f) return "";
-    if (j.perna === 1 || j.perna === 2) return f + " • Ida e Volta";
-    return /final|semi|quarta|oitava|playoff|play-off|mata|avos|repescagem|eliminat|decis|rodada de \d|knockout/i.test(f) ? f + " • Jogo Único" : f;
+    if (j.perna === 1 || j.perna === 2) return f + (j.perna === 1 ? " | Ida" : " | Volta");
+    return /final|semi|quarta|oitava|playoff|play-off|mata|avos|repescagem|eliminat|decis|rodada de \d|knockout/i.test(f) ? f + " | Jogo Único" : f;
   }
 
   function faseNome(f) {
     const t = String(f || "").trim().replace(/\s+/g, " ");
-    return t.charAt(0).toUpperCase() + t.slice(1);
+    return t
+      .split(/\s*[,•·|]\s*/)
+      .filter(Boolean)
+      .map(x => x.charAt(0).toUpperCase() + x.slice(1))
+      .join(" | ");
   }
 
   function compBlocks(js, rowFn) {
@@ -5928,7 +5937,12 @@
     return j.perna === 2 ? JOGOS.find(x => x.slug === j.slug && x.perna === 1 && x.mandante_id === j.visitante_id && x.visitante_id === j.mandante_id) || null : null;
   }
 
+  function voltaOf(j) {
+    return j.perna === 1 ? JOGOS.find(x => x.slug === j.slug && x.perna === 2 && x.mandante_id === j.visitante_id && x.visitante_id === j.mandante_id) || null : null;
+  }
+
   function legsHtml(j, S) {
+    if (j && j.perna === 1) return voltaHtml(j);
     if (!j || j.perna !== 2) return "";
     const g = aggOf(j, S),
       i = idaOf(j);
@@ -5937,6 +5951,21 @@
     const ida = tem ? `<button class="lgb lk" type="button" data-jgo="${escapeHtml(i.id)}" aria-label="Ver jogo de ida"><span class="lgt">Jogo de Ida</span><span class="lgs">${cr(i.mandante, i.mandante_id, i.mandante_logo)}<b class="num nw">${escapeHtml(i.gols_m)} - ${escapeHtml(i.gols_v)}</b>${cr(i.visitante, i.visitante_id, i.visitante_logo)}</span></button>` : "";
     const agr = g ? `<div class="lgb"><span class="lgt">Agregado</span><span class="lgs">${cr(j.mandante, j.mandante_id, j.mandante_logo)}<b class="num nw">${escapeHtml(g.h)} - ${escapeHtml(g.a)}</b>${cr(j.visitante, j.visitante_id, j.visitante_logo)}</span></div>` : "";
     return ida || agr ? `<div class="lgw">${ida}${agr}</div>` : "";
+  }
+
+  function voltaHtml(j) {
+    const v = voltaOf(j);
+    if (!v) return "";
+    const L = jst(v),
+      I = jst(j);
+    if (L.state !== "post" || /POSTPONED|CANCEL/i.test(L.nm || "") || L.hs === undefined || L.hs === "" || L.as === undefined || L.as === "") return "";
+    const n = x => (x === null || x === undefined || x === "" ? NaN : Number(x));
+    const h = n(I.hs !== undefined && I.hs !== "" ? I.hs : j.gols_m) + n(L.as),
+      a = n(I.as !== undefined && I.as !== "" ? I.as : j.gols_v) + n(L.hs);
+    const cr = (nm, id, lg) => jogoCrest(nm, jlogo(id, lg));
+    const volta = `<button class="lgb lk" type="button" data-jgo="${escapeHtml(v.id)}" aria-label="Ver jogo de volta"><span class="lgt">Jogo de Volta</span><span class="lgs">${cr(v.mandante, v.mandante_id, v.mandante_logo)}<b class="num nw">${escapeHtml(L.hs)} - ${escapeHtml(L.as)}</b>${cr(v.visitante, v.visitante_id, v.visitante_logo)}</span></button>`;
+    const agr = isNaN(h) || isNaN(a) ? "" : `<div class="lgb"><span class="lgt">Agregado</span><span class="lgs">${cr(j.mandante, j.mandante_id, j.mandante_logo)}<b class="num nw">${h} - ${a}</b>${cr(j.visitante, j.visitante_id, j.visitante_logo)}</span></div>`;
+    return `<div class="lgw">${volta}${agr}</div>`;
   }
 
   function aggOf(j, S) {
@@ -5982,7 +6011,7 @@
     if (!g) return "";
     const gr = tabelaViva([g], j.slug);
     const sel = ehSelecoes([j.mandante, j.visitante]);
-    return `<div class="jdinfo"><div class="jdir jdtb"><div class="tbbar"><span>Tabela${g.nome ? " • " + escapeHtml(g.nome) : ""}</span></div>${tabelaHtml(gr.grupos, { vista: "s", sel, vivo: gr.vivo, dest: [String(j.mandante_id), String(j.visitante_id)], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(j.slug)}">Ver tabela completa${icon("right", 15)}</button></div></div>`;
+    return `<div class="jdinfo"><div class="jdir jdtb"><div class="tbbar"><span>Tabela${g.nome ? " | " + escapeHtml(g.nome) : ""}</span></div>${tabelaHtml(gr.grupos, { vista: "s", sel, vivo: gr.vivo, dest: [String(j.mandante_id), String(j.visitante_id)], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(j.slug)}">Ver tabela completa${icon("right", 15)}</button></div></div>`;
   }
 
   function openJogo(id) {
@@ -6374,11 +6403,11 @@
       for (let y = ini[0], m = ini[1]; y < fim[0] || (y === fim[0] && m <= fim[1]); m === 12 ? ((m = 1), y++) : m++) meses.push(String(y) + String(m).padStart(2, "0"));
       const ant = (g && g.mes) || {};
       const precisaChave = st => !/\.\d+$/.test(sl) || JSON.stringify((st && st.children) || []).match(/playoff/i);
+      const pegaMeses = () => Promise.all(meses.map(c => (ant[c] && c < hoje ? Promise.resolve(ant[c]) : tabFetch(ESPN_SITE + sl + "/scoreboard?dates=" + c).then(r => (r.events || []).filter(e => faseChave(e.season && e.season.slug)).map(miniEvento), () => ant[c] || []))));
+      const cedo = /\.\d+$/.test(sl) ? null : pegaMeses();
       tabBusca[k] = tabFetch(TAB_API + sl + "/standings?season=" + ano)
         .catch(() => null)
-        .then(st =>
-          Promise.all([st, precisaChave(st) ? Promise.all(meses.map(c => (ant[c] && c < hoje ? Promise.resolve(ant[c]) : tabFetch(ESPN_SITE + sl + "/scoreboard?dates=" + c).then(r => (r.events || []).filter(e => faseChave(e.season && e.season.slug)).map(miniEvento), () => ant[c] || [])))) : []])
-        )
+        .then(st => Promise.all([st, cedo || (precisaChave(st) ? pegaMeses() : [])]))
         .then(([st, ms]) => {
           const mes = {};
           meses.forEach((c, i) => (mes[c] = ms[i] || []));
@@ -6421,7 +6450,7 @@
       d: e.date,
       f: f.k,
       fn: f.nome,
-      st: (e.status && e.status.type && e.status.type.state) || "pre",
+      st: /POSTPONED/i.test((e.status && e.status.type && e.status.type.name) || "") && String(e.date || "").slice(0, 10) > todayIso() ? "pre" : (e.status && e.status.type && e.status.type.state) || "pre",
       ser: c.series && c.series.totalCompetitions > 2 ? c.series.totalCompetitions : 0,
       t: (c.competitors || []).map(x => ({ id: String((x.team && x.team.id) || ""), n: (x.team && x.team.displayName) || "", g: x.score, p: x.shootoutScore, w: !!x.winner, ha: x.homeAway }))
     };
@@ -6510,6 +6539,13 @@
     return `<div class="tbw"><div class="tbm${peq ? " tbg2" : ""}">${corpo}</div>${leg || des ? `<div class="tba">${leg}${des}</div>` : ""}</div>`;
   }
 
+  function grupoCabe(box) {
+    const m = box && box.querySelector(".tbg2");
+    if (!m) return;
+    m.classList.remove("semgl");
+    if ([...m.querySelectorAll(".tbt em")].some(e => e.scrollWidth > e.clientWidth + 1)) m.classList.add("semgl");
+  }
+
   function montaChave(evs, sl) {
     const conf = new Map();
     evs.forEach(e => {
@@ -6538,7 +6574,11 @@
       c.placar = c.lados.map(l => (c.jogou && l.id ? sc(l.id) : ""));
       const pu = ult.st !== "pre" && !c.evs[0].ser ? ult.t : null;
       c.pen = pu && pu.every(x => x.p !== undefined && x.p !== null && x.p !== "") ? c.lados.map(l => (pu.find(x => x.id === l.id) || {}).p) : null;
-      c.jogo = (ult && JOGOS.find(j => j.id === ult.id)) ? ult.id : (JOGOS.find(j => c.evs.some(e => e.id === j.id)) || {}).id || "";
+      const agora = Date.now(),
+        perto = c.evs.filter(e => JOGOS.some(j => j.id === e.id)).sort((a, b) => Math.abs(Date.parse(a.d) - agora) - Math.abs(Date.parse(b.d) - agora))[0];
+      c.jogo = perto ? perto.id : "";
+      c.perna = perto && c.evs.length === 2 && !c.evs[0].ser ? c.evs.indexOf(perto) + 1 : 0;
+      c.dj = perto ? perto.d : c.d;
       c.melhor = c.evs[0].ser || 0;
     });
     const ordem = [...new Set(cs.slice().sort((a, b) => a.d.localeCompare(b.d)).map(c => c.f))];
@@ -6587,9 +6627,9 @@
     };
     const info = c => {
       if (c.vazio || c.jogou) return c.melhor ? `<span class="ckd">Melhor de ${c.melhor}</span>` : "";
-      if (!c.d) return "";
-      const dt = new Date(c.d);
-      return `<span class="ckd">${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${c.evs.length > 1 && !c.melhor ? " • Ida e volta" : ""}</span>`;
+      if (!c.dj) return "";
+      const dt = new Date(c.dj);
+      return `<span class="ckd">${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${c.perna ? (c.perna === 1 ? " | Ida" : " | Volta") : ""}</span>`;
     };
     const no = c => {
       const fs = (c.fil || []).filter(Boolean);
@@ -6660,7 +6700,7 @@
         .map(({ sl, g }) => {
           const gr = tabelaViva([g], sl);
           const nm = ligaNome(sl);
-          return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver ${escapeHtml(nm)}">${compLogo(compRowOf(sl), 22)}<b>${escapeHtml(nm)}${g.nome ? ` <span class="mut">• ${escapeHtml(g.nome)}</span>` : ""}</b></button></div>${tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, dest: [o.tabTime], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(sl)}">Ver tabela completa${icon("right", 15)}</button>`;
+          return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver ${escapeHtml(nm)}">${compLogo(compRowOf(sl), 22)}<b>${escapeHtml(nm)}${g.nome ? ` <span class="mut">| ${escapeHtml(g.nome)}</span>` : ""}</b></button></div>${tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, dest: [o.tabTime], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(sl)}">Ver tabela completa${icon("right", 15)}</button>`;
         })
         .map(x => `<div>${x}</div>`)
         .join("") + "</div>";
@@ -6769,11 +6809,12 @@
       const vivaAntes = TAB_VIVAS.has(el);
       if (aba === "tab" && rows && TAB_OPT.vivo) TAB_VIVAS.add(el);
       else TAB_VIVAS.delete(el);
-      if (!rows || (aba === "tab" && !tabPronto)) box.innerHTML = `<div class="empty">Carregando ${aba === "times" ? (sel ? "seleções" : "times") : aba === "tab" ? "tabela" : "jogos"}...</div>`;
+      if (!rows || !tabPronto) box.innerHTML = `<div class="empty">Carregando ${aba === "times" ? (sel ? "seleções" : "times") : aba === "tab" ? "tabela" : "jogos"}...</div>`;
       else if (aba === "tab") {
         TAB_VISTA = vista;
         const sx = box.querySelector(".ck") ? box.querySelector(".ck").scrollLeft : 0;
         box.innerHTML = tabHtml();
+        grupoCabe(box);
         const ck = box.querySelector(".ck");
         if (ck && vivaAntes && sx) ck.scrollLeft = sx;
       }
@@ -6823,7 +6864,7 @@
       rows = cache[y] || null;
       draw();
       if (cache[y] && !primeira) {
-        espera(pegaTab(y), 8000).then(() => {
+        espera(pegaTab(y), 3000).then(() => {
           if (n !== pedido) return;
           tabPronto = true;
           draw();
@@ -6831,7 +6872,7 @@
         return;
       }
       pega(y)
-        .then(r => espera(pegaTab(y), 8000).then(() => r))
+        .then(r => espera(pegaTab(y), 3000).then(() => r))
         .then(r => {
           if (n !== pedido) return;
           tabPronto = true;
@@ -6851,6 +6892,7 @@
         });
     };
     rows = null;
+    if (o.tab) tabelaDe(o.tab, ano, dupla);
     draw();
     const tem = y => pega(y).then(r => r.some(o.filtro), () => true);
     Promise.all(anos.map(y => tem(y).then(ok => [y, ok])))
@@ -6890,6 +6932,8 @@
       });
     };
     liveSubs.add(tabSub2);
+    const cabe = () => (el.isConnected ? grupoCabe(el.querySelector(".ljl")) : window.removeEventListener("resize", cabe));
+    window.addEventListener("resize", cabe, { passive: true });
     el.addEventListener("click", e => {
       if (e.target.closest("[data-close]")) {
         closeFull(el);
@@ -7624,7 +7668,7 @@
   function openGroup(ids) {
     const rows = ids.map(i => state.analyses.find(r => r.id === i)).filter(Boolean);
     if (!rows.length) return;
-    const sh = openSheet(`${horaRow(rows[0], hhmm(minOf(rows[0].hora)))} · ${rows.length} jogos`, `<div class="aglist insheet">${rows.map(r => listRow(r)).join("")}</div>`);
+    const sh = openSheet(`${horaRow(rows[0], hhmm(minOf(rows[0].hora)))} | ${rows.length} jogos`, `<div class="aglist insheet">${rows.map(r => listRow(r)).join("")}</div>`);
     sh.querySelector(".aglist").addEventListener("click", e => {
       if (e.target.closest("a.sofa")) return;
       const sd = e.target.closest("[data-send]");
@@ -7869,7 +7913,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
 
   function evHead(o) {
     const x = o.date ? new Date(o.date + "T12:00") : null;
-    const when = x ? WDAY[x.getDay()] + ", " + fmtDay(o.date) + (o.kick && (o.timeK || String(o.time || "") !== String(o.kick)) ? " • " + o.kick : "") : "";
+    const when = x ? WDAY[x.getDay()] + " | " + fmtDay(o.date) + (o.kick && (o.timeK || String(o.time || "") !== String(o.kick)) ? " | " + o.kick : "") : "";
     const sc = String(o.placar || "").split(/\s*x\s*/);
     const ps = o.pen ? String(o.pen).split(/\s*x\s*/) : null;
     // Gols, com os pênaltis da disputa entre parênteses, e os cartões vermelhos de cada time
@@ -8812,7 +8856,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
           open = null;
           return draw();
         }
-        box.innerHTML = `<div class="cpd"><button class="ib flat" type="button" data-back aria-label="Voltar">${icon("left", 20)}</button><span class="cpbig">${compLogo(c, 44)}</span><span class="grow"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} · ${c.teams.length} ${ehSelecoes(c.teams) ? "seleções" : "times"}</small></span></div><div class="tmgrid">${c.teams.map((n, i) => [n, (c.eids || [])[i]]).filter(([n]) => !isTbd(n)).map(([n, e]) => teamCard(n, e)).join("")}</div><p class="cs-h">${ehSelecoes(c.teams) ? "Toque em uma seleção para abrir o perfil dela" : "Toque em um time para abrir o perfil dele"} no Sofascore.</p>`;
+        box.innerHTML = `<div class="cpd"><button class="ib flat" type="button" data-back aria-label="Voltar">${icon("left", 20)}</button><span class="cpbig">${compLogo(c, 44)}</span><span class="grow"><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} | ${c.teams.length} ${ehSelecoes(c.teams) ? "seleções" : "times"}</small></span></div><div class="tmgrid">${c.teams.map((n, i) => [n, (c.eids || [])[i]]).filter(([n]) => !isTbd(n)).map(([n, e]) => teamCard(n, e)).join("")}</div><p class="cs-h">${ehSelecoes(c.teams) ? "Toque em uma seleção para abrir o perfil dela" : "Toque em um time para abrir o perfil dele"} no Sofascore.</p>`;
         foot.innerHTML = `<button class="btn r" type="button" id="cp-rm">${icon("trash", 18)}Remover competição</button>`;
         prefetch(c.teams);
         return;
@@ -8820,7 +8864,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const seg = `<div class="seg3 seg2 cpseg" style="--i:${tab === "t" ? 1 : 0}"><span class="k3" style="--i:${tab === "t" ? 1 : 0}"></span><button type="button" data-tab="c" class="${tab === "c" ? "on" : ""}">Competições</button><button type="button" data-tab="t" class="${tab === "t" ? "on" : ""}">Times</button></div>`;
       if (tab === "c") {
         box.innerHTML = `${seg}<div class="cpcards">${state.comps
-          .map(c => `<button class="cpc" type="button" data-c="${escapeHtml(c.name)}"><span class="cpbig">${compLogo(c, 44)}</span><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} · ${c.teams.length} ${ehSelecoes(c.teams) ? "seleções" : "times"}</small></button>`)
+          .map(c => `<button class="cpc" type="button" data-c="${escapeHtml(c.name)}"><span class="cpbig">${compLogo(c, 44)}</span><b>${escapeHtml(c.name)}</b><small>${escapeHtml(c.country || "")} | ${c.teams.length} ${ehSelecoes(c.teams) ? "seleções" : "times"}</small></button>`)
           .join("")}</div>`;
         foot.innerHTML = `<button class="btn p" id="cp-add" type="button">${icon("plus", 18)}Adicionar competição</button>`;
       } else {
@@ -8948,7 +8992,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
           return;
         }
         const novos = teams.filter(t => !findTeam(t)).length;
-        box.innerHTML = `<div class="csp">${compLogo(lg(pick), 40)}<span class="grow"><b>${escapeHtml(pick[1])}</b><small>${escapeHtml(pick[2])} · ${teams.length} ${ehSelecoes(teams.map(t => t.name)) ? "seleções" : "times"}</small></span></div><div class="tgrid">${teams.map(t => `<span class="${findTeam(t) ? "has" : ""}">${crestRaw(t)}<small>${escapeHtml(t.name)}</small>${findTeam(t) ? `<em>já no Ctrl</em>` : ""}</span>`).join("")}</div><div class="shf"><button class="btn p" type="button" id="cs-ok">${novos === teams.length ? `Importar ${novos} times` : novos ? `Importar ${novos} times novos` : "Adicionar competição"}</button><button class="btn o" type="button" id="cs-back">Voltar</button></div>`;
+        box.innerHTML = `<div class="csp">${compLogo(lg(pick), 40)}<span class="grow"><b>${escapeHtml(pick[1])}</b><small>${escapeHtml(pick[2])} | ${teams.length} ${ehSelecoes(teams.map(t => t.name)) ? "seleções" : "times"}</small></span></div><div class="tgrid">${teams.map(t => `<span class="${findTeam(t) ? "has" : ""}">${crestRaw(t)}<small>${escapeHtml(t.name)}</small>${findTeam(t) ? `<em>já no Ctrl</em>` : ""}</span>`).join("")}</div><div class="shf"><button class="btn p" type="button" id="cs-ok">${novos === teams.length ? `Importar ${novos} times` : novos ? `Importar ${novos} times novos` : "Adicionar competição"}</button><button class="btn o" type="button" id="cs-back">Voltar</button></div>`;
         return;
       }
       const all = ESPN_LEAGUES.slice().sort((x, y) => x[5] - y[5]);
@@ -9534,7 +9578,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
  ${apostOn() ? `<div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Investimento e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Investimento inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>` : ""}
  ${srow("cfg-tags", "tag", "Tags", (state.tags || []).length ? `<span class="tgrow">${state.tags.map(t => tagIco(t, 16)).join("")}</span>` : "", "")}
  ${apostOn() ? srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "") : ""}
- ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} ${(state.favComps || []).length === 1 ? "competição" : "competições"} · ${(state.favTeams || []).length} ${(state.favTeams || []).length === 1 ? "equipe" : "equipes"}`, "")}</div>
+ ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} ${(state.favComps || []).length === 1 ? "competição" : "competições"} | ${(state.favTeams || []).length} ${(state.favTeams || []).length === 1 ? "equipe" : "equipes"}`, "")}</div>
 
  <div class="card grp cfout">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
     byId("cfg-me").onclick = openProfile;
@@ -9594,7 +9638,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   function bankLine() {
     const st = computeStats();
     const pct = st.atual > 0 && state.stakeUnit > 0 ? ((state.stakeUnit / st.atual) * 100).toFixed(1).replace(".", ",") + "%" : "";
-    return `<span class="nw">Atual <b class="num">${fmtBRL(st.atual)}</b></span>${pct ? ` <span class="nw">· 1 unidade = ${pct}</span>` : ""}`;
+    return `<span class="nw">Atual <b class="num">${fmtBRL(st.atual)}</b></span>${pct ? ` <span class="nw">| 1 unidade = ${pct}</span>` : ""}`;
   }
 
   function bankSummary() {

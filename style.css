@@ -7414,6 +7414,13 @@ em.live{font-style:normal}
   .tba .tbleg{margin-top:0}
   .tbg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;align-items:start}
   .tbg2 .tb .tbr{grid-template-columns:30px minmax(0,1fr) repeat(6,30px) 38px 32px;font-size:14px}
+  .tbw:has(> .tbg2){grid-template-columns:minmax(0,1fr)}
+  .tbw:has(> .tbg2) > .tba{position:static;display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:48px;row-gap:18px;padding-top:0;margin-top:22px}
+  .tbw:has(> .tbg2) > .tba .tbdes{margin-top:0}
+  .tbg2.semgl .tb .tbr{grid-template-columns:30px minmax(0,1fr) repeat(4,30px) 38px 32px}
+  .tbg2.semgl .tb .tbgl{display:none}
+  .ljf .ljl{container-type:inline-size}
+  .ljf .ck{--w:max(196px,calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)))}
 }
 body.relog .bn[data-t="config"],body.relog .sbb[data-t="config"]{position:relative}
 body.relog .bn[data-t="config"]::after,body.relog .sbb[data-t="config"]::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--ic);box-shadow:0 0 0 2px var(--bg);pointer-events:none}
