@@ -5905,8 +5905,8 @@
   function faseTxt(j) {
     const f = faseNome(j.fase);
     if (!f) return "";
-    if (j.perna === 1 || j.perna === 2) return f + (j.perna === 1 ? " | Ida" : " | Volta");
-    return /final|semi|quarta|oitava|playoff|play-off|mata|avos|repescagem|eliminat|decis|rodada de \d|knockout/i.test(f) ? f + " | Jogo Único" : f;
+    if (j.perna === 1 || j.perna === 2) return f + (j.perna === 1 ? " - Ida" : " - Volta");
+    return /final|semi|quarta|oitava|playoff|play-off|mata|avos|repescagem|eliminat|decis|rodada de \d|knockout/i.test(f) ? f + " - Jogo Único" : f;
   }
 
   function faseNome(f) {
@@ -6629,7 +6629,7 @@
       if (c.vazio || c.jogou) return c.melhor ? `<span class="ckd">Melhor de ${c.melhor}</span>` : "";
       if (!c.dj) return "";
       const dt = new Date(c.dj);
-      return `<span class="ckd">${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${c.perna ? (c.perna === 1 ? " | Ida" : " | Volta") : ""}</span>`;
+      return `<span class="ckd">${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${c.perna ? (c.perna === 1 ? " - Ida" : " - Volta") : ""}</span>`;
     };
     const no = c => {
       const fs = (c.fil || []).filter(Boolean);
