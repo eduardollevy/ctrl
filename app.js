@@ -3576,8 +3576,8 @@
       hd.innerHTML = evHead({
         ...linkInfo(d),
         date: d.date,
-        kick: d.hora || (an && an.hora) || "",
-        time: LV && LV.time ? LV.time : d.hora || (an && an.hora) || "",
+        kick: horaRow(d, d.hora || (an && an.hora) || ""),
+        time: LV && LV.time ? LV.time : horaRow(d, d.hora || (an && an.hora) || ""),
         home: d.home,
         away: d.away,
         placar: LV ? LV.placar : "",
@@ -4450,8 +4450,8 @@
     const p = agPlacar(r);
     const sc = v => (p ? `<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(v)}</b>` : "");
     if (mode === "mini")
-      return `<button class="agk mini" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${hhmm(s)}${tagIcos(r, 12)}</span><span class="agm">${crest(r.home, 18)}${crest(r.away, 18)}</span>${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>` : ""}</button>`;
-    return `<button class="agk" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${hhmm(s)}${mode === "full" ? ` – ${hhmm(endOf(r))}` : ""}${tagIcos(r, 14)}</span><span class="agtm">${crest(r.home, 18)}<span>${escapeHtml(r.home)}</span>${sc(p && p.h)}</span><span class="agtm">${crest(r.away, 18)}<span>${escapeHtml(r.away)}</span>${sc(p && p.a)}</span><span class="agc">${escapeHtml(r.champ || "")}</span></button>`;
+      return `<button class="agk mini" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${tagIcos(r, 12)}</span><span class="agm">${crest(r.home, 18)}${crest(r.away, 18)}</span>${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>` : ""}</button>`;
+    return `<button class="agk" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${mode === "full" && !horaAberta(jogoOfRow(r)) ? ` – ${hhmm(endOf(r))}` : ""}${tagIcos(r, 14)}</span><span class="agtm">${crest(r.home, 18)}<span>${escapeHtml(r.home)}</span>${sc(p && p.h)}</span><span class="agtm">${crest(r.away, 18)}<span>${escapeHtml(r.away)}</span>${sc(p && p.a)}</span><span class="agc">${escapeHtml(r.champ || "")}</span></button>`;
   }
 
   function groupHtml(g, compact, big, small) {
@@ -4468,8 +4468,8 @@
           const p = agPlacar(r);
           return `<span class="pr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}${crest(r.away, z)}${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>` : ""}</span>`;
         }).join("");
-    if (compact) return `<button class="agk grpk mini" type="button" data-g="${ids}"><span class="agt num">${hhmm(s)}</span><span class="agn">${g.length} jogos</span><span class="agps col">${pairs}</span></button>`;
-    return `<button class="agk grpk${big ? " big" : ""}" type="button" data-g="${ids}"><span class="agt num">${hhmm(s)}<em>${g.length} jogos</em></span><span class="agps">${pairs}</span><span class="agc">${escapeHtml(champs.length === 1 ? champs[0] : "Vários campeonatos")}</span></button>`;
+    if (compact) return `<button class="agk grpk mini" type="button" data-g="${ids}"><span class="agt num">${horaRow(g[0], hhmm(s))}</span><span class="agn">${g.length} jogos</span><span class="agps col">${pairs}</span></button>`;
+    return `<button class="agk grpk${big ? " big" : ""}" type="button" data-g="${ids}"><span class="agt num">${horaRow(g[0], hhmm(s))}<em>${g.length} jogos</em></span><span class="agps">${pairs}</span><span class="agc">${escapeHtml(champs.length === 1 ? champs[0] : "Vários campeonatos")}</span></button>`;
   }
 
   function placeCol(list, H, minH, o) {
@@ -4543,9 +4543,9 @@
     const sc = L && L.state !== "pre" && L.hs !== undefined && L.hs !== "";
     const win = sc ? winnerOf(L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
-    const tm = j ? jogoTime(j, true) : `<span class="jghr">${escapeHtml(dt && r.date && r.date !== todayIso() ? r.date.slice(8, 10) + "/" + r.date.slice(5, 7) : r.hora || "00:00")}</span>`;
+    const tm = j ? jogoTime(j, true) : `<span class="jghr">${escapeHtml(dt && r.date && r.date !== todayIso() ? r.date.slice(8, 10) + "/" + r.date.slice(5, 7) : horaRow(r, r.hora || "00:00"))}</span>`;
     const pl = sc ? `<span class="jgsc agsc num${L.state === "in" ? " lv" : ""}"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : "";
-    return `<div class="agr${dt ? " agdt" : ""}" data-id="${r.id}"><span class="agrt num">${dt ? tm : escapeHtml(r.hora || "00:00")}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b></span><span class="agrg">${dt ? pl : ""}${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
+    return `<div class="agr${dt ? " agdt" : ""}" data-id="${r.id}"><span class="agrt num">${dt ? tm : escapeHtml(horaRow(r, r.hora || "00:00"))}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b></span><span class="agrg">${dt ? pl : ""}${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
   }
 
   // ===== Jogos (tabela jogos no Supabase, atualizada todo dia às 4h) =====
@@ -5428,9 +5428,10 @@
 
   function jogoTime(j, dt) {
     const L = jst(j),
-      s = stLabel(L, j.hora);
+      hv = horaDe(j),
+      s = stLabel(L, hv);
     const dd = dt && j.data && j.data !== todayIso() ? j.data.slice(8, 10) + "/" + j.data.slice(5, 7) : "";
-    const h = dd || j.hora ? `<span class="jghr">${escapeHtml(dd || j.hora)}</span>` : "";
+    const h = dd || hv ? `<span class="jghr">${escapeHtml(dd || hv)}</span>` : "";
     if (dd && L.state === "pre" && s.k !== "x") return h;
     if (s.k === "x") return `${h}<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
     if (s.k === "ft") return `${h}<span class="jgfim">FT</span>`;
@@ -5541,7 +5542,7 @@
   function horaSort(list) {
     const favC = state.favComps || [];
     const isFavT = favTeamCheck();
-    const hr = j => j.inicio || j.data + "T" + (j.hora || "");
+    const hr = j => (horaAberta(j) ? "9999" : j.inicio || j.data + "T" + (j.hora || ""));
     const fj = j => isFavT(j) || !!starredOf(j.id);
     const peso = {};
     list.forEach(j => {
@@ -5689,6 +5690,15 @@
   }
 
   // Acha o jogo da tabela que é exatamente o mesmo evento (mesmo id, ou mesmos times, dia e hora)
+  function horaAberta(j) {
+    return !!j && j.hora_ok === false && jst(j).state === "pre";
+  }
+  function horaDe(j, h) {
+    return horaAberta(j) ? "A definir" : h === undefined ? (j && j.hora) || "" : h;
+  }
+  function horaRow(r, h) {
+    return horaDe(jogoOfRow(r), h === undefined ? r.hora || "" : h);
+  }
   function jogoOfRow(r) {
     if (!r) return null;
     if (r.jogo) {
@@ -5953,7 +5963,7 @@
   }
 
   function gameHeadInfo(j, L, hora) {
-    const s = stLabel(L, hora || j.hora, true);
+    const s = stLabel(L, horaDe(j, hora || j.hora), true);
     const started = L.state !== "pre" && !/POSTPONED|CANCEL/i.test(L.nm || "");
     const tem = started && L.hs !== undefined && L.hs !== "";
     const pen = tem && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "" ? L.hp + " x " + L.ap : "";
@@ -5989,7 +5999,7 @@
       if (!el.isConnected) return;
       const L = jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, kick: j.hora, time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra, extra: legsHtml(j, S) });
+      const head = evHead({ date: j.data, kick: horaDe(j), time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra, extra: legsHtml(j, S) });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = starredOf(j.id);
       const tb = el.querySelector(".jdtop");
@@ -7614,7 +7624,7 @@
   function openGroup(ids) {
     const rows = ids.map(i => state.analyses.find(r => r.id === i)).filter(Boolean);
     if (!rows.length) return;
-    const sh = openSheet(`${hhmm(minOf(rows[0].hora))} · ${rows.length} jogos`, `<div class="aglist insheet">${rows.map(r => listRow(r)).join("")}</div>`);
+    const sh = openSheet(`${horaRow(rows[0], hhmm(minOf(rows[0].hora)))} · ${rows.length} jogos`, `<div class="aglist insheet">${rows.map(r => listRow(r)).join("")}</div>`);
     sh.querySelector(".aglist").addEventListener("click", e => {
       if (e.target.closest("a.sofa")) return;
       const sd = e.target.closest("[data-send]");
@@ -7885,8 +7895,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     return evHead({
       ...linkInfo(d),
       date: ok ? d.date : "",
-      kick: d.hora || "",
-      time: lv && lv.time ? lv.time : d.hora || "",
+      kick: horaRow(d),
+      time: lv && lv.time ? lv.time : horaRow(d),
       placar: lv ? lv.placar : "",
       pen: lv ? lv.pen : "",
       rh: lv ? lv.rh : 0,
