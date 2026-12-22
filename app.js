@@ -6083,26 +6083,10 @@
 
   let ESC_ABA = "esc";
   const ESC_CASA = {},
-    ESC_BUSCA = {},
-    ESC_FORMAS = ["4-2-3-1", "4-3-3", "4-4-2", "4-1-4-1", "4-5-1", "4-3-1-2", "4-4-1-1", "3-4-2-1", "3-4-3", "3-5-2", "5-3-2", "5-4-1"],
-    ESC_SLOT = {
-      "4-2-3-1": [[[-3, 83], [-16, 67], [-16, 33], [-3, 17]], [[-2, 58], [-2, 42]], [[11, 76], [9, 50], [11, 24]], [[10, 50]]],
-      "4-3-3": [[[0, 82], [-15, 66], [-15, 34], [0, 18]], [[1, 57], [-5, 50], [1, 43]], [[12, 80], [10, 50], [12, 20]]],
-      "4-4-2": [[[-4, 83], [-14, 67], [-14, 33], [-4, 17]], [[7, 73], [-1, 56], [-1, 44], [7, 27]], [[9, 55], [9, 45]]],
-      "3-4-2-1": [[[-12, 76], [-15, 50], [-12, 24]], [[2, 83], [0, 59], [0, 41], [2, 17]], [[10, 66], [10, 34]], [[13, 50]]],
-      "3-5-2": [[[-13, 75], [-15, 50], [-13, 25]], [[4, 83], [5, 65], [-4, 50], [5, 35], [4, 17]], [[14, 59], [14, 41]]]
-    };
-  const ESC_MED = { CD: [-15, 50], "CD-L": [-14, 68], "CD-R": [-14, 32], SW: [-13, 50], LB: [-3, 82], RB: [-3, 18], DM: [-4, 50], CM: [-3, 50], "CM-L": [1, 60], "CM-R": [1, 40], LM: [2, 71], RM: [2, 29], AM: [7, 50], "AM-L": [11, 75], "AM-R": [11, 25], F: [11, 50], LF: [12, 77], RF: [12, 23], "CF-L": [11, 62], "CF-R": [11, 38], LCF: [10, 62], RCF: [10, 38] },
-    ESC_IGUAL = [["5-3-2", "3-5-2", "3-4-1-2", "3-5-1-1", "3-1-4-2"], ["3-4-3", "3-4-2-1", "5-4-1"], ["4-1-4-1", "4-3-3", "4-5-1"], ["4-2-3-1", "4-4-1-1"]];
+    ESC_BUSCA = {};
   const escOrd = a => (/^CD|^(LB|RB|LWB|RWB|SW)$/.test(a) ? 1 : /^DM/.test(a) ? 2 : /^(CM|LM|RM)/.test(a) ? 3 : /^AM/.test(a) ? 4 : 5);
   const escLado = a => (/^(LB|LWB|LM|LF)$|^AM-L$/.test(a) ? -2 : /-L$|^LC/.test(a) ? -1 : /^(RB|RWB|RM|RF)$|^AM-R$/.test(a) ? 2 : /-R$|^RC/.test(a) ? 1 : 0);
   const escNums = f => (String(f || "").match(/\d+/g) || []).map(Number);
-  function escSlots(f) {
-    const k = escNums(f).join("-");
-    if (ESC_SLOT[k]) return ESC_SLOT[k];
-    const ns = escNums(f);
-    return ns.map((n, r) => [...Array(n)].map((_, i) => [-14 + (26 * r) / Math.max(1, ns.length - 1) + (r === 0 && n > 3 && (i === 0 || i === n - 1) ? 10 : 0), n === 1 ? 50 : 50 + [0, 0, 12, 26, 33, 34][Math.min(n, 5)] * (1 - (2 * i) / (n - 1))]));
-  }
   function escCor(t) {
     const h = x => (/^[0-9a-f]{6}$/i.test(x || "") ? "#" + x : "");
     const u = t.uniform || {};
@@ -6170,100 +6154,11 @@
       }
       linhas.forEach(x => x.sort((a, b) => escLado(a.p) - escLado(b.p)));
       const nome = Object.fromEntries(l.map(p => [p.id, p]));
-      o[r.homeAway === "home" ? "h" : "a"] = { f, papel: f, cores: escCor(r), linhas: [[gol]].concat(linhas), tit, banco: l.filter(p => !tit.includes(p)), subs: subs.filter(x => nome[x.e]).map(x => ({ m: x.m, e: nome[x.e], s: nome[x.s] })) };
+      o[r.homeAway === "home" ? "h" : "a"] = { f, cores: escCor(r), linhas: [[gol]].concat(linhas), tit, banco: l.filter(p => !tit.includes(p)), subs: subs.filter(x => nome[x.e]).map(x => ({ m: x.m, e: nome[x.e], s: nome[x.s] })) };
     });
     if (!o.h || !o.a) return null;
     [o.h.cor, o.a.cor] = escCores(o.h.cores, o.a.cores);
     return o;
-  }
-  function escEncaixa(pts, ordem, slots) {
-    const c = (i, s) => Math.pow((pts[i][0] - s[0]) / 5.5, 2) + Math.pow((pts[i][1] - s[1]) / 9, 2);
-    const o = ordem.slice();
-    for (let mudou = true, v = 0; mudou && v < 40; v++) {
-      mudou = false;
-      for (let a = 0; a < o.length; a++)
-        for (let b = a + 1; b < o.length; b++)
-          if (c(o[a], slots[b]) + c(o[b], slots[a]) < c(o[a], slots[a]) + c(o[b], slots[b]) - 0.01) {
-            [o[a], o[b]] = [o[b], o[a]];
-            mudou = true;
-          }
-    }
-    return { o, c: o.reduce((s, i, k) => s + c(i, slots[k]), 0) };
-  }
-  function escReal(t, pos) {
-    if (!pos) return null;
-    const fora = t.linhas.slice(1).flat(),
-      q = fora.map(p => pos[p.id]);
-    if (fora.length !== 10 || q.some(x => !x || x[2] < 5)) return null;
-    const mx = q.reduce((s, x) => s + x[0], 0) / 10,
-      pts = q.map(x => [x[0] - mx, x[1]]),
-      ident = fora.map((_, i) => i),
-      gen = escSlots(t.f).flat(),
-      base = ESC_SLOT[t.f] ? gen : fora.map((p, i) => ESC_MED[p.p] || gen[i]);
-    const custo = o => o.reduce((s, i, k) => s + Math.pow((pts[i][0] - base[k][0]) / 5.5, 2) + Math.pow((pts[i][1] - base[k][1]) / 9, 2), 0);
-    const p0 = custo(ident),
-      pp = escEncaixa(pts, ident, base);
-    let m = { f: t.f, o: pp.o, c: pp.c };
-    const porX = ident.slice().sort((a, b) => pts[a][0] - pts[b][0]);
-    Object.keys(ESC_SLOT).forEach(f => {
-      if (f === t.f || ESC_IGUAL.some(g => g.includes(f) && g.includes(t.f))) return;
-      const r = [ident, porX].map(o => escEncaixa(pts, o, ESC_SLOT[f].flat())).sort((a, b) => a.c - b.c)[0];
-      if (r.c <= pp.c - (ESC_SLOT[t.f] ? 5 : 9) && r.c <= pp.c * (ESC_SLOT[t.f] ? 0.72 : 0.6) && r.c < m.c) m = { f, o: r.o, c: r.c };
-    });
-    if (m.f === t.f && p0 - m.c < 10) return null;
-    const novo = m.f === t.f ? base : escSlots(m.f).flat(),
-      moveu = new Set();
-    m.o.forEach((i, k) => Math.hypot((novo[k][0] - base[i][0]) * 2, novo[k][1] - base[i][1]) >= 25 && moveu.add(fora[i].id));
-    if (m.f === t.f && !moveu.size) return null;
-    return { ...t, f: m.f, moveu, linhas: [t.linhas[0]].concat(escMonta(m.o.map(i => fora[i]), m.f)) };
-  }
-  function escMinha(t, v) {
-    if (!v || !v.ids || v.ids.length !== 11) return null;
-    const p = Object.fromEntries(t.tit.map(x => [x.id, x])),
-      novos = t.tit.filter(x => !v.ids.includes(x.id));
-    if (novos.length > 3) return null;
-    const l = v.ids.map(id => p[id] || novos.shift());
-    const linhas = escMonta(l.slice(1), v.f);
-    return linhas ? { ...t, f: v.f, linhas: [[l[0]]].concat(linhas) } : null;
-  }
-  function escVersoes(j, S) {
-    const r = ESC_CASA[j.id] || {};
-    const E = escDe(S) || escDe(r.dados);
-    if (!E) return null;
-    const o = { of: E };
-    const h = escReal(E.h, r.posicoes),
-      a = escReal(E.a, r.posicoes);
-    if (h || a) o.re = { h: h || E.h, a: a || E.a };
-    const m = (state.escal || {})[j.id];
-    if (m) {
-      const mh = escMinha(E.h, m.h),
-        ma = escMinha(E.a, m.a);
-      if (mh || ma) o.mi = { h: mh || E.h, a: ma || E.a };
-    }
-    return o;
-  }
-  function escSalva(j, k, t) {
-    const e = Object.assign({}, state.escal || {}),
-      at = Object.assign({}, e[j.id]);
-    delete e[j.id];
-    at[k] = { f: t.f, ids: t.linhas.flat().map(p => p.id) };
-    e[j.id] = at;
-    const ks = Object.keys(e).filter(x => x !== String(j.id));
-    ks.slice(0, Math.max(0, ks.length - 79)).forEach(x => delete e[x]);
-    state.escal = e;
-    persist();
-  }
-  function escForma(t, f) {
-    const at = escSlots(t.f).flat(),
-      fora = t.linhas.slice(1).flat(),
-      ident = fora.map((_, i) => i);
-    const r = escEncaixa(at, ident, escSlots(f).flat());
-    return { ...t, f, linhas: [t.linhas[0]].concat(escMonta(r.o.map(i => fora[i]), f)) };
-  }
-  function escTroca(t, a, b) {
-    const x = t.tit.find(p => p.id === a),
-      y = t.tit.find(p => p.id === b);
-    return { ...t, linhas: t.linhas.map(l => l.map(p => (p === x ? y : p === y ? x : p))) };
   }
   function escAntes(j) {
     const t = Date.parse(j.inicio || "") - Date.now();
@@ -6274,7 +6169,7 @@
     if (!supabase || (jst(j).state === "pre" && !escAntes(j))) return Promise.resolve(null);
     if (c && (c.final || Date.now() - c.em < 60000)) return Promise.resolve(c);
     if (ESC_BUSCA[j.id]) return ESC_BUSCA[j.id];
-    ESC_BUSCA[j.id] = withTimeout(supabase.from("jogos_escalacao").select("dados,posicoes,final").eq("jogo_id", j.id).maybeSingle(), 10000)
+    ESC_BUSCA[j.id] = withTimeout(supabase.from("jogos_escalacao").select("dados,final").eq("jogo_id", j.id).maybeSingle(), 10000)
       .then(r => (r.error ? c || null : (ESC_CASA[j.id] = Object.assign({ em: Date.now() }, r.data || {}))))
       .catch(() => c || null)
       .finally(() => delete ESC_BUSCA[j.id]);
@@ -6292,121 +6187,48 @@
     };
     return b("g", ESC_BOLA, "Gol") + b("gc", `<span class="egc">${ESC_BOLA}</span>`, "Gol contra") + b("as", ESC_CHUT, "Assistência") + b("a", escCart("a"), "Cartão amarelo") + b("v", escCart("v"), "Cartão vermelho");
   }
-  function escJog(p, t, k, V) {
+  function escJog(p, t) {
     const n = x => escConta(p, x).length,
       g = n("g"),
       gc = n("gc"),
       as = n("as");
     const selo = (c, ic, q) => `<span class="ejb ${c}">${ic}${q > 1 ? `<b class="num">${q}</b>` : ""}</span>`;
-    const cl = escLum(t.cor) > 0.18;
-    const tg = V.ed ? "button" : "span";
-    return `<${tg} class="ej${n("v") ? " exp" : ""}${V.ed && V.sel === p.id ? " on" : ""}${t.moveu && t.moveu.has(p.id) ? " mv" : ""}"${V.ed ? ` type="button" data-ej="${escapeHtml(p.id)}" data-ek="${k}"` : ""}><span class="ejc${cl ? " cl" : ""}" style="--ec:${t.cor}"><b class="num">${escapeHtml(p.c)}</b>${n("v") ? escCart("v") : n("a") ? escCart("a") : ""}${g ? selo("go", ESC_BOLA, g) : gc ? selo("go egc", ESC_BOLA, gc) : ""}${as ? selo("as", ESC_CHUT, as) : ""}${n("s") ? selo("sa", escSeta(false), 1) : ""}</span><em${/[^\s-]{13}/.test(p.r) ? ` class="lg"` : ""}>${escapeHtml(p.r)}</em></${tg}>`;
+    return `<span class="ej${n("v") ? " exp" : ""}"><span class="ejc${escLum(t.cor) > 0.18 ? " cl" : ""}" style="--ec:${t.cor}"><b class="num">${escapeHtml(p.c)}</b>${n("v") ? escCart("v") : n("a") ? escCart("a") : ""}${g ? selo("go", ESC_BOLA, g) : gc ? selo("go egc", ESC_BOLA, gc) : ""}${as ? selo("as", ESC_CHUT, as) : ""}${n("s") ? selo("sa", escSeta(false), 1) : ""}</span><em${/[^\s-]{13}/.test(p.r) ? ` class="lg"` : ""}>${escapeHtml(p.r)}</em></span>`;
   }
   function escHtml(j, E, V) {
-    const lin = (l, k) => `<div class="el">${l.map(p => escJog(p, E[k], k, V)).join("")}</div>`;
-    const inv = l => l.slice().reverse();
-    const cab = k => {
-      const h = k === "h",
-        n = h ? j.mandante : j.visitante,
-        id = h ? j.mandante_id : j.visitante_id,
-        t = E[k];
-      const f = `<i class="ecor" style="--ec:${t.cor}"></i>${escapeHtml(t.f)}`;
-      return `<div class="et"><button class="lk" type="button" data-tid="${escapeHtml(id)}" data-tn="${escapeHtml(n)}" aria-label="Ver jogos de ${escapeHtml(n)}">${crest(n, 24, false, id)}<b>${escapeHtml(n)}</b></button>${V.ed ? `<button class="etf num" type="button" data-ef="${k}" aria-label="Mudar formação">${f}${icon("down", 14)}</button>` : `<span class="etf num">${f}${t.f !== t.papel ? `<small>| no papel ${escapeHtml(t.papel)}</small>` : ""}</span>`}</div>`;
-    };
-    const temS = E.h.subs.length + E.a.subs.length > 0,
+    const nome = k => (k === "h" ? j.mandante : j.visitante),
+      cid = k => (k === "h" ? j.mandante_id : j.visitante_id),
       banco = k => E[k].banco.filter(p => !escConta(p, "e").length),
-      temB = banco("h").length + banco("a").length > 0;
-    const subs = k => `<div class="ebk s${k}"><span class="esk">Substituições</span>${E[k].subs.map(x => `<div class="esl"><span class="num">${escapeHtml(x.m)}</span><span class="esn"><span>${escSeta(true)}<em>${escapeHtml(x.e.s)}</em></span>${escSinais(x.e) ? `<span class="esg">${escSinais(x.e)}</span>` : ""}<span class="mut">${escSeta(false)}<em>${escapeHtml(x.s ? x.s.s : "")}</em></span></span></div>`).join("") || `<span class="mut">Nenhuma</span>`}</div>`;
-    const bco = k => `<div class="ebk b${k}"><span class="esk">Banco</span>${banco(k).map(p => `<div class="ebl"><span class="num">${escapeHtml(p.c)}</span><em>${escapeHtml(p.s)}</em>${escSinais(p)}</div>`).join("") || `<span class="mut">Ninguém</span>`}</div>`;
-    return `<div class="ets">${cab("h")}${cab("a")}</div><div class="ef${V.ed ? " ed" : ""}"><i class="er1"></i><i class="er2"></i><i class="er3"></i><i class="er4"></i><i class="er5"></i><div>${E.h.linhas.map(l => lin(inv(l), "h")).join("")}</div><div>${inv(E.a.linhas).map(l => lin(l, "a")).join("")}</div></div><div class="ebs${temS ? "" : " ss"}">${temS ? subs("h") + subs("a") : ""}${temB ? bco("h") + bco("a") : ""}</div>`;
+      temS = E.h.subs.length + E.a.subs.length > 0;
+    const subs = t => `<div class="ebk"><span class="esk">Substituições</span>${t.subs.map(x => `<div class="esl"><span class="num">${escapeHtml(x.m)}</span><span class="esn"><span>${escSeta(true)}<em>${escapeHtml(x.e.s)}</em></span>${escSinais(x.e) ? `<span class="esg">${escSinais(x.e)}</span>` : ""}<span class="mut">${escSeta(false)}<em>${escapeHtml(x.s ? x.s.s : "")}</em></span></span></div>`).join("") || `<span class="mut">Nenhuma</span>`}</div>`;
+    const bco = k => `<div class="ebk"><span class="esk">Banco</span>${banco(k).map(p => `<div class="ebl"><span class="num">${escapeHtml(p.c)}</span><em>${escapeHtml(p.s)}</em>${escSinais(p)}</div>`).join("") || `<span class="mut">Ninguém</span>`}</div>`;
+    const time = k => {
+      const t = E[k];
+      return `<div class="eu${V.time === k ? " on" : ""}"><div class="et"><button class="lk" type="button" data-tid="${escapeHtml(cid(k))}" data-tn="${escapeHtml(nome(k))}" aria-label="Ver jogos de ${escapeHtml(nome(k))}">${crest(nome(k), 24, false, cid(k))}<b>${escapeHtml(nome(k))}</b></button><span class="etf num">${escapeHtml(t.f)}</span></div><div class="ef"><i class="er1"></i><i class="er3"></i><i class="er4"></i><span class="etf num">${escapeHtml(t.f)}</span>${t.linhas.slice().reverse().map(l => `<div class="el">${l.map(p => escJog(p, t)).join("")}</div>`).join("")}</div><div class="ebs${temS ? "" : " ss"}">${temS ? subs(t) : ""}${bco(k)}</div></div>`;
+    };
+    return `<div class="tbsub ett">${["h", "a"].map(k => `<button class="tf${V.time === k ? " on" : ""}" type="button" data-et="${k}">${escapeHtml(nome(k))}</button>`).join("")}</div><div class="eus">${time("h")}${time("a")}</div>`;
   }
   function escAba(j, S, tab, V) {
-    const vs = seguro(() => escVersoes(j, S));
-    if (!vs) return tab;
+    const E = seguro(() => escDe(S)) || seguro(() => escDe((ESC_CASA[j.id] || {}).dados));
+    if (!E) return tab;
     const aba = tab && ESC_ABA === "tab" ? "tab" : "esc";
-    if (!vs[V.ver]) V.ver = vs.mi ? "mi" : "of";
-    const chip = (a, k, v, r) => `<button class="tf${v === a ? " on" : ""}" type="button" data-${k}="${v}">${r}</button>`;
-    const abas = tab ? `<div class="tbsub">${chip(aba, "ea", "esc", "Escalação")}${chip(aba, "ea", "tab", "Tabela")}</div>` : `<span>Escalação</span>`;
-    const lado = aba !== "esc" ? "" : V.ed ? `<span class="eac">${vs.mi ? `<button class="eab" type="button" data-ex="volta">Voltar ao oficial</button>` : ""}<button class="eab on" type="button" data-ex="fim">Concluir</button></span>` : `<button class="eab" type="button" data-ex="ed">Ajustar</button>`;
-    const bar = `<div class="tbbar">${abas}${lado}</div>`;
+    const chip = (v, r) => `<button class="tf${v === aba ? " on" : ""}" type="button" data-ea="${v}">${r}</button>`;
+    const bar = `<div class="tbbar">${tab ? `<div class="tbsub">${chip("esc", "Escalação")}${chip("tab", "Tabela")}</div>` : `<span>Escalação</span>`}</div>`;
     if (aba === "tab") return tab.replace(/<div class="tbbar">[\s\S]*?<\/div>/, () => bar);
-    const vers = [["of", "Oficial"], vs.re ? ["re", "Em campo"] : null, vs.mi ? ["mi", "Meu ajuste"] : null].filter(Boolean);
-    const linha = V.ed ? `<p class="eav">Toque em dois jogadores do mesmo time para trocar um pelo outro. Toque na formação para mudar o desenho.</p>` : vers.length > 1 ? `<div class="tbsub evs">${vers.map(x => chip(V.ver, "ev", x[0], x[1])).join("")}</div>${V.ver === "re" && ["h", "a"].some(k => vs.re[k].moveu && vs.re[k].moveu.size) ? `<p class="eav">Contorno azul: jogou em lugar diferente do papel.</p>` : ""}` : "";
-    return `<div class="jdinfo"><div class="jdir jdtb">${bar}<div class="esc">${linha}<div class="escx">${escHtml(j, vs[V.ver], V)}</div></div></div></div>`;
+    return `<div class="jdinfo"><div class="jdir jdtb">${bar}<div class="esc">${escHtml(j, E, V)}</div></div></div>`;
   }
-  function escToque(e, j, S, V, el, draw) {
-    const q = s => e.target.closest(s);
-    const anda = d => {
-      draw();
-      const b = el.querySelector(".jdc2 .escx") || el.querySelector(".jdc2 .tb");
-      if (b) b.classList.add("sin-" + d);
-      return true;
-    };
-    const ea = q("[data-ea]");
-    if (ea) {
-      if (ea.dataset.ea === ESC_ABA) return true;
-      ESC_ABA = ea.dataset.ea;
-      V.ed = false;
-      V.sel = "";
-      return anda(ESC_ABA === "tab" ? "r" : "l");
-    }
-    const ev = q("[data-ev]");
-    if (ev) {
-      const o = ["of", "re", "mi"],
-        d = o.indexOf(ev.dataset.ev) - o.indexOf(V.ver);
-      if (!d) return true;
-      V.ver = ev.dataset.ev;
-      return anda(d > 0 ? "r" : "l");
-    }
-    const ex = q("[data-ex]");
-    if (ex) {
-      const a = ex.dataset.ex;
-      V.sel = "";
-      V.ed = a === "ed";
-      if (a === "ed") V.base = V.ver;
-      if (a === "fim" && !(state.escal || {})[j.id]) V.ver = V.base || "of";
-      if (a === "volta") {
-        const n = Object.assign({}, state.escal);
-        delete n[j.id];
-        state.escal = n;
-        persist();
-        V.ver = "of";
-      }
-      draw();
-      return true;
-    }
-    if (!V.ed) return false;
-    const muda = (k, f) => {
-      const vs = escVersoes(j, S);
-      if (!vs) return;
-      const E = vs[V.ver] || vs.of;
-      if (V.ver !== "mi") ["h", "a"].forEach(x => x !== k && E[x] !== vs.of[x] && escSalva(j, x, E[x]));
-      escSalva(j, k, f(E[k]));
-      V.ver = "mi";
-      V.sel = "";
-      draw();
-    };
-    const ef = q("[data-ef]");
-    if (ef) {
-      const k = ef.dataset.ef,
-        vs = escVersoes(j, S),
-        at = vs && (vs[V.ver] || vs.of)[k].f;
-      pickList("Formação", [...new Set([at].concat(ESC_FORMAS))].filter(Boolean), at, f => f !== at && muda(k, t => escForma(t, f)));
-      return true;
-    }
-    const pj = q("[data-ej]");
-    if (pj) {
-      const id = pj.dataset.ej,
-        k = pj.dataset.ek;
-      if (V.sel && V.sel !== id && V.k === k) muda(k, t => escTroca(t, V.sel, id));
-      else {
-        V.sel = V.sel === id ? "" : id;
-        V.k = k;
-        draw();
-      }
-      return true;
-    }
-    return false;
+  function escToque(e, V, el, draw) {
+    const ea = e.target.closest("[data-ea]"),
+      et = e.target.closest("[data-et]");
+    if (!ea && !et) return false;
+    const v = ea ? ea.dataset.ea : et.dataset.et;
+    if (v === (ea ? ESC_ABA : V.time)) return true;
+    if (ea) ESC_ABA = v;
+    else V.time = v;
+    draw();
+    const b = el.querySelector(et ? ".jdc2 .eus" : ".jdc2 .esc") || el.querySelector(".jdc2 .tb");
+    if (b) b.classList.add(v === "tab" || v === "a" ? "sin-r" : "sin-l");
+    return true;
   }
 
   function openJogo(id) {
@@ -6417,7 +6239,7 @@
       tgOpen = false,
       tgAnim = false;
     let vista = "s";
-    const V = { ver: "", ed: false, sel: "" };
+    const V = { time: "h" };
     const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
     const draw = () => {
@@ -6478,7 +6300,7 @@
         if (currentTab === "jogos") refreshJogosView();
         return;
       }
-      if (escToque(e, j, S, V, el, draw)) return;
+      if (escToque(e, V, el, draw)) return;
       const tbv = e.target.closest("[data-tbv]");
       if (tbv) {
         if (tbv.dataset.tbv !== vista) {
