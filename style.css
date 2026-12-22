@@ -7501,3 +7501,25 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
   :root #layer .full.two.inb:not(.jdf) .blk > #f-grid{grid-column:2;grid-row:1;margin-top:0}
   :root #layer .full.two.inb:not(.jdf) .blk > .anfx{grid-column:2;grid-row:2}
 }
+.mv-d { display: inline-block; position: relative; white-space: pre; }
+.mv-d > span { display: inline-block; }
+.mv-d[data-g]::after { content: attr(data-g); position: absolute; left: 0; top: 0; }
+.mv-l { box-sizing: border-box; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; }
+.mv-g, .mv-g * { animation: none !important; transition: none !important; }
+.mv-iso { isolation: isolate; }
+.mv-on { position: relative !important; z-index: -1 !important; background: none !important; box-shadow: none !important; border-color: transparent !important; transition: none !important; }
+.mv-on.mv-ring { z-index: 1 !important; background: var(--k) !important; }
+.mv-still { transition: none !important; }
+.stpop svg { animation-duration: 0.35s; }
+.stf { transform-box: fill-box; transform-origin: center; }
+.agsel { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s, height 0.3s; }
+.ljl.sin-r, .ljl.sin-l { animation-duration: 0.25s; }
+.tgstage .tgbig { animation: none; }
+.fvb { transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s; }
+.fvb .fvck { transition: background-color 0.2s; }
+.fvb .fvck svg { transition: opacity 0.2s; }
+.od .st { transition: transform 0.5s var(--out); }
+.seg .k { transition: left 0.3s var(--out), width 0.3s var(--out); }
+#view-dashboard .slL, #view-dashboard .slR { animation-duration: 0.5s; }
+.foot .btn.p.done, .shf .btn.p.done { width: 52px !important; position: relative; margin-left: auto; margin-right: auto; border-radius: 50%; padding: 0; }
+.shf .btn.p { transition: width 0.35s var(--out), border-radius 0.35s, transform 0.22s var(--spring); }

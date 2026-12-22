@@ -1981,7 +1981,8 @@
     down: '<path d="m6 9 6 6 6-6"/>',
     panel: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9.5 4v16"/>',
     tv: '<rect x="2.5" y="6.5" width="19" height="13" rx="3"/><path d="m8 2.5 4 4 4-4"/>',
-    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>'
   };
 
   function icon(n, s) {
@@ -1992,6 +1993,475 @@
   function byId(id) {
     return document.getElementById(id);
   }
+
+  const MV = (() => {
+    const OUT = "cubic-bezier(.22,1,.36,1)",
+      IO = "ease-in-out",
+      POP = "cubic-bezier(.34,1.36,.64,1)",
+      calm = matchMedia("(prefers-reduced-motion: reduce)"),
+      live = new WeakMap(),
+      ready = () => !calm.matches && !document.hidden && !!Element.prototype.animate,
+      all = (host, sel) => (host && sel ? [...host.querySelectorAll(sel)].filter(e => !e.closest(".mv-g")) : []);
+    const an = (el, frames, ms, ease = OUT, o) => {
+      if (!el || !ready()) return null;
+      const a = el.animate(frames, { duration: ms, easing: ease, fill: "backwards", ...o });
+      (live.get(el) || live.set(el, new Set()).get(el)).add(a);
+      a.onfinish = a.oncancel = () => live.get(el)?.delete(a);
+      return a;
+    };
+    const stop = el => [...(live.get(el) || [])].forEach(a => a.cancel());
+    const snap = el => {
+      const r = el.getBoundingClientRect();
+      if (r.top > innerHeight + 300 || r.bottom < -300)
+        return { el, x: r.left, y: r.top, w: r.width, h: r.height, html: "", txt: el.textContent, o: 1 };
+      const c = getComputedStyle(el);
+      return {
+        el,
+        x: r.left,
+        y: r.top,
+        w: r.width,
+        h: r.height,
+        html: el.innerHTML,
+        txt: el.textContent,
+        font: c.font,
+        color: c.color,
+        o: live.get(el)?.size ? +c.opacity : 1
+      };
+    };
+    const ghost = (host, s, frames, ms, ease = IO) => {
+      if (!host || !ready() || !s.w) return;
+      const g = s.el.cloneNode(false);
+      g.innerHTML = s.html;
+      g.removeAttribute("id");
+      g.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+      g.classList.add("mv-g");
+      g.setAttribute("aria-hidden", "true");
+      g.inert = true;
+      Object.assign(g.style, {
+        position: "absolute",
+        inset: "0 auto auto 0",
+        width: s.w + "px",
+        height: s.h + "px",
+        minWidth: 0,
+        margin: 0,
+        font: s.font,
+        color: s.color,
+        pointerEvents: "none",
+        zIndex: 4,
+        translate: "none",
+        animation: "none",
+        transition: "none",
+        ...s.css
+      });
+      host.appendChild(g);
+      const r = g.getBoundingClientRect();
+      if (!s.fill) {
+        g.style.left = s.x - r.left + "px";
+        g.style.top = s.y - r.top + "px";
+      }
+      const a = g.animate(frames, { duration: ms, easing: ease, fill: "both" });
+      a.onfinish = a.oncancel = () => g.remove();
+    };
+    const num = t => parseFloat(t.replace(/[^\d,-]/g, "").replace(",", ".")) || 0;
+    const digits = (el, from, ms, up) => {
+      const to = el.textContent;
+      if (from === to || el.childElementCount || !ready() || !el.getClientRects().length) return;
+      const y = (up ?? num(to) >= num(from)) ? 0.55 : -0.55,
+        df = from.length - to.length;
+      let k = 0,
+        end = null,
+        pre = 0;
+      while (pre < to.length && to[pre] === from[pre] && !/\d/.test(to[pre])) pre++;
+      el.textContent = "";
+      const id = (el._mv = {});
+      [...to].forEach((ch, i) => {
+        const o = document.createElement("span"),
+          n = document.createElement("span"),
+          old = i < pre ? ch : i + df >= pre ? from[i + df] : undefined;
+        o.className = "mv-d";
+        n.textContent = ch;
+        o.appendChild(n);
+        el.appendChild(o);
+        if (old === ch) return;
+        const d = Math.min(k++, 5) * ms * 0.06;
+        end = n.animate(
+          [
+            { opacity: 0, transform: `translateY(${y}em) scale(.85)` },
+            { opacity: 1, transform: "none" }
+          ],
+          { duration: ms * 0.8, delay: d, easing: POP, fill: "backwards" }
+        );
+        if (old === undefined) return;
+        o.dataset.g = old;
+        o.animate(
+          [
+            { opacity: 1, transform: "none" },
+            { opacity: 0, transform: `translateY(${-y}em) scale(.85)` }
+          ],
+          { duration: ms * 0.5, delay: d, easing: IO, fill: "both", pseudoElement: "::after" }
+        );
+      });
+      const done = () => {
+        if (el._mv === id && el.textContent === to) el.textContent = to;
+      };
+      end ? (end.onfinish = done) : done();
+    };
+    const swap = (host, s, el, ms, dx = 0) => {
+      const y = dx ? 0 : 5;
+      ghost(
+        host,
+        s,
+        [
+          { opacity: s.o, transform: "none", filter: "blur(0)" },
+          { opacity: 0, transform: `translate(${-dx}px,${-y}px)`, filter: "blur(2px)" }
+        ],
+        ms
+      );
+      an(
+        el,
+        [
+          { opacity: 0, transform: `translate(${dx}px,${y}px)`, filter: "blur(2px)" },
+          { opacity: 1, transform: "none", filter: "blur(0)" }
+        ],
+        ms,
+        IO,
+        { delay: ms * 0.4 }
+      );
+    };
+    const pop = (host, s, el, ms) => {
+      if (s)
+        ghost(
+          host,
+          s,
+          [
+            { opacity: s.o, scale: 1, filter: "blur(0)" },
+            { opacity: 0, scale: 0.5, filter: "blur(2px)" }
+          ],
+          ms * 0.7
+        );
+      an(
+        el,
+        [
+          { opacity: 0, scale: 0.5, filter: "blur(2px)" },
+          { opacity: 1, scale: 1, filter: "blur(0)" }
+        ],
+        ms,
+        IO,
+        { delay: s ? ms * 0.2 : 0 }
+      );
+    };
+    const trace = (el, ms, delay = 60) =>
+      all(el, "path,polyline").forEach(p => {
+        if (!ready() || !p.getTotalLength) return;
+        const L = Math.ceil(p.getTotalLength()) + 1;
+        p.style.strokeDasharray = L;
+        const a = an(p, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], ms, OUT, { delay });
+        a.onfinish = () => (p.style.strokeDasharray = "");
+      });
+    const glide = (from, el, ms = 250, ease = OUT) => {
+      if (!from || !el) return;
+      const r = el.getBoundingClientRect(),
+        x = from.x - r.left,
+        y = from.y - r.top;
+      if (Math.abs(x) + Math.abs(y) + Math.abs(from.w - r.width) < 1) return;
+      stop(el);
+      an(
+        el,
+        [
+          { translate: `${x}px ${y}px`, width: from.w + "px", height: from.h + "px" },
+          { translate: "0px 0px", width: r.width + "px", height: r.height + "px" }
+        ],
+        ms,
+        ease
+      );
+    };
+    const lens = (from, to, ms = 250) => {
+      const old = from && from.querySelector(":scope > .mv-l");
+      if (!to || from === to) return;
+      const s = old && snap(old),
+        i = old || document.createElement("mv-l");
+      i.className = "mv-l";
+      i.setAttribute("aria-hidden", "true");
+      to.prepend(i);
+      if (s) glide(s, i, ms);
+    };
+    const size = (el, h0, ms) => {
+      const h1 = el.offsetHeight;
+      if (Math.abs(h0 - h1) < 2 || !ready()) return;
+      const ov = el.style.overflow;
+      el.style.overflow = "hidden";
+      const a = an(el, [{ height: h0 + "px" }, { height: h1 + "px" }], ms);
+      a.onfinish = a.oncancel = () => (el.style.overflow = ov);
+    };
+    const keyed = (host, sel, id, n) => {
+      const m = new Map(),
+        seen = {};
+      all(host, sel)
+        .slice(0, n)
+        .forEach((el, i) => {
+          const b = id ? id(el, i) : i,
+            c = (seen[b] = (seen[b] || 0) + 1);
+          m.set(c > 1 ? b + "#" + c : b, el);
+        });
+      return m;
+    };
+    const near = s => s.y < innerHeight + 200 && s.y + s.h > -200 && s.w > 0;
+    const run = (host, o, change) => {
+      if (!host || !ready() || !host.getClientRects().length) return change();
+      const {
+          ms = 250,
+          step = 0,
+          tms = 150,
+          nms = ms,
+          ims = 200,
+          id,
+          tid,
+          up,
+          first,
+          dx = 0,
+          enter = "translateY(8px)",
+          leave = "scale(.97)"
+        } = o,
+        lim = o.max || 400,
+        take = (sel, key) => {
+          const m = keyed(host, sel, key, lim);
+          m.forEach((el, k) => m.set(k, snap(el)));
+          return m;
+        },
+        paint = el => {
+          const c = getComputedStyle(el);
+          return {
+            backgroundColor: c.backgroundColor,
+            color: c.color,
+            borderColor: c.borderColor,
+            boxShadow: c.boxShadow
+          };
+        },
+        both = fn => ({ k: fn(o.k, id), t: fn(o.t, tid), n: fn(o.n, tid), i: fn(o.i, tid), w: fn(o.w, tid) }),
+        tints = () => {
+          const m = keyed(host, o.c, o.cid || tid, lim);
+          m.forEach((el, k) => m.set(k, [el, paint(el)]));
+          return m;
+        },
+        A = both(take),
+        C = tints(),
+        h0 = o.h ? host.querySelector(o.h)?.offsetHeight : 0,
+        r = change(),
+        box = o.box ? document.querySelector(o.box) || host : host,
+        B = both((sel, key) => keyed(host, sel, key, lim));
+      A.k.forEach((s, k) => s.w || A.k.delete(k));
+      B.k.forEach((el, k) => el.getClientRects().length || B.k.delete(k));
+      tints().forEach(([el, to], k) => {
+        const from = C.get(k)?.[1];
+        if (from && Object.keys(to).some(p => from[p] !== to[p])) an(el, [from, to], o.cms || 200, IO);
+      });
+      B.k.forEach(el => A.k.size && stop(el));
+      const now = new Map();
+      B.k.forEach((el, k) => {
+        const q = el.getBoundingClientRect();
+        now.set(k, { y: q.top, x: q.left, w: q.width, h: q.height });
+      });
+      const kept = [...A.k.keys()].some(k => B.k.has(k)),
+        wait = A.k.size ? (kept ? ms * 0.15 : 60) : 0;
+      let e = 0,
+        moved = 0;
+      B.k.forEach((el, k) => {
+        const a = A.k.get(k),
+          b = now.get(k);
+        if (!near(b) && !(a && near(a))) return;
+        if (!a) {
+          if (A.k.size || o.fresh)
+            an(
+              el,
+              [
+                { opacity: 0, transform: enter },
+                { opacity: 1, transform: "none" }
+              ],
+              ms,
+              OUT,
+              { delay: wait + Math.min(e++, 12) * step }
+            );
+          return;
+        }
+        const x = a.x - b.x,
+          d = a.y - b.y,
+          y = first === k ? Math.max(-innerHeight * 0.7, Math.min(innerHeight * 0.7, d)) : d;
+        if (Math.abs(x) + Math.abs(y) < 1) {
+          if (a.o < 0.98) an(el, [{ opacity: a.o }, { opacity: 1 }], ms * 0.6);
+          return;
+        }
+        const far = Math.abs(y) > innerHeight,
+          top = first !== undefined && first === k;
+        if (moved++ > (o.moves ?? 60)) return;
+        if (top) el.style.zIndex = 5;
+        const m = far
+          ? an(el, [{ opacity: 0 }, { opacity: 1 }], ms)
+          : an(
+              el,
+              [
+                { translate: `${x}px ${y}px`, opacity: a.o },
+                { translate: "0px 0px", opacity: 1 }
+              ],
+              ms
+            );
+        if (top && m) m.onfinish = m.oncancel = () => (el.style.zIndex = "");
+      });
+      let gone = 0;
+      A.k.forEach((s, k) => {
+        if (B.k.has(k) || !near(s) || gone++ > (o.out ?? 20)) return;
+        ghost(
+          box,
+          s,
+          [
+            { opacity: s.o, transform: "none" },
+            { opacity: 0, transform: leave }
+          ],
+          kept ? Math.min(150, ms * 0.6) : 100
+        );
+      });
+      B.t.forEach((el, k) => {
+        const s = A.t.get(k);
+        if (s && s.txt !== el.textContent) swap(box, s, el, tms, dx);
+      });
+      B.i.forEach((el, k) => {
+        const s = A.i.get(k);
+        if (s && s.html !== el.innerHTML) pop(box, s, el, ims);
+      });
+      B.n.forEach((el, k) => {
+        const s = A.n.get(k);
+        if (!s || s.txt === el.textContent) return;
+        /\d/.test(s.txt) && /\d/.test(el.textContent) ? digits(el, s.txt, nms, up) : swap(box, s, el, tms);
+      });
+      B.w.forEach((el, k) => {
+        const s = A.w.get(k);
+        if (s) an(el, [{ width: s.w + "px" }, { width: el.getBoundingClientRect().width + "px" }], o.wms || ms);
+      });
+      if (o.h && h0) size(host.querySelector(o.h), h0, ms);
+      return r;
+    };
+    const slide = (host, sel, change, ms = 250, ring) => {
+      const el = host && ready() ? host.querySelector(sel) : null,
+        s = el && el.getClientRects().length ? el.getBoundingClientRect() : null,
+        from = s && { x: s.left, y: s.top, w: s.width, h: s.height },
+        r = change(),
+        to = from && host.querySelector(sel);
+      if (!to || !to.getClientRects().length) return r;
+      const b = to.getBoundingClientRect();
+      if (Math.abs(b.left - from.x) + Math.abs(b.top - from.y) < 2) return r;
+      to.classList.add("mv-still");
+      const c = getComputedStyle(to),
+        p = to.parentElement,
+        i = document.createElement("mv-l");
+      i.className = "mv-l";
+      i.setAttribute("aria-hidden", "true");
+      if (!ring) i.style.background = c.background;
+      const bw = parseFloat(c.borderTopWidth) || 0;
+      i.style.boxShadow = c.boxShadow;
+      if (bw) Object.assign(i.style, { border: c.border, inset: -bw + "px" });
+      to.prepend(i);
+      to.classList.add("mv-on", ...(ring ? ["mv-ring"] : []));
+      p.classList.add("mv-iso");
+      glide(from, i, ms);
+      setTimeout(() => {
+        i.remove();
+        to.classList.remove("mv-on", "mv-ring");
+        void to.offsetWidth;
+        to.classList.remove("mv-still");
+        if (!p.querySelector(".mv-on")) p.classList.remove("mv-iso");
+      }, ms);
+      return r;
+    };
+    const fold = (el, open, ms = 250, x) => {
+      if (!el || !ready() || !el.getClientRects().length) return Promise.resolve();
+      const c = getComputedStyle(el),
+        p = x
+          ? ["width", "paddingLeft", "paddingRight", "marginLeft", "marginRight"]
+          : ["height", "paddingTop", "paddingBottom", "marginTop", "marginBottom"],
+        par = el.parentElement,
+        gap = parseFloat(getComputedStyle(par)[x ? "columnGap" : "rowGap"]) || 0,
+        full = { opacity: 1 },
+        zero = { opacity: 0 };
+      p.forEach(k => {
+        full[k] = c[k];
+        zero[k] = "0px";
+      });
+      full[p[0]] = (x ? el.offsetWidth : el.offsetHeight) + "px";
+      if (gap && par.childElementCount > 1) zero[p[3]] = -gap + "px";
+      Object.assign(full, { minHeight: 0, minWidth: 0 });
+      Object.assign(zero, { minHeight: 0, minWidth: 0 });
+      el.style.overflow = "hidden";
+      el.style.boxSizing = "border-box";
+      if (x) el.style.flexShrink = 0;
+      const a = el.animate(open ? [zero, full] : [full, zero], {
+        duration: ms,
+        easing: OUT,
+        fill: open ? "backwards" : "both"
+      });
+      return a.finished
+        .catch(() => {})
+        .then(() => {
+          if (!open) return;
+          el.style.overflow = "";
+          el.style.boxSizing = "";
+        });
+    };
+    const text = (el, to, ms = 150, dx = 0) => {
+      if (!el || el.textContent === to) return;
+      const s = ready() && el.getClientRects().length ? snap(el) : null;
+      el.textContent = to;
+      if (s) swap(el.parentElement, s, el, ms, dx);
+    };
+    const icon = (el, html, ms = 200) => {
+      const old = el.firstElementChild,
+        s = old && ready() && el.getClientRects().length ? snap(old) : null;
+      el.innerHTML = html;
+      if (s) pop(el, s, el.firstElementChild, ms);
+    };
+    const count = (el, to, ms = 200, up) => {
+      if (!el) return;
+      const from = el.textContent;
+      el.textContent = to;
+      digits(el, from, ms, up);
+    };
+    return {
+      OUT,
+      IO,
+      POP,
+      ready,
+      an,
+      stop,
+      snap,
+      ghost,
+      digits,
+      swap,
+      pop,
+      trace,
+      glide,
+      lens,
+      size,
+      run,
+      slide,
+      fold,
+      text,
+      icon,
+      count
+    };
+  })();
+
+  const MVJ = {
+    k: ".agbody .jgr, .agbody .jgh, .agbody .jgdiv, .agbody .aglh, .agbody .jgfimh, .agbody .agr, .agbody .empty, .agbar, .agweek, .top-srch",
+    id: x => {
+      if (x.dataset.jd || x.dataset.id) return "j" + (x.dataset.jd || x.dataset.id);
+      const c = x.querySelector("[data-cmp]"),
+        b = x.closest(".agbody"),
+        f = b && b.querySelector(".jgfh"),
+        d = f && b.querySelector(".jgdiv");
+      const fav = c && f && (!d || x.compareDocumentPosition(d) & 4);
+      return x.className.split(" ")[0] + (fav ? "f" : "") + (c ? c.dataset.cmp : x.matches(".jgfh,.agbar,.agweek,.top-srch,.empty") ? "" : x.textContent);
+    },
+    max: 160
+  };
+  const MVB = { k: ":scope > *", id: x => x.className.split(" ")[0] };
 
   function pageY() {
     return window.pageYOffset || document.body.scrollTop || 0;
@@ -2202,7 +2672,6 @@
     if (nav) nav.innerHTML = `<span class="nav-ind" id="navInd"></span>${tabsNow().filter(t => t[0] !== "tv").map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}`;
     if (sb) sb.innerHTML = tabsNow().map(t => `<button class="it sbb" data-t="${t[0]}" data-tip="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 22)}<span class="t">${t[1]}</span></button>`).join("");
     indReady = false;
-    lastAnimTab = null;
   }
 
   function tabsNow() {
@@ -2892,7 +3361,7 @@
     const head = `<div class="top"><h1 class="ttl">Painel</h1></div><div class="agbar pbar"><b class="agdt msl">${MONTHS[m]} <span>${y}</span></b><div class="agnv"><button class="ib flat" id="cal-prev" type="button" aria-label="Mês anterior">${icon("left", 18)}</button><button class="ib flat" id="cal-next" type="button" aria-label="Próximo mês">${icon("right", 18)}</button></div></div>`;
     const mainCls = dotCls(ms.profit);
     const isCur = y === new Date().getFullYear() && m === new Date().getMonth();
-    const result = `<div class="card pres"><div class="ptop"><p class="lbl">Resultado do mês</p><div class="seg" id="seg-v" role="group" aria-label="Ver em"><span class="k"></span><button id="v-brl" type="button" class="${calView === "brl" ? "on" : ""}">R$</button><button id="v-pct" type="button" class="${calView === "pct" ? "on" : ""}">%</button></div></div><span class="pval num ${mainCls}" id="pval"></span><span class="badge num cv ${mainCls}">${side}</span>${s.nOpen ? `<p class="emj"><span class="nw"><b class="num">${fmtBRL(s.emJogo)}</b> em jogo</span> | <span class="nw">${s.nOpen} ${s.nOpen > 1 ? "entradas em aberto" : "entrada em aberto"}</span></p>` : ""}<div class="spk${fx === "vals" || fx === "rank" ? " still" : ""}" id="spk"></div><div class="spcap"><span>Investimento no mês</span><span>dia ${isCur ? new Date().getDate() : dim}</span></div></div>`;
+    const result = `<div class="card pres"><div class="ptop"><p class="lbl">Resultado do mês</p><div class="seg" id="seg-v" role="group" aria-label="Ver em"><span class="k"></span><button id="v-brl" type="button" class="${calView === "brl" ? "on" : ""}">R$</button><button id="v-pct" type="button" class="${calView === "pct" ? "on" : ""}">%</button></div></div><span class="pval num ${mainCls}" id="pval"></span><span class="badge num cv ${mainCls}">${side}</span>${s.nOpen ? `<p class="emj"><span class="nw"><b class="num">${fmtBRL(s.emJogo)}</b> em jogo</span> | <span class="nw">${s.nOpen} ${s.nOpen > 1 ? "entradas em aberto" : "entrada em aberto"}</span></p>` : ""}<div class="spk${fx === "vals" || fx === "rank" || fx === "mais" ? " still" : ""}" id="spk"></div><div class="spcap"><span>Investimento no mês</span><span>dia ${isCur ? new Date().getDate() : dim}</span></div></div>`;
     const cal = `<div class="card pcal"><div class="cg msl" id="cal-grid">${cells}</div></div>`;
     const tiles = `<div class="tiles">${inds.map((c, i) => `<div class="card tile"><p class="lbl">${c[0]}</p><span class="num" data-n="${c[1]}" data-f="${c[2]}" data-k="t${i}">${NUMF[c[2]](c[1])}</span>${c[3] ? `<span class="sm">${c[3]}</span>` : ""}</div>`).join("")}</div>`;
     const rkHead = `<div class="sec"><p class="lbl">Ranking de clubes</p><div class="seg" id="seg-rk"><span class="k"></span><button id="rk-month" type="button" class="${rankingScope === "month" ? "on" : ""}">Mês</button><button id="rk-all" type="button" class="${rankingScope === "all" ? "on" : ""}">Total</button></div></div>`;
@@ -2915,7 +3384,7 @@
         rkHead +
         rkBody +
         `<div class="sec"><p class="lbl">Desempenho mensal</p></div><div class="dmb">${chartCard.replace('<p class="lbl">Desempenho mensal</p>', "")}</div>`;
-    el.classList.toggle("go", fx !== "vals");
+    el.classList.toggle("go", fx !== "vals" && fx !== "mais");
     if (fx === "prev" || fx === "next")
       el.querySelectorAll(".msl").forEach(x => x.classList.add(fx === "next" ? "slL" : "slR"));
     if (fx === "vals") el.querySelectorAll(".cv").forEach(x => x.classList.add("fl"));
@@ -2965,8 +3434,20 @@
       b =>
         (b.onclick = () => {
           rkMore = !rkMore;
-          dashFx = "vals";
-          renderDashboard();
+          dashFx = "mais";
+          MV.run(
+            el,
+            {
+              k: ".rkr, .rkmore, .rkg .lbl, .rkg ~ *",
+              id: x => {
+                const c = x.closest(".rkg > div");
+                return (c ? [...c.parentElement.children].indexOf(c) : "d") + (x.querySelector(".rt")?.textContent || x.className + (c ? "" : [...x.parentElement.children].indexOf(x)));
+              },
+              ms: 280,
+              step: rkMore ? 40 : 0
+            },
+            renderDashboard
+          );
         })
     );
     byId("cal-grid").onclick = e => {
@@ -2996,7 +3477,7 @@
         return;
       }
       const t0 = performance.now(),
-        dur = 850;
+        dur = 500;
       const step = now => {
         const p = Math.min(1, (now - t0) / dur),
           e = 1 - Math.pow(1 - p, 3);
@@ -3031,7 +3512,7 @@
     requestAnimationFrame(() =>
       requestAnimationFrame(() =>
         sts.forEach((s, i) => {
-          s.style.transitionDelay = i * 55 + "ms";
+          s.style.transitionDelay = i * 20 + "ms";
           s.style.transform = `translateY(-${ds[i] * 1.08}em)`;
         })
       )
@@ -3143,7 +3624,7 @@
       : "";
   }
 
-  let entFx = false;
+  let buscaFx = false;
   function renderEntradas() {
     const el = byId("view-entradas");
     if (!el) return;
@@ -3168,16 +3649,31 @@
             return `<div class="aglh"><b>${dayLabel(d)}</b><span class="num ${dotCls(dp)}">${sBRL(dp)}</span></div><div class="aglist">${groups[d].map(betRow).join("")}</div>`;
           })
           .join("");
-      el.innerHTML = `
+      const put = () => (el.innerHTML = `
  <div class="top"><h1 class="ttl">Entradas</h1><button class="ib" id="ent-s" type="button" aria-label="Buscar clube"${entradasSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${searchBox("ent", entradasSearchOpen, entradasTeamSearch)}
  ${filterBar("ent", entradasFilterDate, entradasMandante, entradasVisitante, entradasTeamSearch)}
  <div class="bk${s.nOpen ? " b3" : ""}"><div class="card"><p class="lbl">Investimento atual</p><span class="num">${fmtBRL(s.atual)}</span></div>${s.nOpen ? `<div class="card"><p class="lbl">Em jogo</p><span class="num">${fmtBRL(s.emJogo)}</span></div>` : ""}<div class="card"><p class="lbl">${s.nOpen ? "Investido" : "Total investido"}</p><span class="num">${fmtBRL(s.apostado)}</span></div></div>
- <div class="lst" id="ent-list">${body}</div>`;
+ <div class="lst" id="ent-list">${body}</div>`);
+      if (buscaFx) MV.run(el, { ...MVB, c: "#ent-s" }, put);
+      else
+        MV.run(
+          el,
+          {
+            k: "#ent-list .aglh, #ent-list .er, #ent-list .empty",
+            id: x => x.dataset.id || "d" + (x.querySelector("b")?.textContent || ""),
+            c: ".fbar .pill",
+            cid: x => x.id.replace("clear", "date"),
+            max: 160
+          },
+          put
+        );
       byId("ent-s").onclick = () => {
+        buscaFx = true;
         entradasSearchOpen = !entradasSearchOpen;
         if (!entradasSearchOpen) entradasTeamSearch = "";
         renderEntradas();
+        buscaFx = false;
         if (entradasSearchOpen) byId("ent-q").focus();
       };
       if (byId("ent-q"))
@@ -3192,33 +3688,26 @@
             entradasFilterDate || todayIso(),
             d => {
               entradasFilterDate = d;
-              entFx = true;
-              renderEntradas();
+                    renderEntradas();
             }
           );
       byId("ent-today").onclick = () => {
         entradasFilterDate = entradasFilterDate === todayIso() ? null : todayIso();
-        entFx = true;
         renderEntradas();
       };
       byId("ent-mand").onclick = () => {
         entradasMandante = !entradasMandante;
-        entFx = true;
         renderEntradas();
       };
       byId("ent-vis").onclick = () => {
         entradasVisitante = !entradasVisitante;
-        entFx = true;
         renderEntradas();
       };
       if (byId("ent-clear"))
         byId("ent-clear").onclick = () => {
           entradasFilterDate = null;
-          entFx = true;
-          renderEntradas();
+            renderEntradas();
         };
-      if (entFx) trocaFx(el, "#ent-list", null, 1);
-      entFx = false;
       byId("ent-list").onclick = e => {
         const r = e.target.closest("[data-id]");
         if (!r) return;
@@ -3298,19 +3787,32 @@
     );
   }
 
+  function certo(b) {
+    if (!b) return;
+    const s = MV.snap(b),
+      css = { inset: 0, width: "auto", height: "auto", display: "grid", placeItems: "center", whiteSpace: "nowrap" };
+    b.style.width = b.offsetWidth + "px";
+    void b.offsetWidth;
+    b.classList.add("done");
+    b.innerHTML = icon("check", 24);
+    MV.ghost(b, { ...s, el: document.createElement("span"), fill: true, css }, [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.6 }], 140);
+    MV.trace(b.firstElementChild, 300, 80);
+  }
+
   function saveDone(el, fn) {
-    const b = el.querySelector("#f-save");
-    if (b) {
-      b.classList.add("done");
-      b.innerHTML = icon("check", 24);
-    }
-    setTimeout(
-      () => {
-        closeFull(el);
-        fn();
-      },
-      isDesk() ? 120 : 380
-    );
+    certo(el.querySelector("#f-save"));
+    setTimeout(() => {
+      closeFull(el);
+      fn();
+    }, 420);
+  }
+
+  function saveSheet(sh, b, fn) {
+    certo(b);
+    setTimeout(() => {
+      closeSheet(sh);
+      setTimeout(fn, 200);
+    }, 420);
   }
 
   function openSheet(title, inner) {
@@ -3583,7 +4085,7 @@
       GL = null;
     const head = () => {
       const hd = el.querySelector("#an-h");
-      hd.innerHTML = evHead({
+      const hh = evHead({
         ...linkInfo(d),
         date: d.date,
         kick: horaRow(d, d.hora || (an && an.hora) || ""),
@@ -3598,6 +4100,7 @@
         tag: an ? tagOf(an) : null,
         extra: seguro(() => legsHtml(jogoOfRow(d)))
       });
+      MV.run(hd, { t: ".ant b.num", n: ".ang", nms: 450, up: true }, () => (hd.innerHTML = hh));
       hd.classList.toggle("jdlive", !!(LV && LV.live));
       putGoals(hd, GL);
       el.querySelector("#an-f").innerHTML = (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/#id:\d+/.test((an && an.sofa) || d.sofa || "") ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : "");
@@ -3856,7 +4359,9 @@
     const r = b.getBoundingClientRect(),
       w = wk.getBoundingClientRect(),
       tr = `translate(${r.left - w.left}px,${r.top - w.top}px)`;
-    if (sel.classList.contains("on") && sel.style.transform === tr && sel.style.width === r.width + "px" && sel.style.height === r.height + "px") return;
+    const alvo = [tr, r.width, r.height].join();
+    if (sel.classList.contains("on") && sel.dataset.alvo === alvo) return;
+    sel.dataset.alvo = alvo;
     if (!anim) sel.style.transition = "none";
     sel.style.transform = tr;
     sel.style.width = r.width + "px";
@@ -5022,6 +5527,12 @@
     if (currentTab === "analises") renderAnalises();    if (currentTab === "tv") renderTv();
   }
 
+  let favFeito = "";
+
+  function enche(b) {
+    MV.an(b && b.querySelector(".stf"), [{ scale: 0 }, { scale: 1 }], 250, MV.POP);
+  }
+
   function toggleJogo(id) {
     const j = JOGOS.find(x => x.id === id);
     if (!j) return;
@@ -5031,15 +5542,20 @@
       agSkip(ex.jogo);
       state.analyses = state.analyses.filter(r => r !== ex);
       persist();
+      favFeito = id;
       rerenderGames();
+      favFeito = "";
       return;
     }
+    favFeito = id;
+    setTimeout(() => (favFeito = ""), 60);
     const r = { id: uid(), ...jogoBase(j), sup: "", tags: [], sofa: "", checked: false, linkedBetId: null };
     const { home, away } = r;
     state.analyses.unshift(r);
     sortByDateDescInPlace(state.analyses, true);
     persist();
     rerenderGames();
+    enche(document.querySelector(`.view.on [data-jg="${CSS.escape(id)}"]`));
     const u0 = JLINK[j.id];
     if (u0) r.sofa = u0;
     else
@@ -5534,7 +6050,7 @@
     if (row.className !== n.className) row.className = n.className;
     const t0 = row.querySelector(".agrt"),
       t1 = n.querySelector(".agrt");
-    if (t0 && t1 && t0.innerHTML !== t1.innerHTML) t0.innerHTML = t1.innerHTML;
+    if (t0 && t1 && t0.innerHTML !== t1.innerHTML) MV.run(row, { k: ".agrt > *", id: x => x.className, t: ".agrt > *", tid: x => x.className, ms: 200 }, () => (t0.innerHTML = t1.innerHTML));
     const sp0 = row.querySelectorAll(".agst > span:not(.jglg)"),
       sp1 = n.querySelectorAll(".agst > span:not(.jglg)");
     sp0.forEach((x, i) => {
@@ -5548,8 +6064,8 @@
       return;
     }
     if (!s0) {
-      s1.querySelectorAll("b").forEach(b => b.classList.add("scin"));
       row.querySelector(".agst").after(s1);
+      MV.an(s1, [{ opacity: 0, transform: "translateX(14px)" }, { opacity: 1, transform: "none" }], 300);
       return;
     }
     const b0 = s0.querySelectorAll("b"),
@@ -5557,13 +6073,11 @@
     b0.forEach((b, i) => {
       if (!b1[i]) return;
       if (b.textContent !== b1[i].textContent) {
-        b.textContent = b1[i].textContent;
-        b.classList.remove("scin");
-        void b.offsetWidth;
-        b.classList.add("scin");
+        const de = b.textContent;
+        b.innerHTML = b1[i].innerHTML;
+        MV.digits(b, de, 450, true);
       }
-      const cls = b1[i].className + (b.classList.contains("scin") ? " scin" : "");
-      if (b.className !== cls) b.className = cls;
+      if (b.className !== b1[i].className) b.className = b1[i].className;
     });
   }
 
@@ -5574,13 +6088,13 @@
     if (!el || currentTab !== "jogos" || !el.querySelector(".agbody")) return renderJogos();
     const body = el.querySelector(".agbody");
     const lc = el.querySelector(".jglc");
-    if (lc && lc.textContent !== liveTxt()) lc.textContent = liveTxt();
+    if (lc && lc.textContent !== liveTxt()) liveTxt().length === lc.textContent.length ? MV.count(lc, liveTxt(), 250) : MV.text(lc, liveTxt());
     const tmp = document.createElement("div");
     tmp.innerHTML = jogosHtml(jgDay, jgSearch, null, jgMode);
     const ids = x => [...x.querySelectorAll("[data-jd]")].map(r => r.dataset.jd).join(",");
     if (ids(tmp) !== ids(body) || tmp.querySelectorAll(".jgh").length !== body.querySelectorAll(".jgh").length) {
       if (pulling) return;
-      body.innerHTML = tmp.innerHTML;
+      MV.run(el, MVJ, () => (body.innerHTML = tmp.innerHTML));
       return;
     }
     body.querySelectorAll(".jgr[data-jd]").forEach(r => {
@@ -5604,13 +6118,15 @@
     void b.offsetWidth;
     b.classList.add(on ? "stpop" : "stoff");
     if (!on) return;
+    enche(b);
     const r = document.createElement("i");
     r.className = "string";
     b.appendChild(r);
     setTimeout(() => r.remove(), 650);
   }
 
-  const STAR = on => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`;
+  const STAR_D = "M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z";
+  const STAR = on => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${STAR_D}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>${on ? `<path class="stf" d="${STAR_D}" fill="currentColor"/>` : ""}</svg>`;
 
   function favTeamCheck() {
     return j => isFavTeam(j.mandante, j.mandante_id) || isFavTeam(j.visitante, j.visitante_id);
@@ -6105,7 +6621,7 @@
       const st = starredOf(j.id);
       const tb = el.querySelector(".jdtop");
       tb.classList.toggle("on", !!st);
-      tb.innerHTML = STAR(!!st);
+      if (tb.innerHTML !== STAR(!!st)) tb.innerHTML = STAR(!!st);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       TAB_VISTA = vista;
       const tbj = seguro(() => tabJogoHtml(j));
@@ -6113,7 +6629,23 @@
  ${seguro(() => venueHtml(v))}${seguro(() => tvHtml(j.id))}
  <div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div></div>${tbj ? `<div class="jdc2">${tbj}</div>` : ""}</div>
  ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Lançar entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
-      el.querySelector("#jd").innerHTML = html;
+      MV.run(
+        el,
+        {
+          k: ".jts > *, .anfx, .jdc2",
+          id: x => (x.matches(".jtp") ? "t" + x.textContent : x.className.split(" ")[0]),
+          t: ".ant b.num, .jtb",
+          tid: x => x.className.split(" ")[0],
+          n: ".ang",
+          nms: 450,
+          up: true,
+          c: ".jtgl [data-tg]",
+          cid: x => x.dataset.tg,
+          enter: "scale(.7)",
+          leave: "scale(.7)"
+        },
+        () => (el.querySelector("#jd").innerHTML = html)
+      );
       tgAnim = false;
       const pop = el.querySelector(".jtpop"),
         box = el.querySelector(".fbox");
@@ -6188,8 +6720,6 @@
         persist();
         renderTabs();
         draw();
-        const nb = el.querySelector(`[data-tg="${id}"]`);
-        if (nb) nb.classList.add("tpop");
         if (novo) starPop(el.querySelector(".jdtop"), true);
         return;
       }
@@ -6835,6 +7365,7 @@
       );
     const ord = j => j.inicio || j.data + "T" + (j.hora || "");
     let anim = "",
+      colFx = false,
       topo = false;
     // Desliza a lista para o lado do que foi escolhido (direita: aba ou ano seguinte; esquerda: anterior)
     const slide = () => {
@@ -6849,8 +7380,8 @@
       if (!el.isConnected) return;
       const t0 = todayIso();
       const ja = el.querySelector(".ljano"),
-        jah = !anosOk || !anos.length ? "" : anos.length > 1 ? `<button class="ljab" type="button" data-anos aria-label="${dupla ? "Trocar temporada" : "Trocar ano"}">${rotulo(ano)}${icon("down", 16)}</button>` : rotulo(ano);
-      if (ja.innerHTML !== jah) ja.innerHTML = jah;
+        jah = !anosOk || !anos.length ? "" : anos.length > 1 ? `<button class="ljab" type="button" data-anos aria-label="${dupla ? "Trocar temporada" : "Trocar ano"}"><span>${rotulo(ano)}</span>${icon("down", 16)}</button>` : rotulo(ano);
+      if (ja.innerHTML !== jah) MV.run(ja, { t: ".ljab span", dx: anim ? (anim === "l" ? 9 : -9) : 0 }, () => (ja.innerHTML = jah));
       ja.classList.toggle("on", !!jah);
       ja.classList.toggle("sem", anosOk && !anos.length);
       if (o.tabTime) {
@@ -6875,7 +7406,9 @@
       const fut = all.filter(j => j.data >= t0 && jst(j).state !== "post").sort((a, b) => ord(a).localeCompare(ord(b)));
       const pas = all.filter(j => !fut.includes(j)).sort((a, b) => ord(b).localeCompare(ord(a)));
       if (aba === "tab" && rows && tabPronto && !temTab()) aba = "prox";
-      el.querySelector(".ljt").innerHTML = !rows || !tabPronto ? "" : abasAgora().map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
+      const abasH = !rows || !tabPronto ? "" : abasAgora().map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
+      const abas = el.querySelector(".ljt");
+      if (abas.innerHTML !== abasH) MV.slide(abas, ".tf.on", () => (abas.innerHTML = abasH));
       const list = aba === "prox" ? fut : pas;
       const box = el.querySelector(".ljl");
       const vivaAntes = TAB_VIVAS.has(el);
@@ -6885,7 +7418,15 @@
       else if (aba === "tab") {
         TAB_VISTA = vista;
         const sx = box.querySelector(".ck") ? box.querySelector(".ck").scrollLeft : 0;
-        box.innerHTML = tabHtml();
+        const col = colFx;
+        colFx = false;
+        MV.run(
+          box,
+          col
+            ? { k: ".tbr > *", id: x => [...x.parentElement.children].indexOf(x) + "|" + (x.parentElement.dataset.tid || "h"), enter: "translateX(14px)", leave: "translateX(10px)", out: 120, max: 600, moves: 400 }
+            : { n: ".tblv", tid: x => x.closest(".tbr").dataset.tid, nms: 450, up: true },
+          () => (box.innerHTML = tabHtml())
+        );
         grupoCabe(box);
         const ck = box.querySelector(".ck");
         if (ck && vivaAntes && sx) ck.scrollLeft = sx;
@@ -7057,6 +7598,7 @@
       const tbv = e.target.closest("[data-tbv]");
       if (tbv) {
         if (tbv.dataset.tbv === vista) return;
+        colFx = true;
         vista = tbv.dataset.tbv;
         return draw();
       }
@@ -7216,7 +7758,7 @@
   // ===== Deslizar para os lados (dias na Agenda/Jogos, abas da partida) =====
   let slideDir = "";
 
-  function trocaFx(root, sel, de, para) {
+  function trocaFx(root, sel, de, para, so) {
     const body = root && root.querySelector(sel);
     if (!body || de === para) return;
     const k = root.querySelector(".seg3 .k3");
@@ -7227,6 +7769,7 @@
       k.style.transition = "";
       k.style.setProperty("--i", para);
     }
+    if (so) return;
     body.classList.add(typeof de !== "number" ? "fl" : para > de ? "slL" : "slR");
     [...body.querySelectorAll(".jgr,.jgh,.aglh,.jgdiv,.row.er,.agr,.agp")].slice(0, 24).forEach((x, i) => {
       x.style.setProperty("--pi", i);
@@ -7398,7 +7941,9 @@
     const el = byId("view-jogos");
     if (!el) return;
     if (!jgDay) jgDay = todayIso();
-    const shown = jgDay + "|" + jgMode;
+    const shown = jgDay + "|" + jgMode,
+      same = shown === jgShown,
+      antes = (jgShown || "").split("|")[0];
     if (jgShown && shown !== jgShown) toTop();
     if (shown !== jgShown) setTimeout(() => preloadLogos([addDays(jgDay, -1), addDays(jgDay, 1)]), 300);
     jgShown = shown;
@@ -7423,12 +7968,15 @@
         fetchScores(todayIso()).catch(() => {});
         fetchScores(addDays(todayIso(), -1)).catch(() => {});
       }
-      el.innerHTML = `
+      const put = () => (el.innerHTML = `
  <div class="top"><h1 class="ttl">Jogos</h1>${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
  ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
- <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`;
+ <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`);
+      if (buscaFx) MV.run(el, { ...MVB, c: "#jg-s" }, put);
+      else if (same) MV.run(el, { ...MVJ, ms: favFeito ? 350 : 250, first: favFeito ? "j" + favFeito : undefined }, put);
+      else MV.run(el, { c: ".agweek .agd b", cid: x => x.parentElement.dataset.day }, put);
       applySlide(el.querySelector(".agbody"));
       if (jgFx) trocaFx(el, ".agbody", jgFx[0], jgFx[1]);
       jgFx = null;
@@ -7450,9 +7998,11 @@
       }
       if (byId("jg-tv")) byId("jg-tv").onclick = () => goTab("tv");
       byId("jg-s").onclick = () => {
+        buscaFx = true;
         jgSearchOpen = !jgSearchOpen;
         if (!jgSearchOpen) jgSearch = "";
         renderJogos();
+        buscaFx = false;
         if (jgSearchOpen) byId("jg-q").focus();
       };
       if (byId("jg-q"))
@@ -7486,7 +8036,9 @@
         if (c("[data-wk]", x => ((slideDir = Number(x.dataset.wk) > 0 ? "r" : "l"), (jgDay = addDays(jgDay, Number(x.dataset.wk))), renderJogos()))) return;
         if (c("[data-hoje]", () => pickDate(jgDay, v => ((jgDay = v), renderJogos())))) return;
       };
-      requestAnimationFrame(() => agPlaceSel(el, jgDay, false));
+      const anda = !same && antes && antes !== jgDay && weekStart(antes) === ws;
+      if (anda) agPlaceSel(el, antes, false);
+      requestAnimationFrame(() => agPlaceSel(el, jgDay, anda));
     });
   }
 
@@ -7507,7 +8059,8 @@
       dias = [...Array(8)].map((_, i) => addDays(t0, i));
     if (!tvDay || tvDay < t0 || tvDay > dias[7]) tvDay = t0;
     // Trocou o dia (deslizando ou tocando) ou o modo: volta ao topo com animação
-    const shown = tvDay + "|" + tvMode;
+    const shown = tvDay + "|" + tvMode,
+      same = shown === tvShown;
     if (tvShown && shown !== tvShown) toTop();
     tvShown = shown;
     const cov = coveredSlugs();
@@ -7552,16 +8105,28 @@
         })
         .join("");
     }
-    el.innerHTML = `
+    const rola = el.querySelector(".tvd") ? el.querySelector(".tvd").scrollLeft : 0;
+    const put = () => (el.innerHTML = `
  <div class="top">${isDesk() ? "" : `<button class="ib tvback" type="button" data-tvback aria-label="Voltar para Jogos">${icon("left", 22)}</button>`}<h1 class="ttl">Programação</h1></div>
  <div class="tvbar"><div class="tvd">${chips}</div>${seg}</div>
- <div class="agbody v-tv">${body}</div>`;
+ <div class="agbody v-tv">${body}</div>`);
+    if (same) MV.run(el, { ...MVJ, ms: favFeito ? 350 : 250 }, put);
+    else
+      MV.slide(
+        el,
+        ".tvd .tf.on",
+        () => {
+          put();
+          el.querySelector(".tvd").scrollLeft = rola;
+        },
+        300
+      );
     applySlide(el.querySelector(".agbody"));
     if (tvFx) trocaFx(el, ".agbody", tvFx[0], tvFx[1]);
     tvFx = null;
     const on = el.querySelector(".tvd .tf.on"),
       bar = el.querySelector(".tvd");
-    if (on && bar) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
+    if (on && bar) bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: same ? "auto" : "smooth" });
     if (!el.dataset.sw) {
       el.dataset.sw = "1";
       swipeNav(
@@ -7653,16 +8218,33 @@
       else body = today.length ? gridHtml([agDay], all, 76, { mode: "full", split: D ? 3 : 2, compact: false, big: D, groupH: D ? 150 : 0 }) : `<div class="empty">Nenhuma partida neste dia.</div>`;
       const VW = D ? [["semana", "Semana"], ["dia", "Dia"], ["lista", "Lista"]] : [["dia", "Dia"], ["lista", "Lista"]];
       const seg = `<div class="seg3${D ? "" : " seg2"}" role="tablist"><span class="k3"></span>${VW.map(v => `<button type="button" data-v="${v[0]}" class="${agView === v[0] ? "on" : ""}">${v[1]}</button>`).join("")}</div>`;
-      el.innerHTML = `
+      const put = () => (el.innerHTML = `
  <div class="top"><h1 class="ttl">Agenda</h1><button class="ib" id="an-s" type="button" aria-label="Buscar"${agSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${agSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="an-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(agSearch)}"></div>` : ""}
  <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${seg}<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${agView === "lista" ? weekRange(ws) : agDay === todayIso() ? "Hoje" : fmtDay(agDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
  ${agView === "lista" ? "" : `<div class="agweek w-${agView}"><span class="agsel"></span>${strip}</div>`}
- <div class="agbody v-${agView}">${body}</div>`;
+ <div class="agbody v-${agView}">${body}</div>`);
+      if (buscaFx) MV.run(el, { ...MVB, c: "#an-s" }, put);
+      else if (!agAnim && agPrevDay === agDay && agPrevView === agView)
+        MV.run(
+          el,
+          {
+            ...MVJ,
+            n: ".agbody .jgsc b, .agbody .agsc, .agbody .agsm",
+            t: ".agbody .agrt > *",
+            tid: x => (x.closest("[data-id]") || x).dataset.id + x.className + (x.previousElementSibling ? 1 : 0),
+            nms: 450,
+            up: true
+          },
+          put
+        );
+      else MV.run(el, { c: ".agweek .agd b", cid: x => x.parentElement.dataset.day }, put);
       byId("an-s").onclick = () => {
+        buscaFx = true;
         agSearchOpen = !agSearchOpen;
         if (!agSearchOpen) agSearch = "";
         renderAnalises();
+        buscaFx = false;
         if (agSearchOpen) byId("an-q").focus();
       };
       if (byId("an-q"))
@@ -8225,9 +8807,10 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const sh = openSheet("Tags", `<div class="tgl"></div>`);
     const draw = () => {
       const used = id => state.analyses.filter(r => tagIds(r).includes(id)).length;
-      sh.querySelector(".tgl").innerHTML = (state.tags || []).length
+      const h = (state.tags || []).length
         ? `<div class="tgcards">${state.tags.map(t => `<button class="tgc" type="button" data-id="${t.id}"${kst(t)}><span class="tgbig">${TAG_SVG(40)}</span><b>${escapeHtml(t.name)}</b><small>${used(t.id)} ${used(t.id) === 1 ? "jogo" : "jogos"}</small></button>`).join("")}<button class="tgc add" type="button" data-new><span class="tgbig">${icon("plus", 28)}</span><b>Nova tag</b><small>&nbsp;</small></button></div>`
         : `<div class="tgcards"><button class="tgc add" type="button" data-new><span class="tgbig">${icon("plus", 28)}</span><b>Nova tag</b><small>&nbsp;</small></button></div>`;
+      MV.run(sh, { k: ".tgc", id: x => x.dataset.id || "new", enter: "scale(.7)", leave: "scale(.7)" }, () => (sh.querySelector(".tgl").innerHTML = h));
     };
     draw();
     sh.addEventListener("click", e => {
@@ -8250,6 +8833,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const prev = () => {
       const st = sh.querySelector("#tg-p");
       st.style.setProperty("--k", d.color);
+      if (st.firstElementChild) return void (st.querySelector("b").textContent = d.name || "Nome da tag");
       st.innerHTML = `<span class="tgbig">${TAG_SVG(84)}</span><b>${escapeHtml(d.name || "Nome da tag")}</b>${uso}`;
     };
     sh.querySelector("#tg-cc").oninput = e => {
@@ -8269,8 +8853,16 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       const b = e.target.closest("[data-c]");
       if (!b) return;
       d.color = b.dataset.c;
-      sh.querySelectorAll(".sw button").forEach(x => x.classList.toggle("on", x === b));
-      sh.querySelector(".swc").classList.remove("on");
+      MV.slide(
+        sh.querySelector(".sw"),
+        ".on",
+        () => {
+          sh.querySelectorAll(".sw button").forEach(x => x.classList.toggle("on", x === b));
+          sh.querySelector(".swc").classList.remove("on");
+        },
+        250,
+        true
+      );
       prev();
     });
     sh.querySelector("#tg-s").onclick = () => {
@@ -8280,10 +8872,11 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       if (isNew) state.tags.push(d);
       else Object.assign(t, d);
       persist();
-      closeSheet(sh);
-      after && after();
-      renderTabs();
-      showToast(isNew ? "Tag criada" : "Tag salva");
+      saveSheet(sh, sh.querySelector("#tg-s"), () => {
+        after && after();
+        renderTabs();
+        showToast(isNew ? "Tag criada" : "Tag salva");
+      });
     };
     if (!isNew)
       sh.querySelector("#tg-d").onclick = () => {
@@ -8298,7 +8891,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
             if (agTag === t.id) agTag = "";
             persist();
             closeSheet(sh);
-            after && after();
+            after && setTimeout(after, 220);
             renderTabs();
             showToast("Tag excluída");
           }
@@ -8340,7 +8933,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         ft = l.filter(x => !isHT(x)),
         ht = l.filter(x => isHT(x));
       const row = mk => `<button class="si" type="button" data-m="${escapeHtml(mk)}"><span class="grow">${escapeHtml(baseMk(mk))}</span>${icon("right", 18)}</button>`;
-      sh.querySelector(".mtl").innerHTML = (ft.length ? `<div class="pkh">Jogo todo</div>${ft.map(row).join("")}` : "") + (ht.length ? `<div class="pkh">1º tempo</div>${ht.map(row).join("")}` : "") || `<div class="empty">Nenhum mercado.</div>`;
+      const h = (ft.length ? `<div class="pkh">Jogo todo</div>${ft.map(row).join("")}` : "") + (ht.length ? `<div class="pkh">1º tempo</div>${ht.map(row).join("")}` : "") || `<div class="empty">Nenhum mercado.</div>`;
+      MV.run(sh, { k: ".mtl .si, .mtl .pkh", id: x => x.dataset.m || x.textContent }, () => (sh.querySelector(".mtl").innerHTML = h));
     };
     draw();
     sh.addEventListener("click", e => {
@@ -8395,10 +8989,11 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       state.methods = list;
       state.methodsSet = true;
       persist();
-      closeSheet(sh);
-      after && after();
-      renderTabs();
-      showToast(isNew ? "Mercado criado" : "Mercado salvo");
+      saveSheet(sh, sh.querySelector("#mt-s"), () => {
+        after && after();
+        renderTabs();
+        showToast(isNew ? "Mercado criado" : "Mercado salvo");
+      });
     };
     if (!isNew)
       sh.querySelector("#mt-d").onclick = () => {
@@ -8412,7 +9007,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
             state.methodsSet = true;
             persist();
             closeSheet(sh);
-            after && after();
+            after && setTimeout(after, 220);
             renderTabs();
             showToast("Mercado excluído");
           }
@@ -8650,13 +9245,17 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   function selFoot(el, on, n) {
     let f = el.querySelector(".selft");
     if (!on) {
-      if (f) f.remove();
+      if (f) {
+        MV.ghost(f.parentElement, MV.snap(f), [{ transform: "none", opacity: 1 }, { transform: "translateY(100%)", opacity: 0 }], 200);
+        f.remove();
+      }
       return;
     }
     if (!f) {
       f = document.createElement("div");
       f.className = "foot selft";
       el.querySelector(".fbox").appendChild(f);
+      MV.an(f, [{ transform: "translateY(100%)" }, { transform: "none" }], 250);
     }
     f.innerHTML = `<div class="selfr"><button class="btn o" type="button" data-sa="off"${n ? "" : " disabled"}>Desfavoritar</button><button class="btn p" type="button" data-sa="on"${n ? "" : " disabled"}>Favoritar</button></div>`;
   }
@@ -8743,7 +9342,28 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       }
       if (tab === "t") vis = vt;
       const teamsHtml = `<div class="srch">${icon("search", 18)}<input id="fv-q" placeholder="Buscar equipe" autocomplete="off" value="${escapeHtml(q)}"></div>${tab === "t" ? selBarHtml(selOn, selT.size, vt.length > 0 && vt.every(t => selT.has(t.k)), !vt.length) : ""}${teamsBody}`;
-      el.querySelector("#fv-l").innerHTML = seg + (tab === "c" ? compsHtml : teamsHtml);
+      const lista = el.querySelector("#fv-l"),
+        mudou = lista.dataset.aba !== tab,
+        de = lista.dataset.aba;
+      lista.dataset.aba = tab;
+      const put = () => {
+        lista.innerHTML = seg + (tab === "c" ? compsHtml : teamsHtml);
+        if (mudou && de) trocaFx(lista, ".cpseg", de === "t" ? 1 : 0, tab === "t" ? 1 : 0, true);
+      };
+      if (mudou) put();
+      else
+        MV.run(
+          el,
+          {
+            k: "#fv-l .fvb, #fv-l .fvh, #fv-l .empty",
+            id: x => x.dataset.fc || x.dataset.ft || x.textContent,
+            t: ".selbar .fvhint, .selbar [data-selm], .selbar [data-selall]",
+            tid: x => (x.dataset.selm !== undefined ? "m" : x.dataset.selall !== undefined ? "a" : "h"),
+            enter: "scale(.9)",
+            max: 120
+          },
+          put
+        );
       fixaBlocos(el.querySelector(".body"));
       selFoot(el, selOn, tab === "c" ? selC.size : selT.size);
       const i = el.querySelector("#fv-q");
@@ -8764,6 +9384,25 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         n.focus();
         n.setSelectionRange(pos, pos);
       };
+    };
+    const marca = c => {
+      const k = c.dataset.fc || c.dataset.ft,
+        on = tab === "c" ? selC.has(k) : selT.has(k),
+        n = tab === "c" ? selC.size : selT.size,
+        tmp = document.createElement("div");
+      c.classList.toggle("sel", on);
+      if (on) {
+        MV.an(c.querySelector(".fvck"), [{ scale: 0.6 }, { scale: 1 }], 200, MV.POP);
+        MV.trace(c.querySelector(".fvck"), 250, 30);
+      }
+      tmp.innerHTML = selBarHtml(true, n, vis.length > 0 && vis.every(x => (tab === "c" ? selC.has(x) : selT.has(x.k))), !vis.length);
+      const h0 = el.querySelector(".selbar .fvhint"),
+        h1 = tmp.querySelector(".fvhint").textContent,
+        a0 = el.querySelector(".selbar [data-selall]"),
+        a1 = tmp.querySelector("[data-selall]");
+      if (h0) h0.textContent.length === h1.length && /^\d/.test(h1) ? MV.count(h0, h1, 200, on) : MV.text(h0, h1);
+      if (a0 && a1) MV.text(a0, a1.textContent);
+      el.querySelectorAll(".selft .btn").forEach(b => (b.disabled = !n));
     };
     const favFx = (attr, val, on) => {
       const c = el.querySelector(`[${attr}="${CSS.escape(val)}"]`);
@@ -8892,7 +9531,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         if (!c) return;
         if (c.dataset.fc) selC.has(c.dataset.fc) ? selC.delete(c.dataset.fc) : selC.add(c.dataset.fc);
         else selT.has(c.dataset.ft) ? selT.delete(c.dataset.ft) : selT.set(c.dataset.ft, { k: c.dataset.ft, n: c.dataset.tn, eid: c.dataset.te });
-        return draw();
+        return marca(c);
       }
       const cm = e.target.closest("[data-cmp]");
       if (cm) return openCompJogos(cm.dataset.cmp);
@@ -9600,6 +10239,8 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       i.type = show ? "text" : "password";
       b.setAttribute("aria-label", show ? "Esconder senha" : "Mostrar senha");
       b.style.color = show ? "var(--text)" : "";
+      MV.icon(b, icon(show ? "eyeoff" : "eye", 20));
+      MV.an(i, [{ color: "transparent" }, { color: getComputedStyle(i).color }], 150);
     });
     sh.addEventListener("input", e => {
       const c = e.target.closest(".fc");
@@ -9652,7 +10293,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     const mode = window.__themeMode ? window.__themeMode() : "system";
     const srow = (id, ic, t, sub, val, red) =>
       `<button class="row" type="button" id="${id}"${red ? ' style="color:var(--neg)"' : ""}><span class="sic">${icon(ic, 22)}</span><span class="grow"><span class="rt">${t}</span>${sub ? `<span class="rs" style="margin-top:3px">${sub}</span>` : ""}</span>${val !== "" && val !== undefined ? `<span class="mut" style="font-weight:500">${val}</span>` : ""}${red ? "" : `<span class="chev">${icon("right", 20)}</span>`}</button>`;
-    el.innerHTML = `
+    const put = () => (el.innerHTML = `
  <div class="top"><h1 class="ttl">Ajustes</h1></div>
  ${precisaEntrar ? `<div class="card grp cfin">${srow("cfg-in", "in", "Entrar de novo", "Para voltar a salvar na nuvem", "")}</div>` : ""}
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
@@ -9663,7 +10304,16 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
  ${apostOn() ? srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "") : ""}
  ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} ${(state.favComps || []).length === 1 ? "competição" : "competições"} | ${(state.favTeams || []).length} ${(state.favTeams || []).length === 1 ? "equipe" : "equipes"}`, "")}</div>
 
- <div class="card grp cfout">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`;
+ <div class="card grp cfout">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`);
+    MV.run(
+      el,
+      {
+        k: ".row, .cfout",
+        id: x => (x.closest(".cfout") ? x.tagName : x.id || x.querySelector(".rt").textContent),
+        h: ".card.grp:has(#cfg-pt)"
+      },
+      put
+    );
     byId("cfg-me").onclick = openProfile;
     el.querySelector(".thseg").onclick = e => {
       const b = e.target.closest("[data-th]");
@@ -9710,7 +10360,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       b.setAttribute("aria-checked", on);
       state.punter = on;
       persist();
-      setTimeout(renderTabs, 220);
+      setTimeout(renderTabs, 60);
     };
     byId("cfg-tags").onclick = openTags;
     byId("cfg-fav").onclick = openFavs;
@@ -9843,7 +10493,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     el.classList.add("tall");
     const draw = () => {
       const l = arr().filter(x => buscaBate(x, q));
-      el.querySelector("#n-list").innerHTML = l.length
+      const h = l.length
         ? l
             .map(
               x =>
@@ -9851,6 +10501,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
             )
             .join("")
         : `<div class="empty">Nada encontrado.</div>`;
+      MV.run(el, { k: "#n-list > *", id: x => x.textContent, max: 120 }, () => (el.querySelector("#n-list").innerHTML = h));
     };
     draw();
     window.__onUndo = draw;
@@ -10201,6 +10852,8 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   document.getElementById("auth-eye").addEventListener("click", () => {
     const p = document.getElementById("auth-password");
     p.type = p.type === "password" ? "text" : "password";
+    MV.icon(document.getElementById("auth-eye"), icon(p.type === "text" ? "eyeoff" : "eye", 20));
+    MV.an(p, [{ color: "transparent" }, { color: getComputedStyle(p).color }], 150);
   });
 
   document
