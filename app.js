@@ -4668,6 +4668,20 @@
     const k = String(name || "").replace(/\s*\((F|W)\)\s*$/i, "").replace(/\s+(Women|Feminino|W)$/i, "").replace(/\s+(Sub|U)-?\d{2}$/i, "").trim();
     return BANDEIRA[k] ? "https://flagcdn.com/w320/" + BANDEIRA[k] + ".png" : "";
   }
+  function vagaTimes(n) {
+    if (!/\S ou \S/.test(n || "")) return [];
+    const f = /\(F\)\s*$/.test(n) ? " (F)" : "";
+    return String(n).replace(/\s*\(F\)\s*$/, "").split(" ou ").map(x => Object.values(TIMES).find(t => t.nome === x.trim() + f)).filter(Boolean).map(t => [t.espn_id, t.nome, t.logo]);
+  }
+  function timesDoJogo(j) {
+    return [[j.mandante_id, j.mandante, j.mandante_logo], [j.visitante_id, j.visitante, j.visitante_logo]]
+      .flatMap(x => (isTbd(x[1]) ? vagaTimes(x[1]) : [x]))
+      .filter(([id, n]) => id && n && !timeSaiu(id, j))
+      .map(([id, n, lg]) => ({ id: String(id), n, lg }));
+  }
+  function naVaga(j, eid) {
+    return [j.mandante, j.visitante].some(n => vagaTimes(n).some(x => String(x[0]) === eid));
+  }
   function crestVaga(name, s) {
     if (!isTbd(name)) return "";
     const p = String(name).split(" ou ").map(bandeira);
@@ -6257,7 +6271,7 @@
         .slice(0, 8);
       const tms = new Map();
       JOGOS.filter(j => cov.includes(j.slug)).forEach(j =>
-        [[j.mandante_id, j.mandante, j.mandante_logo], [j.visitante_id, j.visitante, j.visitante_logo]].forEach(([id, n, lg]) => id && n && !isTbd(n) && !tms.has(String(id)) && buscaBate(n, qq) && tms.set(String(id), { id: String(id), n, lg }))
+        timesDoJogo(j).forEach(t => !tms.has(t.id) && buscaBate(t.n, qq) && tms.set(t.id, t))
       );
       const eqs = [...tms.values()].sort((a, b) => a.n.localeCompare(b.n, "pt")).slice(0, 12);
       const topo =
@@ -6579,8 +6593,10 @@
     return /final|semi|quarta|oitava|playoff|play-off|mata|avos|repescagem|eliminat|decis|rodada de \d|knockout/i.test(f) ? f + " - Jogo Único" : f;
   }
 
+  const ORDINAL = ["primeira", "segunda", "terceira", "quarta", "quinta", "sexta", "sétima", "oitava", "nona"];
+
   function faseNome(f) {
-    const t = String(f || "").trim().replace(/\s+/g, " ");
+    const t = String(f || "").trim().replace(/\s+/g, " ").replace(/(primeira|segunda|terceira|quarta|quinta|sexta|sétima|oitava|nona)(?= (fase|rodada)\b)/gi, x => ORDINAL.indexOf(x.toLowerCase()) + 1 + "ª");
     return t
       .split(/\s*[,•·|]\s*/)
       .filter(Boolean)
@@ -6913,7 +6929,7 @@
     eliminated: "Eliminado",
     "championship playoffs": "Fase final pelo título",
     "european playoffs": "Playoffs europeus",
-    "qualifies for mls cup playoffs - round one best-of-3 series": "Playoffs (primeira fase)",
+    "qualifies for mls cup playoffs - round one best-of-3 series": "Playoffs (1ª fase)",
     "qualifies for mls cup playoffs - wild card matches": "Playoffs (repescagem)"
   };
   const ZONA_Z = {
@@ -7046,18 +7062,18 @@
     final: "Final",
     "knockout-round-playoffs": "Playoffs",
     playoffs: "Playoffs",
-    "first-round": "Primeira fase",
-    "second-round": "Segunda fase",
-    "third-round": "Terceira fase",
-    "fourth-round": "Quarta fase",
-    "fifth-round": "Quinta fase",
-    "1st-round": "Primeira fase",
-    "2nd-round": "Segunda fase",
-    "3rd-round": "Terceira fase",
-    "4th-round": "Quarta fase",
-    "5th-round": "Quinta fase",
+    "first-round": "1ª fase",
+    "second-round": "2ª fase",
+    "third-round": "3ª fase",
+    "fourth-round": "4ª fase",
+    "fifth-round": "5ª fase",
+    "1st-round": "1ª fase",
+    "2nd-round": "2ª fase",
+    "3rd-round": "3ª fase",
+    "4th-round": "4ª fase",
+    "5th-round": "5ª fase",
     "wild-card": "Repescagem",
-    "round-one": "Primeira fase",
+    "round-one": "1ª fase",
     "mls-cup": "Final"
   };
   const FASE_CONF = { semifinals: "Semifinal de conferência", final: "Final de conferência" };
@@ -7525,7 +7541,7 @@
       else if (aba === "times") {
         const tm = new Map();
         all.forEach(j => {
-          [[j.mandante_id, j.mandante, j.mandante_logo], [j.visitante_id, j.visitante, j.visitante_logo]].forEach(([id, n, lg]) => id && n && !isTbd(n) && !tm.has(String(id)) && tm.set(String(id), { id: String(id), n, lg }));
+          timesDoJogo(j).forEach(t => !tm.has(t.id) && tm.set(t.id, t));
         });
         const ts = [...tm.values()].sort((a, b) => a.n.localeCompare(b.n, "pt"));
         box.innerHTML = ts.length ? `<div class="aglist jgl">${ts.map(t => {
@@ -7803,6 +7819,8 @@
     if (!eid) return;
     const cov = coveredSlugs();
     const tn = teamNameOf(name, eid);
+    const vaga = JOGOS.some(j => naVaga(j, eid)) ? tn.replace(/\s*\(F\)\s*$/, "") : "";
+    const doTime = j => j.mandante_id === eid || j.visitante_id === eid || (!!vaga && naVaga(j, eid));
     openListaJogos({
       nome: name || "",
       fav: tn
@@ -7817,8 +7835,8 @@
       dupla: timeDupla(eid),
       tabTime: eid,
       aba: aba || "",
-      filtro: j => (j.mandante_id === eid || j.visitante_id === eid) && cov.includes(j.slug),
-      buscar: (de, ate) => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").or(`mandante_id.eq.${eid},visitante_id.eq.${eid}`).gte("data", de).lte("data", ate)) : Promise.resolve(JOGOS.filter(j => (j.mandante_id === eid || j.visitante_id === eid) && j.data >= de && j.data <= ate)))
+      filtro: j => doTime(j) && cov.includes(j.slug),
+      buscar: (de, ate) => (supabase ? jogosQuery(() => supabase.from("jogos").select("*").or(`mandante_id.eq.${eid},visitante_id.eq.${eid}${vaga ? `,mandante.like.*${vaga}*,visitante.like.*${vaga}*` : ""}`).gte("data", de).lte("data", ate)) : Promise.resolve(JOGOS.filter(j => doTime(j) && j.data >= de && j.data <= ate)))
     });
   }
 
@@ -9324,6 +9342,10 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   }
 
   // Equipe que saiu dos times cadastrados (sem jogos guardados) não aparece nas listas de equipes
+  function timeSaiu(id, j) {
+    return j.data < todayIso() && !timeCadastrado({ eid: id });
+  }
+
   function timeCadastrado(t) {
     return !Object.keys(TIMES).length || !t.eid || !!TIMES[String(t.eid)];
   }
@@ -9358,8 +9380,10 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       qc = "",
       tab = "c",
       selOn = false,
-      vis = [];
-    const selC = new Set(),
+      vis = [],
+      longe = [];
+    const vistas = new Set(),
+      selC = new Set(),
       selT = new Map();
     const el = openFull(
       `<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">Favoritos</h1>`)}<div id="fv-l"></div></div></div>`
@@ -9412,6 +9436,21 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
             if (!pool.has(k) && timeCadastrado({ eid })) pool.set(k, { k, n, eid });
           })
         );
+      const tarde = fc.filter(sl => !vistas.has(sl) && !JOGOS.some(j => j.slug === sl && j.data < addDays(todayIso(), 60)));
+      if (supabase && tarde.length) {
+        tarde.forEach(sl => vistas.add(sl));
+        supabase.from("jogos").select("*").in("slug", tarde).gte("data", todayIso()).limit(1000).then(r => {
+          if (!r.data) return;
+          longe = longe.concat(r.data);
+          if (el.isConnected) draw();
+        }, () => {});
+      }
+      JOGOS.concat(longe).filter(j => fc.includes(j.slug)).forEach(j =>
+        timesDoJogo(j).forEach(t => {
+          const k = favKeyOf(t.n, t.id);
+          if (!pool.has(k)) pool.set(k, { k, n: t.n, eid: t.id });
+        })
+      );
       const tcard = t => `<button class="fvb${isFavTeam(t.n, t.eid) ? " on" : ""}${selOn ? " selm" : ""}${selT.has(t.k) ? " sel" : ""}" type="button" data-ft="${escapeHtml(t.k)}" data-tn="${escapeHtml(t.n)}" data-te="${escapeHtml(t.eid)}"><span class="fvck">${icon("check", 13)}</span><span class="fvst">${STAR(isFavTeam(t.n, t.eid))}</span><span class="fvlg">${crest(t.n, 44, false, t.eid)}</span><small>${escapeHtml(t.n)}</small></button>`;
       const byName = (a, b) => a.n.localeCompare(b.n, "pt");
       const mineL = ft.map(favTeamInfo).filter(t => t.n && timeCadastrado(t)).sort(byName);
