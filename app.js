@@ -5805,7 +5805,6 @@
     const n = { t: agora, ok: false };
     n.p = espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id).then(S => {
       n.ok = true;
-      n.v = S;
       n.t = Date.now();
       return S;
     });
@@ -5816,10 +5815,7 @@
 
   function preSummary(id) {
     const j = JOGOS.find(x => x.id === String(id));
-    if (j && ((j.data <= todayIso() && jst(j).state !== "pre") || escAntes(j))) {
-      summaryOf(j).catch(() => {});
-      escBusca(j);
-    }
+    if (j && j.data <= todayIso() && jst(j).state !== "pre") summaryOf(j).catch(() => {});
   }
   ["pointerover", "pointerdown", "focusin"].forEach(ev =>
     document.addEventListener(
@@ -5844,9 +5840,9 @@
     };
     const c = SUMM[j.id];
     const tb = tabJogoOk(j) && !TABG[j.slug + "|" + tabAno(j)] ? tabelaDe(j.slug, tabAno(j), temporadaDupla(j.slug)).depois : null;
-    if (((j.data <= todayIso() && jst(j).state !== "pre") || escAntes(j)) && !(c && c.ok && ESC_CASA[j.id])) {
+    if (j.data <= todayIso() && jst(j).state !== "pre" && !(c && c.ok)) {
       abrindoJogo = true;
-      withTimeout(Promise.all([summaryOf(j).catch(() => null), tb, escBusca(j)]), 1200).then(go, go);
+      withTimeout(Promise.all([summaryOf(j), tb]), 1200).then(go, go);
     } else if (tb) {
       abrindoJogo = true;
       withTimeout(tb, 1200).then(go, go);
@@ -5941,7 +5937,6 @@
       const L = jst(j);
       if (atras) timer = setTimeout(go, 8000);
       else if (L.state === "in") timer = setTimeout(go, 8000);
-      else if (escAntes(j)) timer = setTimeout(go, 30000);
     };
     go();
     return () => clearTimeout(timer);
@@ -6081,165 +6076,14 @@
     return `<div class="jdinfo"><div class="jdir jdtb"><div class="tbbar"><span>Tabela${g.nome ? " | " + escapeHtml(g.nome) : ""}</span></div>${tabelaHtml(gr.grupos, { vista: "s", sel, vivo: gr.vivo, dest: [String(j.mandante_id), String(j.visitante_id)], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(j.slug)}">Ver tabela completa${icon("right", 15)}</button></div></div>`;
   }
 
-  let ESC_ABA = "esc";
-  const ESC_CASA = {},
-    ESC_BUSCA = {};
-  const escOrd = a => (/^CD|^(LB|RB|LWB|RWB|SW)$/.test(a) ? 1 : /^DM/.test(a) ? 2 : /^(CM|LM|RM)/.test(a) ? 3 : /^AM/.test(a) ? 4 : 5);
-  const escLado = a => (/^(LB|LWB|LM|LF)$|^AM-L$/.test(a) ? -2 : /-L$|^LC/.test(a) ? -1 : /^(RB|RWB|RM|RF)$|^AM-R$/.test(a) ? 2 : /-R$|^RC/.test(a) ? 1 : 0);
-  const escNums = f => (String(f || "").match(/\d+/g) || []).map(Number);
-  function escCor(t) {
-    const h = x => (/^[0-9a-f]{6}$/i.test(x || "") ? "#" + x : "");
-    const u = t.uniform || {};
-    return [h(u.color), h(u.alternateColor)].filter(Boolean);
-  }
-  const escRgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-  const escLum = c => escRgb(c).reduce((s, v, i) => s + [0.2126, 0.7152, 0.0722][i] * (v / 255 <= 0.03928 ? v / 3294.6 : Math.pow((v / 255 + 0.055) / 1.055, 2.4)), 0);
-  const escPerto = (a, b) => Math.hypot(...escRgb(a).map((v, i) => v - escRgb(b)[i])) < 95;
-  function escCores(h, a) {
-    const c1 = h[0] || "#3b6fd4",
-      ops = a.concat("#ffffff", "#15171c");
-    return [c1, ops.find(c => !escPerto(c, c1)) || ops[0]];
-  }
-  function escMonta(fora, f) {
-    let i = 0;
-    const l = escNums(f).map(n => fora.slice(i, (i += n)));
-    return i === fora.length && l.length > 1 ? l : null;
-  }
-  function escDe(S) {
-    const rs = (S && S.rosters) || [];
-    if (rs.length < 2) return null;
-    const ev = {},
-      subs = [];
-    ((S && S.keyEvents) || []).forEach(k => {
-      if (k.shootout) return;
-      const tp = (k.type && k.type.type) || "",
-        ids = (k.participants || []).map(p => String(((p && p.athlete) || {}).id || "")),
-        m = (k.clock && k.clock.displayValue) || "";
-      const add = (id, t) => id && (ev[id] = ev[id] || []).push({ t, m });
-      if (/substitution/.test(tp)) {
-        subs.push({ m, e: ids[0], s: ids[1] });
-        add(ids[0], "e");
-        add(ids[1], "s");
-      } else if (/red|second-yellow/.test(tp)) add(ids[0], "v");
-      else if (/yellow/.test(tp)) add(ids[0], "a");
-      else if (/own/.test(tp)) add(ids[0], "gc");
-      else if (k.scoringPlay || /goal|scored/.test(tp)) {
-        add(ids[0], "g");
-        if (ids[1] && ids[1] !== ids[0]) add(ids[1], "as");
-      }
-    });
-    const o = {};
-    rs.forEach(r => {
-      const vistos = new Set();
-      const l = (r.roster || [])
-        .map(p => {
-          const a = p.athlete || {};
-          return { id: String(a.id || ""), n: a.displayName || "", s: a.shortName || a.displayName || "", u: a.lastName || a.displayName || "", c: p.jersey || "", p: (p.position || {}).abbreviation || "", f: Number(p.formationPlace) || 0, t: !!p.starter, ev: ev[String(a.id)] || [] };
-        })
-        .filter(p => p.id && p.n && !vistos.has(p.id) && vistos.add(p.id));
-      let tit = l.filter(p => p.f > 0);
-      if (tit.length !== 11) tit = l.filter(p => p.t);
-      if (tit.length !== 11) return;
-      const rep = {};
-      tit.forEach(p => (rep[p.u] = (rep[p.u] || 0) + 1));
-      tit.forEach(p => (p.r = rep[p.u] > 1 ? p.s : p.u));
-      const gol = tit.find(p => p.p === "G") || tit.find(p => p.f === 1) || tit[0];
-      const fora = tit.filter(p => p !== gol).sort((a, b) => escOrd(a.p) - escOrd(b.p) || (a.f === 9) - (b.f === 9) || a.f - b.f);
-      let f = escNums(r.formation).join("-"),
-        linhas = escMonta(fora, f);
-      if (!linhas) {
-        const q = [1, 2, 3, 4, 5].map(n => fora.filter(p => escOrd(p.p) === n)).filter(x => x.length);
-        linhas = q.length > 1 ? q : escMonta(fora, "4-4-2");
-        f = linhas.map(x => x.length).join("-");
-      }
-      linhas.forEach(x => x.sort((a, b) => escLado(a.p) - escLado(b.p)));
-      const nome = Object.fromEntries(l.map(p => [p.id, p]));
-      o[r.homeAway === "home" ? "h" : "a"] = { f, cores: escCor(r), linhas: [[gol]].concat(linhas), tit, banco: l.filter(p => !tit.includes(p)), subs: subs.filter(x => nome[x.e]).map(x => ({ m: x.m, e: nome[x.e], s: nome[x.s] })) };
-    });
-    if (!o.h || !o.a) return null;
-    [o.h.cor, o.a.cor] = escCores(o.h.cores, o.a.cores);
-    return o;
-  }
-  function escAntes(j) {
-    const t = Date.parse(j.inicio || "") - Date.now();
-    return jst(j).state === "pre" && t < 5400000 && t > -7200000;
-  }
-  function escBusca(j) {
-    const c = ESC_CASA[j.id];
-    if (!supabase || (jst(j).state === "pre" && !escAntes(j))) return Promise.resolve(null);
-    if (c && (c.final || Date.now() - c.em < 60000)) return Promise.resolve(c);
-    if (ESC_BUSCA[j.id]) return ESC_BUSCA[j.id];
-    ESC_BUSCA[j.id] = withTimeout(supabase.from("jogos_escalacao").select("dados,final").eq("jogo_id", j.id).maybeSingle(), 10000)
-      .then(r => (r.error ? c || null : (ESC_CASA[j.id] = Object.assign({ em: Date.now() }, r.data || {}))))
-      .catch(() => c || null)
-      .finally(() => delete ESC_BUSCA[j.id]);
-    return ESC_BUSCA[j.id];
-  }
-  const ESC_BOLA = `<svg class="ibo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.2" fill="#fff" stroke="#111" stroke-width=".9"/><path fill="#111" d="M12 7.9L15.9 10.7L14.4 15.3L9.6 15.3L8.1 10.7zM12 4.4L14.5 3.8 15.5 1.7A10.9 10.9 0 0 0 8.5 1.7L9.5 3.8zM19.2 9.7L20.6 11.8 22.9 12.2A10.9 10.9 0 0 0 20.7 5.4L19 7.1zM16.5 18.1L14.8 20.1 15.2 22.4A10.9 10.9 0 0 0 20.9 18.3L18.9 17.2zM7.5 18.1L5.1 17.2 3.1 18.3A10.9 10.9 0 0 0 8.8 22.4L9.2 20.1zM4.8 9.7L5 7.1 3.3 5.4A10.9 10.9 0 0 0 1.1 12.2L3.4 11.8z"/><path fill="none" stroke="#111" stroke-width="1" d="M12 7.9L12 4.4M14.5 3.8L19 7.1M15.9 10.7L19.2 9.7M20.6 11.8L18.9 17.2M14.4 15.3L16.5 18.1M14.8 20.1L9.2 20.1M9.6 15.3L7.5 18.1M5.1 17.2L3.4 11.8M8.1 10.7L4.8 9.7M5 7.1L9.5 3.8"/></svg>`;
-  const ESC_CHUT = `<svg class="ich" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.6 4.6c2 1 4.3.9 6-.4l1.9 3.3c.8 1.3 2 2.2 3.5 2.6l4.4 1.2c2.2.6 3.6 2.3 3.6 4.5v.9H3.5C2.5 13 2.2 8.7 2.6 4.6Z"/><path fill="currentColor" d="M3.7 17.7h2.9l-.5 2.7H4.2zM8.3 17.7h2.9l-.5 2.7H8.8zM14 17.7h2.9l-.5 2.7h-1.9zM18.6 17.7h2.9l-.5 2.7h-1.9z"/><path fill="none" stroke="var(--bg)" stroke-width="1.3" stroke-linecap="round" d="m9.6 9.3 2.3-1.5M11.5 11.3l2.1-1.9"/></svg>`;
-  const escSeta = e => `<svg class="${e ? "ent" : "sai"}" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${e ? "Entrou" : "Saiu"}"><path d="${e ? "M12 20V5m-6 6 6-6 6 6" : "M12 4v15m6-6-6 6-6-6"}"/></svg>`;
-  const escCart = (t, m) => `<i class="ecr ${t}" role="img" aria-label="Cartão ${t === "v" ? "vermelho" : "amarelo"}${m ? ", " + escapeHtml(m) : ""}"></i>`;
-  const escConta = (p, t) => p.ev.filter(x => x.t === t);
-  function escSinais(p) {
-    const b = (t, ic, r) => {
-      const l = escConta(p, t);
-      return l.length ? `<span class="esi" role="img" aria-label="${r}, ${escapeHtml(l.map(x => x.m).join(", "))}">${ic}${escapeHtml(l.map(x => x.m).join(", "))}</span>` : "";
-    };
-    return b("g", ESC_BOLA, "Gol") + b("gc", `<span class="egc">${ESC_BOLA}</span>`, "Gol contra") + b("as", ESC_CHUT, "Assistência") + b("a", escCart("a"), "Cartão amarelo") + b("v", escCart("v"), "Cartão vermelho");
-  }
-  function escJog(p, t) {
-    const n = x => escConta(p, x).length,
-      g = n("g"),
-      gc = n("gc"),
-      as = n("as");
-    const selo = (c, ic, q) => `<span class="ejb ${c}">${ic}${q > 1 ? `<b class="num">${q}</b>` : ""}</span>`;
-    return `<span class="ej${n("v") ? " exp" : ""}"><span class="ejc${escLum(t.cor) > 0.18 ? " cl" : ""}" style="--ec:${t.cor}"><b class="num">${escapeHtml(p.c)}</b>${n("v") ? escCart("v") : n("a") ? escCart("a") : ""}${g ? selo("go", ESC_BOLA, g) : gc ? selo("go egc", ESC_BOLA, gc) : ""}${as ? selo("as", ESC_CHUT, as) : ""}${n("s") ? selo("sa", escSeta(false), 1) : ""}</span><em${/[^\s-]{13}/.test(p.r) ? ` class="lg"` : ""}>${escapeHtml(p.r)}</em></span>`;
-  }
-  function escHtml(j, E, V) {
-    const nome = k => (k === "h" ? j.mandante : j.visitante),
-      cid = k => (k === "h" ? j.mandante_id : j.visitante_id),
-      banco = k => E[k].banco.filter(p => !escConta(p, "e").length),
-      temS = E.h.subs.length + E.a.subs.length > 0;
-    const subs = t => `<div class="ebk"><span class="esk">Substituições</span>${t.subs.map(x => `<div class="esl"><span class="num">${escapeHtml(x.m)}</span><span class="esn"><span>${escSeta(true)}<em>${escapeHtml(x.e.s)}</em></span>${escSinais(x.e) ? `<span class="esg">${escSinais(x.e)}</span>` : ""}<span class="mut">${escSeta(false)}<em>${escapeHtml(x.s ? x.s.s : "")}</em></span></span></div>`).join("") || `<span class="mut">Nenhuma</span>`}</div>`;
-    const bco = k => `<div class="ebk"><span class="esk">Banco</span>${banco(k).map(p => `<div class="ebl"><span class="num">${escapeHtml(p.c)}</span><em>${escapeHtml(p.s)}</em>${escSinais(p)}</div>`).join("") || `<span class="mut">Ninguém</span>`}</div>`;
-    const time = k => {
-      const t = E[k];
-      return `<div class="eu${V.time === k ? " on" : ""}"><div class="et"><button class="lk" type="button" data-tid="${escapeHtml(cid(k))}" data-tn="${escapeHtml(nome(k))}" aria-label="Ver jogos de ${escapeHtml(nome(k))}">${crest(nome(k), 24, false, cid(k))}<b>${escapeHtml(nome(k))}</b></button><span class="etf num">${escapeHtml(t.f)}</span></div><div class="ef"><i class="er1"></i><i class="er3"></i><i class="er4"></i><span class="etf num">${escapeHtml(t.f)}</span>${t.linhas.slice().reverse().map(l => `<div class="el">${l.map(p => escJog(p, t)).join("")}</div>`).join("")}</div><div class="ebs${temS ? "" : " ss"}">${temS ? subs(t) : ""}${bco(k)}</div></div>`;
-    };
-    return `<div class="tbsub ett">${["h", "a"].map(k => `<button class="tf${V.time === k ? " on" : ""}" type="button" data-et="${k}">${escapeHtml(nome(k))}</button>`).join("")}</div><div class="eus">${time("h")}${time("a")}</div>`;
-  }
-  function escAba(j, S, tab, V) {
-    const E = seguro(() => escDe(S)) || seguro(() => escDe((ESC_CASA[j.id] || {}).dados));
-    if (!E) return tab;
-    const aba = tab && ESC_ABA === "tab" ? "tab" : "esc";
-    const chip = (v, r) => `<button class="tf${v === aba ? " on" : ""}" type="button" data-ea="${v}">${r}</button>`;
-    const bar = `<div class="tbbar">${tab ? `<div class="tbsub">${chip("esc", "Escalação")}${chip("tab", "Tabela")}</div>` : `<span>Escalação</span>`}</div>`;
-    if (aba === "tab") return tab.replace(/<div class="tbbar">[\s\S]*?<\/div>/, () => bar);
-    return `<div class="jdinfo"><div class="jdir jdtb">${bar}<div class="esc">${escHtml(j, E, V)}</div></div></div>`;
-  }
-  function escToque(e, V, el, draw) {
-    const ea = e.target.closest("[data-ea]"),
-      et = e.target.closest("[data-et]");
-    if (!ea && !et) return false;
-    const v = ea ? ea.dataset.ea : et.dataset.et;
-    if (v === (ea ? ESC_ABA : V.time)) return true;
-    if (ea) ESC_ABA = v;
-    else V.time = v;
-    draw();
-    const b = el.querySelector(et ? ".jdc2 .eus" : ".jdc2 .esc") || el.querySelector(".jdc2 .tb");
-    if (b) b.classList.add(v === "tab" || v === "a" ? "sin-r" : "sin-l");
-    return true;
-  }
-
   function openJogo(id) {
     const j = JOGOS.find(x => x.id === id);
     if (!j) return;
-    let S = (SUMM[j.id] || {}).v || null,
+    let S = null,
       stop = null,
       tgOpen = false,
       tgAnim = false;
     let vista = "s";
-    const V = { time: "h" };
     const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
     const draw = () => {
@@ -6254,8 +6098,7 @@
       tb.innerHTML = STAR(!!st);
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       TAB_VISTA = vista;
-      const tab = seguro(() => tabJogoHtml(j)),
-        tbj = seguro(() => escAba(j, S, tab, V)) || tab;
+      const tbj = seguro(() => tabJogoHtml(j));
       const html = `<div class="jdcols${tbj ? " tem" : ""}"><div class="jdc1"><div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
  ${seguro(() => venueHtml(v))}${seguro(() => tvHtml(j.id))}
  <div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div></div>${tbj ? `<div class="jdc2">${tbj}</div>` : ""}</div>
@@ -6278,8 +6121,6 @@
       S = x || S;
       if (S && S.gameInfo) VENUES[j.id] = S.gameInfo.venue || null;
       draw();
-      const c = ESC_CASA[j.id];
-      escBusca(j).then(n => n && n !== c && draw());
     });
     // Link exato da partida em segundo plano (pelo id do Sofascore dos dois times)
     if (!JLINK[j.id] && !/#id:\d+/.test((starredOf(j.id) || {}).sofa || ""))
@@ -6300,7 +6141,6 @@
         if (currentTab === "jogos") refreshJogosView();
         return;
       }
-      if (escToque(e, V, el, draw)) return;
       const tbv = e.target.closest("[data-tbv]");
       if (tbv) {
         if (tbv.dataset.tbv !== vista) {
