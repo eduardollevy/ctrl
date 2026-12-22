@@ -50,7 +50,7 @@ def run(a):
 def rs(a,w,h,f=Image.BICUBIC): return np.dstack([np.asarray(Image.fromarray(a[...,c].astype(np.float32)).resize((w,h),f)) for c in range(a.shape[2])])
 def amplia(ent,sai):
     im=Image.open(ent).convert('RGBA');im=im.crop((0,0)+im.size)
-    if max(im.size)>150: im.thumbnail((150,150),Image.LANCZOS)
+    if max(im.size)>420: im.thumbnail((420,420),Image.LANCZOS)
     P=np.asarray(im).astype(np.float32)/255;a=P[...,3:];h,w=a.shape[:2]
     W=P[...,:3]*a+1-a;U=run(W)
     D=W-rs(U,w,h,Image.BOX);D=np.dstack([gaussian_filter(D[...,c],2.5) for c in range(3)])
