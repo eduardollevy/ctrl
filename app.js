@@ -5692,8 +5692,19 @@
     const pa = a.country || (fb && fb[2]);
     return [cidadePt(grafiaTxt(a.city || (fb && fb[1]), pa)), ptLugar(pa)].filter(Boolean).join(", ");
   }
+  function estadioCurto(t) {
+    const s = String(t || "").trim();
+    if (!/^est[aá]dio?\s+\S/i.test(s)) return s;
+    const r = s
+      .replace(/^est[aá]dio?\s+/i, "")
+      .replace(/^municipal\s+(?!(de|da|do|del|dos|das)\s)/i, "")
+      .replace(/^de (la|las|los|el) /, "$1 ")
+      .replace(/^del /, "el ")
+      .replace(/^(do|da|de|dos|das)\s+/, "");
+    return r.charAt(0).toUpperCase() + r.slice(1);
+  }
   function venueNome(v) {
-    return grafiaTxt(v.fullName, (v.address || {}).country);
+    return estadioCurto(grafiaTxt(v.fullName, (v.address || {}).country));
   }
 
   function venueHtml(v) {
