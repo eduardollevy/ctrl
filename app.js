@@ -1842,12 +1842,23 @@
 
   const BUSCA_SIN = "copadomundo:worldcup,mundial:worldcup,mundialdeclubes:clubworldcup,ligadoscampeoes:championsleague,champions:championsleague,ligaeuropa:europaleague,ligadaeuropa:europaleague,ligaconferencia:conferenceleague,conferencia:conference,eurocopa:euro,eurocopa:europeanchampionship,ligadasnacoes:nationsleague,supercopa:supercup,supercopa:supercopa,copadorei:copadelrey,copadaliga:leaguecup,copadainglaterra:facup,copadeportugal:tacadeportugal,copadaitalia:coppaitalia,copadafranca:coupedefrance,copadaalemanha:dfbpokal,eliminatorias:qualifying,eliminatorias:qualifiers,amistoso:friendly,amistosos:friendlies,feminino:women,feminina:women,sub17:u17,sub20:u20,sub23:u23,munique:munich,munique:munchen,milao:milan,napoles:napoli,turim:torino,turim:turin,florenca:fiorentina,genova:genoa,veneza:venezia,lisboa:lisbon,londres:london,sevilha:sevilla,madri:madrid,colonia:koln,colonia:cologne,hamburgo:hamburg,marselha:marseille,lion:lyon,atenas:athens,istambul:istanbul,moscou:moscow,praga:prague,praga:praha,viena:wien,viena:vienna,bruxelas:brussels,bruxelas:bruxelles,amsterda:amsterdam,copenhague:kobenhavn,copenhague:copenhagen,estocolmo:stockholm,varsovia:warszawa,varsovia:warsaw,belgrado:beograd,edimburgo:edinburgh,salonica:thessaloniki,pireu:piraeus,basileia:basel,genebra:geneve,zurique:zurich,bruges:brugge,antuerpia:antwerp,gotemburgo:goteborg,estrelavermelha:crvenazvezda,estrelavermelha:redstar,pequim:beijing,xangai:shanghai,toquio:tokyo,cidadedomexico:mexicocity,novayork:newyork,newyork:ny,interdemilao:inter";
   let BUSCA_PARES = null;
-  const buscaNorm = x =>
-    String(x || "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
+  const BUSCA_MEM = new Map();
+  const buscaNorm = x => {
+    const k = String(x || "");
+    let v = BUSCA_MEM.get(k);
+    if (v === undefined) {
+      if (BUSCA_MEM.size > 20000) BUSCA_MEM.clear();
+      v = k
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+      BUSCA_MEM.set(k, v);
+    }
+    return v;
+  };
+  let BUSCA_Q = null,
+    BUSCA_V = [];
   function buscaVariantes(q) {
     if (!BUSCA_PARES) {
       BUSCA_PARES = BUSCA_SIN.split(",").map(x => x.split(":"));
@@ -1871,7 +1882,11 @@
     const nq = buscaNorm(q);
     if (!nq) return true;
     const t = buscaNorm(texto);
-    return buscaVariantes(nq).some(x => t.includes(x));
+    if (BUSCA_Q !== nq) {
+      BUSCA_V = buscaVariantes(nq);
+      BUSCA_Q = nq;
+    }
+    return BUSCA_V.some(x => t.includes(x));
   }
 
   function applyTeamSearch(list, term, mandante, visitante) {
@@ -3219,6 +3234,31 @@
     nav.addEventListener("pointercancel", end);
   }
 
+  const digitando = () => {
+    const a = document.activeElement;
+    return !!(a && a.id && a.closest(".srch"));
+  };
+  function poeHtml(el, html) {
+    const a = document.activeElement,
+      s = digitando() && el.contains(a) ? a.closest(".srch") : null;
+    const t = document.createElement("template");
+    if (s && s.parentNode === el) t.innerHTML = html;
+    const n = s && t.content.getElementById(a.id),
+      ns = n && n.closest(".srch");
+    if (!ns || ns.parentNode !== t.content) {
+      el.innerHTML = html;
+      return;
+    }
+    if (a.value !== n.value) a.value = n.value;
+    while (s.previousSibling) s.previousSibling.remove();
+    while (s.nextSibling) s.nextSibling.remove();
+    let depois = false;
+    [...t.content.childNodes].forEach(c => {
+      if (c === ns) depois = true;
+      else if (depois) el.appendChild(c);
+      else el.insertBefore(c, s);
+    });
+  }
   function keepFocus(fn) {
     const a = document.activeElement,
       id = a && a.id,
@@ -3624,7 +3664,8 @@
       : "";
   }
 
-  let buscaFx = false;
+  let buscaFx = false,
+    fvDeb = null;
   function renderEntradas() {
     const el = byId("view-entradas");
     if (!el) return;
@@ -3649,13 +3690,14 @@
             return `<div class="aglh"><b>${dayLabel(d)}</b><span class="num ${dotCls(dp)}">${sBRL(dp)}</span></div><div class="aglist">${groups[d].map(betRow).join("")}</div>`;
           })
           .join("");
-      const put = () => (el.innerHTML = `
+      const put = () => poeHtml(el, `
  <div class="top"><h1 class="ttl">Entradas</h1><button class="ib" id="ent-s" type="button" aria-label="Buscar clube"${entradasSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${searchBox("ent", entradasSearchOpen, entradasTeamSearch)}
  ${filterBar("ent", entradasFilterDate, entradasMandante, entradasVisitante, entradasTeamSearch)}
  <div class="bk${s.nOpen ? " b3" : ""}"><div class="card"><p class="lbl">Investimento atual</p><span class="num">${fmtBRL(s.atual)}</span></div>${s.nOpen ? `<div class="card"><p class="lbl">Em jogo</p><span class="num">${fmtBRL(s.emJogo)}</span></div>` : ""}<div class="card"><p class="lbl">${s.nOpen ? "Investido" : "Total investido"}</p><span class="num">${fmtBRL(s.apostado)}</span></div></div>
  <div class="lst" id="ent-list">${body}</div>`);
       if (buscaFx) MV.run(el, { ...MVB, c: "#ent-s" }, put);
+      else if (digitando()) put();
       else
         MV.run(
           el,
@@ -3888,7 +3930,10 @@
     };
     draw("");
     if (inp) {
-      inp.oninput = () => draw(inp.value);
+      inp.oninput = () => {
+        clearTimeout(fvDeb);
+        fvDeb = setTimeout(() => sh.isConnected && draw(inp.value), 120);
+      };
       if (isDesk()) setTimeout(() => inp.focus(), 60);
     }
     ls.addEventListener("click", e => {
@@ -7978,13 +8023,14 @@
         fetchScores(todayIso()).catch(() => {});
         fetchScores(addDays(todayIso(), -1)).catch(() => {});
       }
-      const put = () => (el.innerHTML = `
+      const put = () => poeHtml(el, `
  <div class="top"><h1 class="ttl">Jogos</h1>${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
  ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`);
       if (buscaFx) MV.run(el, { ...MVB, c: "#jg-s" }, put);
+      else if (digitando()) put();
       else if (same) MV.run(el, { ...MVJ, ms: favFeito ? 350 : 250, first: favFeito ? "j" + favFeito : undefined }, put);
       else MV.run(el, { c: ".agweek .agd b", cid: x => x.parentElement.dataset.day }, put);
       applySlide(el.querySelector(".agbody"));
@@ -8228,13 +8274,14 @@
       else body = today.length ? gridHtml([agDay], all, 76, { mode: "full", split: D ? 3 : 2, compact: false, big: D, groupH: D ? 150 : 0 }) : `<div class="empty">Nenhuma partida neste dia.</div>`;
       const VW = D ? [["semana", "Semana"], ["dia", "Dia"], ["lista", "Lista"]] : [["dia", "Dia"], ["lista", "Lista"]];
       const seg = `<div class="seg3${D ? "" : " seg2"}" role="tablist"><span class="k3"></span>${VW.map(v => `<button type="button" data-v="${v[0]}" class="${agView === v[0] ? "on" : ""}">${v[1]}</button>`).join("")}</div>`;
-      const put = () => (el.innerHTML = `
+      const put = () => poeHtml(el, `
  <div class="top"><h1 class="ttl">Agenda</h1><button class="ib" id="an-s" type="button" aria-label="Buscar"${agSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${agSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="an-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(agSearch)}"></div>` : ""}
  <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${seg}<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${agView === "lista" ? weekRange(ws) : agDay === todayIso() ? "Hoje" : fmtDay(agDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
  ${agView === "lista" ? "" : `<div class="agweek w-${agView}"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-${agView}">${body}</div>`);
       if (buscaFx) MV.run(el, { ...MVB, c: "#an-s" }, put);
+      else if (digitando()) put();
       else if (!agAnim && agPrevDay === agDay && agPrevView === agView)
         MV.run(
           el,
@@ -9357,10 +9404,10 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         de = lista.dataset.aba;
       lista.dataset.aba = tab;
       const put = () => {
-        lista.innerHTML = seg + (tab === "c" ? compsHtml : teamsHtml);
+        poeHtml(lista, seg + (tab === "c" ? compsHtml : teamsHtml));
         if (mudou && de) trocaFx(lista, ".cpseg", de === "t" ? 1 : 0, tab === "t" ? 1 : 0, true);
       };
-      if (mudou) put();
+      if (mudou || digitando()) put();
       else
         MV.run(
           el,
@@ -9379,20 +9426,14 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const i = el.querySelector("#fv-q");
       if (i) i.oninput = () => {
         q = i.value;
-        const pos = i.selectionStart;
-        draw();
-        const n = el.querySelector("#fv-q");
-        n.focus();
-        n.setSelectionRange(pos, pos);
+        clearTimeout(fvDeb);
+        fvDeb = setTimeout(() => el.isConnected && draw(), 120);
       };
       const ic = el.querySelector("#fv-qc");
       if (ic) ic.oninput = () => {
         qc = ic.value;
-        const pos = ic.selectionStart;
-        draw();
-        const n = el.querySelector("#fv-qc");
-        n.focus();
-        n.setSelectionRange(pos, pos);
+        clearTimeout(fvDeb);
+        fvDeb = setTimeout(() => el.isConnected && draw(), 120);
       };
     };
     const marca = c => {
@@ -9605,16 +9646,13 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
           .filter(t => !isTbd(t.name) && (!nq || buscaBate(t.name, q)))
           .slice()
           .sort((x, y) => x.name.localeCompare(y.name, "pt"));
-        box.innerHTML = `${seg}<div class="srch">${icon("search", 18)}<input id="cp-q" placeholder="Buscar time" autocomplete="off" value="${escapeHtml(q)}"></div><p class="cph">${list.length} times</p><div class="tmgrid">${list.slice(0, 300).map(t => teamCard(t.name, t.eid)).join("")}</div>`;
+        poeHtml(box, `${seg}<div class="srch">${icon("search", 18)}<input id="cp-q" placeholder="Buscar time" autocomplete="off" value="${escapeHtml(q)}"></div><p class="cph">${list.length} times</p><div class="tmgrid">${list.slice(0, 300).map(t => teamCard(t.name, t.eid)).join("")}</div>`);
         foot.innerHTML = `<button class="btn p" id="cp-team" type="button">${icon("plus", 18)}Cadastrar time</button>`;
         const i = el.querySelector("#cp-q");
         i.oninput = () => {
           q = i.value;
-          const pos = i.selectionStart;
-          draw();
-          const n = el.querySelector("#cp-q");
-          n.focus();
-          n.setSelectionRange(pos, pos);
+          clearTimeout(fvDeb);
+          fvDeb = setTimeout(() => el.isConnected && tab === "t" && draw(), 120);
         };
       }
     };
@@ -9736,7 +9774,8 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     if (isDesk()) setTimeout(() => inp.focus(), 60);
     inp.oninput = () => {
       q = inp.value;
-      draw();
+      clearTimeout(fvDeb);
+      fvDeb = setTimeout(() => inp.isConnected && draw(), 120);
     };
     box.addEventListener("click", e => {
       const r = e.target.closest("[data-r]");
@@ -10511,7 +10550,9 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
             )
             .join("")
         : `<div class="empty">Nada encontrado.</div>`;
-      MV.run(el, { k: "#n-list > *", id: x => x.textContent, max: 120 }, () => (el.querySelector("#n-list").innerHTML = h));
+      const put = () => (el.querySelector("#n-list").innerHTML = h);
+      if (digitando()) put();
+      else MV.run(el, { k: "#n-list > *", id: x => x.textContent, max: 120 }, put);
     };
     draw();
     window.__onUndo = draw;
@@ -10540,7 +10581,8 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       q = e.target.value;
       if (isC) champSearch = q;
       else clubSearch = q;
-      draw();
+      clearTimeout(fvDeb);
+      fvDeb = setTimeout(() => el.isConnected && draw(), 120);
     };
     el.querySelector("#n-list").addEventListener("click", e => {
       const b = e.target.closest("[data-del]");
