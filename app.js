@@ -2502,6 +2502,14 @@
   let fitT = 0;
   const fitRO = window.ResizeObserver ? new ResizeObserver(() => fitView()) : null,
     fitVistos = new WeakSet();
+  function topoPreso() {
+    if (!document.documentElement.classList.contains("nos") || pageY() <= 0) return;
+    if (document.activeElement && document.activeElement.matches("input, textarea")) return;
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = document.body.scrollTop = 0;
+  }
+  window.addEventListener("scroll", () => requestAnimationFrame(topoPreso), { capture: true, passive: true });
+  ["touchstart", "touchend"].forEach(n => document.addEventListener(n, topoPreso, { capture: true, passive: true }));
   function fitView() {
     cancelAnimationFrame(fitT);
     fitT = requestAnimationFrame(() => {
@@ -2527,7 +2535,9 @@
       root.classList.toggle("nos", fits);
       if (fits) {
         sc.scrollTop = 0;
+        topoPreso();
         if (body) body.style.minHeight = Math.max(0, Math.floor(navTop - body.getBoundingClientRect().top)) + "px";
+        [80, 300, 700].forEach(t => setTimeout(topoPreso, t));
       }
     });
   }
