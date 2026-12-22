@@ -1,4 +1,4 @@
-const CACHE = "controle-v272";
+const CACHE = "controle-v273";
 const CACHE_PG = CACHE;
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
@@ -246,6 +246,10 @@ self.addEventListener("fetch", event => {
   }
 
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
+  if (request.destination === "image" && isSupabaseApi(url) && url.pathname.startsWith("/storage/v1/object/public/logos/")) {
+    event.respondWith(logoGuardada(event));
+    return;
+  }
   if (isSupabaseApi(url)) return;
   // Cópia de teste em /teste-ontem/: o app de verdade não mexe nela
   if (url.origin === self.location.origin && url.pathname.indexOf("/teste-ontem/") !== -1) return;

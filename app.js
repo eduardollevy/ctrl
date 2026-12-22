@@ -4691,6 +4691,11 @@
       const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
       if (sw && img.src) sw.postMessage({ tipo: "imgErro", url: img.src });
     } catch (e) {}
+    const orig = /\/public\/logos\/((?:team|unique-tournament)\/\d+\/image(?:\/dark)?)$/.exec(img.src || "");
+    if (orig) {
+      img.src = "https://img.sofascore.com/api/v1/" + orig[1];
+      return;
+    }
     const alt = img.getAttribute("data-alt");
     if (alt) {
       img.removeAttribute("data-alt");
@@ -4707,6 +4712,11 @@
 
   // Logo com versão própria para o modo claro: se ela não abrir, fica a do modo escuro
   window.ctrlLgErr = function (img) {
+    const orig = /\/public\/logos\/(unique-tournament\/\d+\/image)$/.exec(img.src || "");
+    if (orig) {
+      img.src = "https://img.sofascore.com/api/v1/" + orig[1];
+      return;
+    }
     const d = img.parentNode && img.parentNode.querySelector(".lgd");
     if (d) d.classList.remove("lgd");
     img.remove();
@@ -4718,7 +4728,7 @@
     const src = c && c.logo ? lsrc(c.logo) : "";
     const alt = compAlt(c, src);
     let first = src || alt;
-    const tm = /^(https:\/\/img\.sofascore\.com\/api\/v1\/unique-tournament\/(\d+)\/image)(\/dark)?$/.exec(first);
+    const tm = /^(https:\/\/[^?]+\/unique-tournament\/(\d+)\/image)(\/dark)?$/.exec(first);
     const claro = tm && LOGO_TEMA.has(tm[2]) ? tm[1] : "";
     if (claro) first = claro + "/dark";
     return `<span class="crest cl" style="--s:${s}px">${first ? `<img${claro ? ` class="lgd"` : ""} src="${escapeHtml(first)}" alt="" referrerpolicy="no-referrer"${src && alt ? ` data-alt="${escapeHtml(alt)}"` : ""} data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">${claro ? `<img class="lgl" src="${escapeHtml(claro)}" alt="" referrerpolicy="no-referrer" onerror="ctrlLgErr(this)">` : ""}` : fb}</span>`;
@@ -5178,7 +5188,7 @@
       }
       const t2 = state.teams.find(x => x.name === m.nome) || t;
       // Escudo do Sofascore no lugar do da ESPN (o da ESPN às vezes é antigo, de outra cor ou vazado)
-      if (m.logo && (!t2.logo || (/espncdn\.com/.test(t2.logo) && t2.logo !== m.logo))) {
+      if (m.logo && t2.logo !== m.logo && !/^logos\//.test(t2.logo || "")) {
         t2.logo = m.logo;
         ch = true;
       }
