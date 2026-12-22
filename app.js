@@ -5737,8 +5737,8 @@
     return estadioCurto(grafiaTxt(v.fullName, (v.address || {}).country));
   }
 
-  function venueHtml(v) {
-    if (!v || !v.fullName) return "";
+  function venueHtml(v, j) {
+    if (!v || !v.fullName) return j && jst(j).state === "pre" ? `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>A definir</b></div></div>` : "";
     const lugar = venueLugar(v);
     return `<div class="jdinfo"><div class="jdir"><span>Estádio</span><b>${escapeHtml(venueNome(v))}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}</div></div>`;
   }
@@ -6724,7 +6724,7 @@
       TAB_VISTA = vista;
       const tbj = seguro(() => tabJogoHtml(j));
       const html = `<div class="jdcols${tbj ? " tem" : ""}"><div class="jdc1"><div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>
- ${seguro(() => venueHtml(v))}${seguro(() => tvHtml(j.id))}
+ ${seguro(() => venueHtml(v, j))}${seguro(() => tvHtml(j.id))}
  <div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div></div>${tbj ? `<div class="jdc2">${tbj}</div>` : ""}</div>
  ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Lançar entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
       MV.run(
@@ -8830,7 +8830,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       hd.innerHTML = anHeader(d, r, LV);
       hd.classList.toggle("jdlive", !!(LV && LV.live));
       putGoals(hd, GL);
-      el.querySelector("#an-v").innerHTML = seguro(() => venueHtml(VN)) + (jv ? seguro(() => tvHtml(jv.id)) : "");
+      el.querySelector("#an-v").innerHTML = seguro(() => venueHtml(VN, jv)) + (jv ? seguro(() => tvHtml(jv.id)) : "");
       el.querySelector("#an-f").innerHTML = anFoot(d, r);
     };
     let VN = null;
