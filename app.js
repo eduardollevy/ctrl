@@ -4554,7 +4554,7 @@
   }
 
   function isTbd(n) {
-    return /^\s*(tbd|tba|tbc|a definir|to be (determined|confirmed))\b|\b(tbd|tba)\b|^(winner|loser|vencedor|perdedor)\b/i.test(String(n || ""));
+    return /^\s*(tbd|tba|tbc|a definir|to be (determined|confirmed))\b|\b(tbd|tba)\b|^(winner|loser|vencedor|perdedor)\b|^(primeiro|segundo) do grupo\b|\S ou \S/i.test(String(n || ""));
   }
 
   const SRX = () => `<button class="srx" type="button" aria-label="Limpar busca" tabindex="-1">${icon("x", 16)}</button>`;
@@ -4668,7 +4668,15 @@
     const k = String(name || "").replace(/\s*\((F|W)\)\s*$/i, "").replace(/\s+(Women|Feminino|W)$/i, "").replace(/\s+(Sub|U)-?\d{2}$/i, "").trim();
     return BANDEIRA[k] ? "https://flagcdn.com/w320/" + BANDEIRA[k] + ".png" : "";
   }
+  function crestVaga(name, s) {
+    if (!isTbd(name)) return "";
+    const p = String(name).split(" ou ").map(bandeira);
+    if (p.length !== 2 || !p[0] || !p[1]) return `<span class="crest ckv" style="--s:${s}px"></span>`;
+    return `<span class="crest flg meio" style="--s:${s}px">${p.map(f => `<img src="${f}" alt="" decoding="async" referrerpolicy="no-referrer">`).join("")}</span>`;
+  }
   function crestFlag(name, s) {
+    const vg = crestVaga(name, s);
+    if (vg) return vg;
     const f = bandeira(name);
     if (!f) return "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
@@ -5489,6 +5497,7 @@
   }
 
   function jogoTeam(name, eid, logo) {
+    if (isTbd(name)) return name;
     const m = timeSofa(eid);
     if (m && m.nome) name = m.nome;
     logo = logo || (m && m.logo) || "";
@@ -5562,6 +5571,13 @@
     [...state.analyses, ...state.bets].forEach(r => {
       if (!r.jogo) return;
       const j = JOGOS.find(x => x.id === r.jogo);
+      if (j)
+        [["home", j.mandante], ["away", j.visitante]].forEach(([k, n]) => {
+          if (isTbd(r[k]) && n && r[k] !== n) {
+            r[k] = n;
+            ch = true;
+          }
+        });
       if (j && (j.data !== r.date || (j.hora && j.hora !== r.hora))) {
         r.date = j.data;
         if (j.hora) r.hora = j.hora;
@@ -6105,7 +6121,7 @@
     const win = sc ? winnerOf(L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const lg = liga ? `<span class="jglg">${compLogo(compRowOf(j.slug), 14)}<span>${escapeHtml(ligaNome(j.slug))}</span></span>` : "";
-    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
+    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em${isTbd(j.mandante) ? ' class="mut"' : ""}>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em${isTbd(j.visitante) ? ' class="mut"' : ""}>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
   }
 
   // Troca só o que mudou em cada linha (minuto, placar), sem redesenhar a tela
@@ -7184,6 +7200,11 @@
     const legenda = new Map();
     const bloco = g => {
       let ls = g.linhas;
+      if (sel && !o.trecho && ls.length === 3) {
+        const ids = ls.map(l => l.id),
+          vg = JOGOS.map(j => (ids.includes(String(j.mandante_id)) ? j.visitante : ids.includes(String(j.visitante_id)) ? j.mandante : "")).find(n => /\S ou \S/.test(n));
+        if (vg) ls = ls.concat({ id: "", n: vg, pos: 4, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, pts: 0 });
+      }
       if (o.trecho) {
         const ix = ls.map((l, i) => (dest.includes(l.id) ? i : -1)).filter(i => i >= 0);
         if (!ix.length) return "";
@@ -7194,7 +7215,7 @@
       ls.forEach(l => TAB_OPT.zonas && l.z && l.zt && !legenda.has(l.zt) && legenda.set(l.zt, l.z));
       const row = l => {
         const v = vivo[l.id];
-        return `<div class="tbr${dest.includes(l.id) ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(l.id)}" data-tn="${escapeHtml(l.n)}"><span class="tbp num${TAB_OPT.zonas && l.z ? " z" + l.z : ""}">${l.pos}</span><span class="tbt">${jogoCrest(l.n, jlogo(l.id, ""), l.id)}<em>${escapeHtml(l.n)}</em>${v ? `<i class="tblv num lv${v.r || "d"}" ${v.j ? `data-jgo="${escapeHtml(v.j)}"` : ""}>${escapeHtml(v.g)}</i>` : ""}</span><span class="num">${l.j}</span><span class="num tbvd">${l.v}</span><span class="num tbvd">${l.e}</span><span class="num tbvd">${l.d}</span>${o.trecho ? "" : `<span class="num tbgl">${l.gp}</span><span class="num tbgl">${l.gc}</span>`}<span class="num">${sgTxt(l.gp - l.gc)}</span><b class="num">${l.pts}</b></div>`;
+        return `<div class="tbr${dest.includes(l.id) ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(l.id)}" data-tn="${escapeHtml(l.n)}"><span class="tbp num${TAB_OPT.zonas && l.z ? " z" + l.z : ""}">${l.pos}</span><span class="tbt">${jogoCrest(l.n, jlogo(l.id, ""), l.id)}<em${isTbd(l.n) ? ' class="mut"' : ""}>${escapeHtml(l.n)}</em>${v ? `<i class="tblv num lv${v.r || "d"}" ${v.j ? `data-jgo="${escapeHtml(v.j)}"` : ""}>${escapeHtml(v.g)}</i>` : ""}</span><span class="num">${l.j}</span><span class="num tbvd">${l.v}</span><span class="num tbvd">${l.e}</span><span class="num tbvd">${l.d}</span>${o.trecho ? "" : `<span class="num tbgl">${l.gp}</span><span class="num tbgl">${l.gc}</span>`}<span class="num">${sgTxt(l.gp - l.gc)}</span><b class="num">${l.pts}</b></div>`;
       };
       return `${g.nome && !o.semTitulo ? `<div class="tbg">${escapeHtml(g.nome)}</div>` : ""}<div class="tb ${(o.vista || TAB_VISTA) === "c" ? "vc" : "vs"}${o.trecho ? " tbc" : ""}"><div class="tbr tbh"><span>#</span><span class="tbt">${sel ? "Seleção" : "Time"}${!o.vista ? `<button class="tbvi" type="button" data-tbv="${TAB_VISTA === "c" ? "s" : "c"}" aria-label="${TAB_VISTA === "c" ? "Ver menos números" : "Ver mais números"}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></button>` : ""}</span><span>J</span><span class="tbvd">V</span><span class="tbvd">E</span><span class="tbvd">D</span>${o.trecho ? "" : `<span class="tbgl">GP</span><span class="tbgl">GC</span>`}<span>SG</span><b>P</b></div>${ls.map(row).join("")}</div>`;
     };
@@ -7214,6 +7235,7 @@
     if ([...m.querySelectorAll(".tbt em")].some(e => e.scrollWidth > e.clientWidth + 1)) m.classList.add("semgl");
   }
 
+  const CHAVE_ORDEM = ["401940812", "401940811", "401940809", "401940835", "401940834", "401940833", "401940836", "401940810", "401940832", "401940831", "401940808", "401940830", "401940807", "401940806"];
   function montaChave(evs, sl) {
     const conf = new Map();
     evs.forEach(e => {
@@ -7251,6 +7273,7 @@
     });
     const ordem = [...new Set(cs.slice().sort((a, b) => a.d.localeCompare(b.d)).map(c => c.f))];
     let rod = ordem.map(f => ({ f, nome: cs.find(c => c.f === f).fn, cs: cs.filter(c => c.f === f) }));
+    rod.forEach(r => r.cs.every(c => CHAVE_ORDEM.includes(String(c.evs[0].id))) && r.cs.sort((a, b) => CHAVE_ORDEM.indexOf(String(a.evs[0].id)) - CHAVE_ORDEM.indexOf(String(b.evs[0].id))));
     let ini = rod.findIndex(r => r.cs.length <= 8);
     if (ini < 0) ini = rod.findIndex(r => r.cs.length <= 16);
     if (ini < 0) return null;
@@ -7290,8 +7313,10 @@
     if (!ch) return "";
     const lado = (c, i) => {
       const l = c.lados[i] || {};
+      const jv = !l.id && c.evs[0] && JOGOS.find(x => String(x.id) === String(c.evs[0].id)),
+        vg = jv ? (i ? jv.visitante : jv.mandante) : "A definir";
       const pl = c.placar[i] !== "" && c.placar[i] !== undefined ? `<b class="num">${c.placar[i]}${c.pen ? `<small>(${escapeHtml(c.pen[i])})</small>` : ""}</b>` : "";
-      return `<div class="ckl">${l.id ? jogoCrest(l.n, jlogo(l.id, ""), l.id) : `<span class="crest ckv" style="--s:${CREST_S}px"></span>`}<em${l.id ? "" : ' class="mut"'}>${escapeHtml(l.id ? l.n : "A definir")}</em>${pl}</div>`;
+      return `<div class="ckl">${l.id ? jogoCrest(l.n, jlogo(l.id, ""), l.id) : `<span class="crest ckv" style="--s:${CREST_S}px"></span>`}<em${l.id ? "" : ' class="mut"'}>${escapeHtml(l.id ? l.n : isTbd(vg) ? vg : "A definir")}</em>${pl}</div>`;
     };
     const info = c => {
       if (c.vazio || c.jogou) return c.melhor ? `<span class="ckd">Melhor de ${c.melhor}</span>` : "";
@@ -7458,7 +7483,7 @@
           cnt[j.estadio] = (cnt[j.estadio] || 0) + 1;
           if (!casa || cnt[j.estadio] > cnt[casa.estadio]) casa = j;
         });
-        const v = venueDb(TIMES[o.tabTime]) || (casa && venueDb(casa)),
+        const v = bandeira((TIMES[o.tabTime] || {}).nome || (casa && casa.mandante)) ? null : venueDb(TIMES[o.tabTime]) || (casa && venueDb(casa)),
           lugar = v ? venueLugar(v) : "";
         const h = v ? `<span>Estádio</span><b><i>Estádio: </i>${escapeHtml(venueNome(v))}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}` : "";
         const es = el.querySelector(".ljes");
@@ -7515,7 +7540,7 @@
         const dias = l => (o.liga ? compBlocks(l, rw) : `<div class="aglist jgl">${l.map(rw).join("")}</div>`);
         if (o.liga) box.innerHTML = dias(list);
         else {
-          const fx = j => faseNome(j.fase) || "Outros jogos";
+          const fx = j => faseNome(j.fase).split(" | ").pop() || "Outros jogos";
           const fs = [...new Set(list.map(fx))];
           box.innerHTML = fs.map(f => `<div class="ljfh">${escapeHtml(f)}</div>${dias(list.filter(j => fx(j) === f))}`).join("");
         }

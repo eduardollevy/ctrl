@@ -3822,6 +3822,17 @@ body {
   object-fit: cover;
   box-shadow: 0 0 0 1px var(--line);
 }
+.crest.flg.meio {
+  grid-template-columns: 41% 41%;
+  justify-content: center;
+}
+.crest.flg.meio img {
+  width: 100%;
+  border-radius: 99px 0 0 99px;
+}
+.crest.flg.meio img + img {
+  border-radius: 0 99px 99px 0;
+}
 
 .tm .crest,
 .tmr .crest {
@@ -6572,6 +6583,25 @@ a.tmc:hover * {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.agst.jgst em.mut,
+.tbt em.mut {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: -.01em;
+}
+.tb .tbr .tbt em.mut {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.15;
+}
+@media (max-width: 400px) {
+  .agst.jgst em.mut,
+  .tbt em.mut {
+    font-size: 12px;
+    letter-spacing: -.02em;
+  }
 }
 .jgstar {
   display: inline-flex;
