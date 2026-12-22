@@ -4621,7 +4621,7 @@
     if (!BANDEIRA_TXT) return "";
     if (!BANDEIRA) BANDEIRA = Object.fromEntries(BANDEIRA_TXT.split(",").map(x => x.split(":")));
     const k = String(name || "").replace(/\s*\((F|W)\)\s*$/i, "").replace(/\s+(Women|Feminino|W)$/i, "").replace(/\s+(Sub|U)-?\d{2}$/i, "").trim();
-    return BANDEIRA[k] ? "https://flagcdn.com/w160/" + BANDEIRA[k] + ".png" : "";
+    return BANDEIRA[k] ? "https://flagcdn.com/w320/" + BANDEIRA[k] + ".png" : "";
   }
   function crestFlag(name, s) {
     const f = bandeira(name);
@@ -8435,11 +8435,11 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
 
   function espnLogo(href) {
     const m = String(href || "").match(/\/i\/teamlogos\/soccer\/500\/[^?]+/);
-    return m ? "https://a.espncdn.com/combiner/i?img=" + m[0] + "&w=128&h=128" : href || "";
+    return m ? "https://a.espncdn.com/combiner/i?img=" + m[0] + "&w=256&h=256" : href || "";
   }
 
   function leagueLogo(id) {
-    return id ? "https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500/" + id + ".png&w=128&h=128" : "";
+    return id ? "https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500/" + id + ".png&w=256&h=256" : "";
   }
 
   async function espnJson(u) {
