@@ -6859,7 +6859,7 @@
   }
 
   // Competições que não são anuais: [ano de uma edição, de quantos em quantos anos, último mês do torneio]
-  const PERIODICAS = { "fifa.world": [2026, 4, 7], "fifa.wwc": [2027, 4, 7], "conmebol.america": [2028, 4, 7], "uefa.euro": [2028, 4, 7], "fifa.cwc": [2029, 4, 7] };
+  const PERIODICAS = { "fifa.world": [2026, 4, 7], "fifa.wwc": [2027, 4, 7], "fifa.wwcq.ply": [2027, 4, 2], "conmebol.america": [2028, 4, 7], "uefa.euro": [2028, 4, 7], "fifa.cwc": [2029, 4, 7] };
 
   const TAB_API = "https://site.api.espn.com/apis/v2/sports/soccer/";
   const TAB_OPT = { zonas: true, desempate: true, vivo: true, card: true, time: true };
@@ -8477,6 +8477,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     "conmebol.america": "Copa América",
     "fifa.world": "FIFA World Cup",
     "fifa.wwc": "FIFA Women's World Cup",
+    "fifa.wwcq.ply": "FIFA Women's World Cup, Qualification",
     "fifa.cwc": "FIFA Club World Cup",
     "fifa.intercontinental_cup": "FIFA Intercontinental Cup",
     "fifa.world.u17": "U17 World Championship",
