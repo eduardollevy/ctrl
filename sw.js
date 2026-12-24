@@ -1,4 +1,4 @@
-const CACHE = "controle-v281";
+const CACHE = "controle-v282";
 const CACHE_PG = CACHE;
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
@@ -61,19 +61,30 @@ self.addEventListener("activate", event => {
   );
 });
 
-// Logos do Sofascore e da ESPN guardadas no aparelho (sobrevive às versões novas do app).
+// Logos do Sofascore e da ESPN e bandeiras das seleções guardadas no aparelho (sobrevive às versões novas do app).
 // Abre na hora pela cópia guardada; a cada 3 dias busca de novo em segundo plano.
 const CACHE_IMG = "ctrl-img-v2";
-const IMG_HOSTS = ["img.sofascore.com", "a.espncdn.com"];
+const IMG_HOSTS = ["img.sofascore.com", "a.espncdn.com", "flagcdn.com"];
 const IMG_VIDA = 3 * 24 * 3600 * 1000;
 const chaveTempo = u => "https://ctrl-img-tempo.invalid/" + encodeURIComponent(u);
 
 async function logoGuardada(event) {
   const req = event.request;
   const c = await caches.open(CACHE_IMG);
+  const baixa = () => fetch(req.clone()).then(r => (r.ok || r.type === "opaque" ? r : Promise.reject(r)));
   const busca = async () => {
     try {
-      const r = await fetch(req);
+      let t;
+      const primeira = baixa();
+      const segunda = new Promise((ok, erro) => {
+        t = setTimeout(() => baixa().then(ok, erro), 4000);
+        primeira.catch(() => {
+          clearTimeout(t);
+          t = setTimeout(() => baixa().then(ok, erro), 500);
+        });
+      });
+      const r = await Promise.any([primeira, segunda]);
+      clearTimeout(t);
       if (r && (r.ok || r.type === "opaque")) {
         await c.put(req.url, r.clone());
         await c.put(chaveTempo(req.url), new Response(String(Date.now())));

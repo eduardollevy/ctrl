@@ -4686,7 +4686,7 @@
     if (!isTbd(name)) return "";
     const p = String(name).split(" ou ").map(bandeira);
     if (p.length !== 2 || !p[0] || !p[1]) return `<span class="crest ckv" style="--s:${s}px"></span>`;
-    return `<span class="crest flg meio" style="--s:${s}px">${p.map(f => `<img src="${f}" alt="" decoding="async" referrerpolicy="no-referrer">`).join("")}</span>`;
+    return `<span class="crest flg meio" style="--s:${s}px">${p.map(f => `<img src="${f}" alt="" decoding="sync" referrerpolicy="no-referrer" data-fb="" onerror="ctrlImgErr(this)">`).join("")}</span>`;
   }
   function crestFlag(name, s) {
     const vg = crestVaga(name, s);
@@ -4694,7 +4694,7 @@
     const f = bandeira(name);
     if (!f) return "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
-    return `<span class="crest flg" style="--s:${s}px"><img src="${f}" alt="" decoding="async" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)"></span>`;
+    return `<span class="crest flg" style="--s:${s}px"><img src="${f}" alt="" decoding="sync" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)"></span>`;
   }
 
   let LOGO_IDX = null,
@@ -4738,7 +4738,7 @@
     const lg = logoDe(name, eid);
     const src = lg ? lsrc(lg) : "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
-    return `<span class="crest${dkc(name)}" style="--s:${s}px">${src ? `<img src="${escapeHtml(src)}" alt="" decoding="async" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
+    return `<span class="crest${dkc(name)}" style="--s:${s}px">${src ? `<img src="${escapeHtml(src)}" alt="" decoding="sync" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
   }
 
   function lsrc(l) {
@@ -4754,6 +4754,8 @@
 
   // Se a imagem não carregar: tenta a reserva (data-alt); sem reserva, mostra o desenho padrão (data-fb)
   window.ctrlImgErr = function (img) {
+    const box = img.parentNode;
+    if (box && !box.ctrlLogo) box.ctrlLogo = { u: img.src, h: box.innerHTML };
     try {
       const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
       if (sw && img.src) sw.postMessage({ tipo: "imgErro", url: img.src });
@@ -4769,9 +4771,23 @@
       img.src = alt;
       return;
     }
-    const box = img.parentNode;
-    if (box) box.innerHTML = decodeURIComponent(img.getAttribute("data-fb") || "");
+    if (!box) return;
+    const { u, h } = box.ctrlLogo;
+    box.innerHTML = decodeURIComponent(img.getAttribute("data-fb") || "");
+    voltaLogo(box, u, h, 0);
   };
+  function voltaLogo(box, u, h, n) {
+    const t = [2000, 6000, 20000, 60000][n];
+    if (!t) return;
+    setTimeout(() => {
+      if (!box.isConnected) return;
+      carregaLogo(u).then(ok => {
+        if (!ok) return voltaLogo(box, u, h, n + 1);
+        box.ctrlLogo = null;
+        box.innerHTML = h;
+      });
+    }, t);
+  }
 
   // Competições com uma logo para cada modo (do próprio Sofascore): no escuro a versão "dark", com as partes pretas
   // em branco; no claro a normal. Copa do Mundo Feminina, Liga dos Campeões, Liga Europa, Conference League e Campeonato Escocês.
@@ -5191,8 +5207,11 @@
     im.referrerPolicy = "no-referrer";
     im.decoding = "async";
     const p = new Promise(ok => {
-      im.onload = () => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(ok);
-      im.onerror = () => ok();
+      im.onload = () => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => ok(true));
+      im.onerror = () => {
+        LOGO_MEM.delete(u);
+        ok(false);
+      };
     });
     im.src = u;
     LOGO_MEM.set(u, { im, p });
@@ -5215,12 +5234,24 @@
     return espera ? Promise.race([todas, new Promise(ok => setTimeout(ok, espera))]) : todas;
   }
 
-  // Em segundo plano, baixa as logos dos jogos da semana (poucas por vez), para elas já estarem guardadas no aparelho
+  function logosDosJogos(l, espera) {
+    const h = new Set();
+    l.forEach(j => {
+      h.add(jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo), j.mandante_id));
+      h.add(jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo), j.visitante_id));
+      timesDoJogo(j).forEach(t => h.add(jogoCrest(t.n, jlogo(t.id, t.lg), t.id)));
+    });
+    new Set(l.map(j => j.slug)).forEach(sl => h.add(compLogo(compRowOf(sl), CREST_S)));
+    const urls = new Set([...h].flatMap(x => [...x.matchAll(/<img[^>]*? src="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, "&"))));
+    return Promise.race([Promise.all([...urls].map(carregaLogo)), new Promise(ok => setTimeout(ok, espera))]);
+  }
+
+  // Em segundo plano, baixa as bandeiras de todas as seleções e as logos dos jogos da semana (poucas por vez), para elas já estarem guardadas no aparelho
   let aquecido = false;
   function aquecerLogos() {
     if (aquecido || !JOGOS.length) return;
     aquecido = true;
-    const urls = new Set();
+    const urls = new Set(Object.values(TIMES).map(t => bandeira(t.nome)));
     for (let i = -1; i <= 7; i++) {
       const d = addDays(todayIso(), i);
       let h = "";
@@ -7521,9 +7552,15 @@
       const vivaAntes = TAB_VIVAS.has(el);
       if (aba === "tab" && rows && TAB_OPT.vivo) TAB_VIVAS.add(el);
       else TAB_VIVAS.delete(el);
-      if (!rows || !tabPronto) box.innerHTML = `<div class="empty">Carregando ${aba === "times" ? (sel ? "seleções" : "times") : aba === "tab" ? "tabela" : "jogos"}...</div>`;
+      const poe = h => {
+        if (box.ctrlHtml === h) return;
+        box.innerHTML = h;
+        box.ctrlHtml = h;
+      };
+      if (!rows || !tabPronto) poe(`<div class="empty">Carregando ${aba === "times" ? (sel ? "seleções" : "times") : aba === "tab" ? "tabela" : "jogos"}...</div>`);
       else if (aba === "tab") {
         TAB_VISTA = vista;
+        box.ctrlHtml = null;
         const sx = box.querySelector(".ck") ? box.querySelector(".ck").scrollLeft : 0;
         const col = colFx;
         colFx = false;
@@ -7544,21 +7581,21 @@
           timesDoJogo(j).forEach(t => !tm.has(t.id) && tm.set(t.id, t));
         });
         const ts = [...tm.values()].sort((a, b) => a.n.localeCompare(b.n, "pt"));
-        box.innerHTML = ts.length ? `<div class="aglist jgl">${ts.map(t => {
+        poe(ts.length ? `<div class="aglist jgl">${ts.map(t => {
           const on = timeFav(t.n, t.id);
           return `<div class="jgr${on ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
-        }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"}${emAno()}.</div>`;
+        }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"}${emAno()}.</div>`);
       }
-      else if (!list.length) box.innerHTML = `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"}${emAno()}.</div>`;
+      else if (!list.length) poe(`<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"}${emAno()}.</div>`);
       else {
         if (aba === "res") list.slice(0, 6).forEach(j => preSummary(j.id));
         const rw = j => jogoRow(j, false, "", true);
         const dias = l => (o.liga ? compBlocks(l, rw) : `<div class="aglist jgl">${l.map(rw).join("")}</div>`);
-        if (o.liga) box.innerHTML = dias(list);
+        if (o.liga) poe(dias(list));
         else {
           const fx = j => faseNome(j.fase).split(" | ").pop() || "Outros jogos";
           const fs = [...new Set(list.map(fx))];
-          box.innerHTML = fs.map(f => `<div class="ljfh">${escapeHtml(f)}</div>${dias(list.filter(j => fx(j) === f))}`).join("");
+          poe(fs.map(f => `<div class="ljfh">${escapeHtml(f)}</div>${dias(list.filter(j => fx(j) === f))}`).join(""));
         }
       }
       slide();
@@ -7584,7 +7621,7 @@
       rows = cache[y] || null;
       draw();
       if (cache[y] && !primeira) {
-        espera(pegaTab(y), 3000).then(() => {
+        Promise.all([espera(pegaTab(y), 3000), logosDosJogos(cache[y].filter(o.filtro), 2000)]).then(() => {
           if (n !== pedido) return;
           tabPronto = true;
           draw();
@@ -7592,7 +7629,7 @@
         return;
       }
       pega(y)
-        .then(r => espera(pegaTab(y), 3000).then(() => r))
+        .then(r => Promise.all([espera(pegaTab(y), 3000), logosDosJogos(r.filter(o.filtro), 2000)]).then(() => r))
         .then(r => {
           if (n !== pedido) return;
           tabPronto = true;
