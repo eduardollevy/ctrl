@@ -7644,6 +7644,11 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .in-seg button { position: relative; z-index: 1; height: 42px; color: var(--muted); font-size: 15px; font-weight: 700; transition: color 0.25s; }
 .in-seg button.on { color: var(--bg); }
 .in-lens { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 12px; background: var(--text); transition: transform 0.25s var(--spring); }
+@media (max-width: 899px) {
+  .mail-cheia { display: block; padding: 0; background: var(--bg); }
+  .mail-cheia .mail-box { width: 100%; height: 100%; max-height: none; padding: calc(28px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 0; background: var(--bg); box-shadow: none; animation: mail-sobe 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+}
+@keyframes mail-sobe { from { transform: translateY(100%); } }
 .top.ftop.bk { gap: 10px; }
 .full { box-shadow: 0 -160px 0 var(--bg); }
 .full .body { overflow-anchor: none; }
