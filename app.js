@@ -1081,7 +1081,7 @@
         clearTimeout(watchdog);
         if (error) throw error;
       } else {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: { emailRedirectTo: location.href.split("#")[0].split("?")[0] + "?confirmado" }
@@ -1089,11 +1089,13 @@
         settled = true;
         clearTimeout(watchdog);
         if (error) throw error;
-        setAuthMode("login");
-        errEl.style.color = "var(--pos-text)";
-        errEl.textContent =
-          "Conta criada. Enviamos um e-mail de confirmação: abra o link recebido (verifique também o spam) e depois entre aqui.";
         btn.disabled = false;
+        const u = data && data.user;
+        if (u && Array.isArray(u.identities) && !u.identities.length) mailTemConta(email);
+        else if (!data.session) {
+          setAuthMode("login");
+          mailEnviado(email);
+        }
         return;
       }
     } catch (e) {
@@ -1105,16 +1107,78 @@
     }
   }
 
+  function mailJanela(o) {
+    const ov = document.createElement("div");
+    ov.className = "mail-ov";
+    ov.innerHTML = `<div class="mail-box" role="dialog" aria-modal="true" aria-labelledby="mail-t">
+      <div class="mail-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${o.icone}</svg></div>
+      <h2 id="mail-t">${o.titulo}</h2>
+      <p>${o.antes}<span class="mail-to">${escapeHtml(o.email)}</span>${o.depois}</p>
+      ${o.dica ? `<p class="mail-tip">${o.dica}</p>` : ""}
+      <button class="btn p" type="button" data-mail="login">${o.botao}</button>
+      ${o.senha ? `<button class="mail-alt" type="button" data-mail="forgot">Esqueci minha senha</button>` : ""}
+    </div>`;
+    const fechar = modo => {
+      if (ov.classList.contains("out")) return;
+      ov.classList.add("out");
+      document.removeEventListener("keydown", tecla, true);
+      setTimeout(() => {
+        ov.remove();
+        setAuthMode(modo);
+        document.getElementById(modo === "login" ? "auth-password" : "auth-email").focus();
+      }, 200);
+    };
+    const tecla = e => {
+      if (e.key !== "Escape" && (e.key !== "Enter" || e.target.closest("[data-mail]"))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      fechar("login");
+    };
+    ov.addEventListener("click", e => {
+      const b = e.target.closest("[data-mail]");
+      if (b) fechar(b.dataset.mail);
+    });
+    document.addEventListener("keydown", tecla, true);
+    document.body.appendChild(ov);
+    setTimeout(() => ov.querySelector("[data-mail]").focus(), 60);
+  }
+
+  function mailEnviado(email) {
+    mailJanela({
+      icone: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
+      titulo: "Confirme seu e-mail",
+      antes: "Enviamos um link de confirmação para",
+      email,
+      depois: "Abra o link para ativar sua conta e depois é só entrar aqui.",
+      dica: "Não chegou? Verifique a caixa de spam ou lixo eletrônico.",
+      botao: "Entendi"
+    });
+  }
+
+  function mailTemConta(email) {
+    mailJanela({
+      icone: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/>',
+      titulo: "Esse e-mail já tem conta",
+      antes: "Já existe uma conta com",
+      email,
+      depois: "Entre com a sua senha para continuar.",
+      botao: "Entrar",
+      senha: true
+    });
+  }
+
   function traduzErroAuth(msg) {
     if (/invalid login credentials/i.test(msg)) return "E-mail ou senha incorretos.";
     if (/email not confirmed/i.test(msg))
       return "Confirme seu e-mail antes de entrar. Verifique a caixa de entrada e o spam.";
     if (/already registered|already exists/i.test(msg)) return "Este e-mail já tem uma conta.";
+    if (/email rate limit/i.test(msg)) return "Muitos e-mails enviados agora há pouco. Tente de novo em uma hora.";
+    if (/rate limit|seconds|too many/i.test(msg)) return "Muitas tentativas. Aguarde um minuto e tente de novo.";
     if (/password.*least/i.test(msg)) return "A senha precisa ter pelo menos 6 caracteres.";
     if (/same.*password|different from the old/i.test(msg)) return "A nova senha precisa ser diferente da atual.";
     if (/token.*expired|invalid.*token|otp.*expired/i.test(msg))
       return "Este link expirou ou já foi usado. Solicite um novo.";
-    return msg;
+    return "Não deu para continuar. Tente de novo.";
   }
 
   async function signOut() {
