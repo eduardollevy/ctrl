@@ -1,22 +1,88 @@
+function cfTela({ titulo, texto, marca = "ok", botoes = [["Entrar"]] }) {
+  const ruim = marca === "bad";
+  const tela = document.createElement("div");
+  tela.className = ruim ? "cf cf-bad" : "cf";
+  tela.style.setProperty("--cf-acc", "#3b6fe0");
+  tela.innerHTML = `<div class="cf-ic"><img src="icons/icon-rounded-192.png" alt="Ctrl"><span class="cf-ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${ruim ? '<path d="M7 7l10 10M17 7L7 17"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>'}</svg></span></div><h1>${titulo}</h1><p>${texto}</p>${botoes.map(([t], i) => `<button type="button" class="${i ? "cf-sec" : ""}" data-i="${i}">${t}</button>`).join("")}`;
+  tela.addEventListener("click", e => {
+    const b = e.target.closest("[data-i]");
+    if (!b) return;
+    const fn = botoes[+b.dataset.i][1];
+    if (!fn || fn() !== false) tela.remove();
+  });
+  document.body.appendChild(tela);
+  return tela;
+}
+
 (function () {
   const q = new URLSearchParams(location.search);
   if (!q.has("confirmado")) return;
   const h = new URLSearchParams(location.hash.slice(1));
   const erro = h.get("error_description") || q.get("error_description");
   history.replaceState(null, "", location.pathname);
-
-  const [titulo, texto] = erro
-    ? ["Esse link venceu", "Peça um novo e-mail e tente de novo."]
-    : ["E-mail confirmado", "Tudo certo! Agora é só entrar com seu e-mail e senha."];
-
-  const marca = erro ? '<path d="M7 7l10 10M17 7L7 17"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
-  const tela = document.createElement("div");
-  tela.className = erro ? "cf cf-bad" : "cf";
-  tela.style.setProperty("--cf-acc", "#3b6fe0");
-  tela.innerHTML = `<div class="cf-ic"><img src="icons/icon-rounded-192.png" alt="Ctrl"><span class="cf-ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${marca}</svg></span></div><h1>${titulo}</h1><p>${texto}</p><button type="button">Entrar</button>`;
-  tela.querySelector("button").addEventListener("click", () => tela.remove());
-  document.body.appendChild(tela);
+  cfTela(
+    erro
+      ? { titulo: "Esse link não vale mais", texto: "Ele já foi usado ou passou de uma hora. Tente entrar: se ainda faltar confirmar, mandamos outro e-mail.", marca: "bad" }
+      : h.has("message")
+        ? { titulo: "Falta só um passo", texto: "Agora toque no botão do e-mail que mandamos para o seu outro endereço." }
+        : { titulo: "E-mail confirmado", texto: "Tudo certo! Agora é só entrar com seu e-mail e senha." }
+  );
 })();
+
+const CONFIRMAR = (() => {
+  const q = new URLSearchParams(location.search),
+    token_hash = q.get("confirmar");
+  return token_hash && { token_hash, app: q.has("app") };
+})();
+
+const NO_APP = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+
+const DESTINO = () => location.origin + location.pathname + "?confirmado" + (NO_APP() ? "&app=1" : "");
+
+async function confirmaLink(auth) {
+  if (!CONFIRMAR) return;
+  let erro;
+  try {
+    erro = (await auth.verifyOtp({ token_hash: CONFIRMAR.token_hash, type: "signup" })).error;
+  } catch (e) {
+    erro = e;
+  }
+  if (erro) {
+    console.warn(erro);
+    if (navigator.onLine === false || /fetch|network/i.test(String(erro.message)))
+      return cfTela({ titulo: "Sem internet", texto: "Conecte e toque de novo no botão do e-mail.", marca: "bad", botoes: [["Entendi"]] });
+    const { data } = await auth.getSession();
+    if (!data.session) {
+      history.replaceState(null, "", location.pathname);
+      return cfTela({ titulo: "Esse link não vale mais", texto: "Ele já foi usado ou passou de uma hora. Tente entrar: se ainda faltar confirmar, mandamos outro e-mail.", marca: "bad" });
+    }
+  }
+  history.replaceState(null, "", location.pathname);
+  if (!CONFIRMAR.app || NO_APP()) {
+    const tela = cfTela({ titulo: "E-mail confirmado", texto: "Tudo certo! Sua conta está pronta.", botoes: [["Continuar"]] });
+    setTimeout(() => tela.remove(), 2500);
+    return;
+  }
+  const iphone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  cfTela({
+    titulo: "E-mail confirmado",
+    texto: "Agora é só voltar para o app Ctrl. Sua conta abre sozinha.",
+    botoes: [
+      ...(iphone
+        ? [
+            [
+              "Abrir o app",
+              () => {
+                location.href = "webapp://" + location.host + location.pathname;
+                return false;
+              }
+            ]
+          ]
+        : []),
+      ["Continuar no navegador"]
+    ]
+  });
+}
 
 (function () {
   "use strict";
@@ -125,7 +191,6 @@
     const entrar = f("signInWithPassword"),
       criar = f("signUp"),
       trocar = f("resetPasswordForEmail"),
-      validar = f("verifyOtp"),
       repetir = f("resend"),
       mudar = f("updateUser"),
       sessao = f("getSession"),
@@ -134,7 +199,6 @@
     a.signInWithPassword = o => entrar({ ...o, email: com(o.email) }).then(dat);
     a.signUp = o => criar({ ...o, email: com(o.email) }).then(dat);
     a.resetPasswordForEmail = (e, o) => trocar(com(e), o);
-    a.verifyOtp = o => validar({ ...o, email: com(o.email) }).then(dat);
     a.resend = o => repetir({ ...o, email: com(o.email) });
     a.updateUser = (o, x) => mudar(o && o.email ? { ...o, email: com(o.email) } : o, x).then(dat);
     a.getSession = async () => {
@@ -166,6 +230,7 @@
     });
     marcarAuth(supabase, "ctrl");
     bindAuthEvents();
+    confirmaLink(supabase.auth);
     return supabase;
   }
 
@@ -1096,7 +1161,7 @@
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: location.href.split("#")[0].split("?")[0] + "?confirmado" }
+          options: { emailRedirectTo: DESTINO() }
         });
         settled = true;
         clearTimeout(watchdog);
@@ -1106,7 +1171,7 @@
         if (u && Array.isArray(u.identities) && !u.identities.length) mailTemConta(email);
         else if (!data.session) {
           setAuthMode("login");
-          codigoJanela(email, true);
+          confirmaJanela(email, password, true);
         }
         return;
       }
@@ -1116,13 +1181,13 @@
       errEl.style.color = "";
       btn.disabled = false;
       if (/not confirmed/i.test(e.message)) {
-        codigoJanela(email);
+        confirmaJanela(email, password);
         const b = document.querySelector("[data-de-novo]");
         b.disabled = false;
         b.click();
         return;
       }
-      if (authMode === "signup" && /after \d+ seconds/i.test(e.message)) return codigoJanela(email, true);
+      if (authMode === "signup" && /after \d+ seconds/i.test(e.message)) return confirmaJanela(email, password, true);
       errEl.textContent = traduzErroAuth(e.message);
     }
   }
@@ -1190,105 +1255,115 @@
     return { ov, q: s => ov.querySelector(s), fechar };
   }
 
-  function codigoJanela(email, nova) {
+  function confirmaJanela(email, senha, nova) {
     const j = mailCaixa(`${MAIL_IC(MAIL_ENV)}
       <h2 id="mail-t">Confirme seu e-mail</h2>
-      <p>${nova ? "Falta só um passo para usar sua conta. Você vai receber um e-mail em" : "Sua conta ainda não foi confirmada. Você vai receber um e-mail em"}<span class="mail-to">${escapeHtml(email)}</span>com um código de 8 números. Digite o código aqui para confirmar.</p>
-      <form class="mail-f" novalidate>
-        <input class="mail-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="0000 0000" aria-label="Código de 8 números">
+      <p>${nova ? "Falta só um passo. Você vai receber um e-mail em" : "Falta confirmar sua conta. Você vai receber um e-mail em"}<span class="mail-to">${escapeHtml(email)}</span>Toque no botão que está nele e pronto: sua conta abre sozinha.</p>
+      <div class="mail-f">
         <p class="mail-msg" role="alert"></p>
-        <button class="btn p" type="submit">Confirmar</button>
-      </form>
+        <button class="btn p" type="button" data-ja>Já confirmei</button>
+      </div>
       <p class="mail-tip">Não chegou? Espere um minuto e olhe também o spam ou lixo eletrônico.</p>
       <div class="mail-lk"><button type="button" data-de-novo></button><button type="button" data-ajuda>Fale conosco</button></div>
       <button class="mail-sair" type="button" data-sair>Usar outro e-mail</button>`);
-    const campo = j.q(".mail-cod"),
-      novo = j.q("[data-de-novo]"),
-      ok = j.q("[type=submit]");
+    const novo = j.q("[data-de-novo]"),
+      ja = j.q("[data-ja]");
     const msg = (t, bom) => {
       j.q(".mail-msg").textContent = t;
       j.q(".mail-msg").classList.toggle("ok", !!bom);
     };
-    let falta = 60;
+    const semNet = m => navigator.onLine === false || /fetch|network/i.test(m);
+    let falta = 60,
+      passou = 0,
+      vendo = false;
     const conta = () => {
       novo.disabled = falta > 0;
-      novo.textContent = falta > 0 ? `Reenviar em ${falta}s` : "Reenviar código";
+      novo.textContent = falta > 0 ? `Reenviar em ${falta}s` : "Reenviar e-mail";
     };
+    const tenta = async toque => {
+      if (vendo || !j.ov.isConnected) return;
+      vendo = true;
+      if (toque) {
+        ja.disabled = true;
+        msg("");
+      }
+      try {
+        const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+        if (error) throw error;
+        j.fechar();
+      } catch (err) {
+        const m = String(err.message);
+        if (toque)
+          msg(
+            semNet(m)
+              ? "Sem internet. Conecte e tente de novo."
+              : /not confirmed/i.test(m)
+                ? "Ainda falta confirmar. Abra o e-mail e toque no botão que está nele."
+                : /rate|too many|seconds/i.test(m)
+                  ? "Muitas tentativas. Espere um minuto e tente de novo."
+                  : "Não deu para entrar agora. Tente de novo ou fale conosco."
+          );
+      } finally {
+        vendo = false;
+        ja.disabled = false;
+      }
+    };
+    const volta = () => document.visibilityState === "visible" && tenta();
+    document.addEventListener("visibilitychange", volta);
     const relogio = setInterval(() => {
-      if (!j.ov.isConnected) return clearInterval(relogio);
+      if (!j.ov.isConnected) {
+        clearInterval(relogio);
+        document.removeEventListener("visibilitychange", volta);
+        return;
+      }
+      passou++;
+      if (passou % 15 === 0 && passou <= 900) volta();
       if (falta > 0) {
         falta--;
         conta();
       }
     }, 1000);
     conta();
-    campo.addEventListener("input", () => {
-      const n = campo.value.replace(/\D/g, "").slice(0, 8);
-      campo.value = n.length > 4 ? n.slice(0, 4) + " " + n.slice(4) : n;
-      msg("");
-      if (n.length === 8 && !ok.disabled) j.q("form").requestSubmit();
-    });
-    j.q("form").addEventListener("submit", async e => {
-      e.preventDefault();
-      const token = campo.value.replace(/\D/g, "");
-      if (token.length !== 8) return msg("O código tem 8 números. Confira no e-mail.");
-      if (ok.disabled) return;
-      ok.disabled = true;
-      msg("");
-      try {
-        const { error } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
-        if (error) throw error;
-        msg("E-mail confirmado. Entrando…", true);
-        setTimeout(() => j.fechar(), 700);
-      } catch (err) {
-        console.warn(err);
-        ok.disabled = false;
-        msg(
-          navigator.onLine === false || /fetch|network/i.test(String(err.message))
-            ? "Sem internet. Conecte e tente de novo."
-            : /rate|too many|seconds/i.test(String(err.message))
-              ? "Muitas tentativas. Espere alguns minutos e tente de novo."
-              : "Código errado ou vencido. Confira os números do último e-mail ou peça outro código."
-        );
-        campo.select();
-      }
-    });
-    novo.addEventListener("click", async () => {
+    ja.onclick = () => tenta(true);
+    novo.onclick = async () => {
       falta = 60;
       conta();
       msg("");
       try {
-        const { error } = await supabase.auth.resend({ type: "signup", email });
+        const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: DESTINO() } });
         if (error) throw error;
-        campo.value = "";
-        msg("Mandamos outro código. Use sempre o do último e-mail.", true);
+        msg("Mandamos outro e-mail. Use sempre o último.", true);
       } catch (err) {
         console.warn(err);
         const m = String(err.message);
-        falta = /email rate limit/i.test(m) ? 0 : +(/(\d+) seconds/.exec(m) || [0, 0])[1];
+        falta = +(/after (\d+) seconds/i.exec(m) || [0, 0])[1];
         conta();
         msg(
-          navigator.onLine === false || /fetch|network/i.test(m)
+          semNet(m)
             ? "Sem internet. Conecte e tente de novo."
             : falta
-              ? "Acabamos de mandar um código. Espere um pouco antes de pedir outro."
-              : "Não deu para mandar o código agora. Tente mais tarde ou fale conosco."
+              ? "Acabamos de mandar um e-mail. Espere um pouco antes de pedir outro."
+              : "Não deu para mandar o e-mail agora. Tente mais tarde ou fale conosco."
         );
       }
-    });
-    j.q("[data-ajuda]").onclick = () => contatoJanela(j.q(".mail-msg:not(.ok)")?.textContent || "Código de confirmação", email);
+    };
+    j.q("[data-ajuda]").onclick = () => contatoJanela(j.q(".mail-msg:not(.ok)")?.textContent || "E-mail de confirmação", email);
     j.q("[data-sair]").onclick = () => j.fechar();
-    setTimeout(() => campo.focus(), 60);
   }
 
-  function contatoJanela(erro, email) {
+  function mailTela(html) {
+    const ov = openSheet("Fale conosco", `<div class="mail-tela">${html}</div>`);
+    return { ov, q: x => ov.querySelector(x), fechar: () => closeSheet(ov) };
+  }
+
+  function contatoJanela(erro, email, tela) {
     let tipo = erro ? "problema" : "duvida";
     const TIPOS = [
       ["duvida", "Dúvida"],
       ["problema", "Problema"],
       ["sugestao", "Sugestão"]
     ];
-    const j = mailCaixa(`<h2 id="mail-t">Fale conosco</h2>
+    const j = (tela ? mailTela : mailCaixa)(`${tela ? "" : `<h2 id="mail-t">Fale conosco</h2>`}
       <p>Escreva sua mensagem. A resposta chega no seu e-mail.</p>
       <form class="mail-f" novalidate>
         <div class="mail-tp" role="radiogroup" aria-label="Assunto">${TIPOS.map(([k, t]) => `<button type="button" role="radio" aria-checked="${k === tipo}" class="${k === tipo ? "on" : ""}" data-tipo="${k}">${t}</button>`).join("")}</div>
@@ -1298,7 +1373,7 @@
         <p class="mail-msg" role="alert"></p>
         <button class="btn p" type="submit">Enviar</button>
       </form>
-      <button class="mail-sair" type="button" data-sair>Voltar</button>`);
+      ${tela ? "" : `<button class="mail-sair" type="button" data-sair>Voltar</button>`}`);
     const f = j.q("form"),
       ok = j.q("[type=submit]");
     const msg = t => {
@@ -1329,9 +1404,11 @@
           body: JSON.stringify({ app: "ctrl", tipo, email: de, mensagem, erro, aparelho: navigator.userAgent })
         });
         if (!r.ok) throw r.status;
-        j.q(".mail-box").innerHTML = `${MAIL_IC('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<h2 id="mail-t">Mensagem enviada</h2><p>A resposta vai chegar em<span class="mail-to">${escapeHtml(de)}</span></p><button class="btn p" type="button">Pronto</button>`;
-        j.q("button").onclick = () => j.fechar();
-        j.q("button").focus();
+        const cx = j.q(".mail-box, .mail-tela");
+        cx.classList.add("fim");
+        cx.innerHTML = `${MAIL_IC('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<h2 id="mail-t">Mensagem enviada</h2><p>A resposta vai chegar em<span class="mail-to">${escapeHtml(de)}</span></p><button class="btn p" type="button">Pronto</button>`;
+        cx.querySelector("button").onclick = () => j.fechar();
+        cx.querySelector("button").focus();
       } catch (err) {
         console.warn(err);
         ok.disabled = false;
@@ -1346,7 +1423,7 @@
         );
       }
     });
-    j.q("[data-sair]").onclick = () => j.fechar();
+    if (!tela) j.q("[data-sair]").onclick = () => j.fechar();
     setTimeout(() => (f.email.value ? f.mensagem : f.email).focus(), 60);
   }
 
@@ -3421,8 +3498,6 @@
     // Na barra de baixo (celular) a Programação não tem botão: ela abre pela aba Jogos, que fica marcada
     document.querySelectorAll(".bn,.it").forEach(b => b.classList.toggle("on", b.dataset.t === currentTab || (currentTab === "tv" && b.classList.contains("bn") && b.dataset.t === "jogos")));
     document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "view-" + currentTab));
-    // Ajustes no celular: sem rolagem vertical (tudo cabe na tela)
-    document.documentElement.classList.toggle("cfg-lock", currentTab === "config");
     if (currentTab === "dashboard") renderDashboard();
     if (currentTab === "entradas") renderEntradas();
     if (currentTab === "analises") renderAnalises();
@@ -4154,6 +4229,7 @@
     el.className = "full";
     el.innerHTML = `<div class="fbox">${html}</div><i class="borda" aria-hidden="true"></i>`;
     byId("layer").appendChild(el);
+    el.querySelectorAll(".body").forEach(x => (x.scrollTop = 0));
     document.documentElement.classList.add("ov-open", "fopen");
     el.addEventListener("click", e => {
       if (e.target === el && isDesk()) closeFull(el);
@@ -10609,7 +10685,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         try {
           const { data, error } = await supabase.auth.updateUser(
             { email: novo },
-            { emailRedirectTo: location.href.split("#")[0].split("?")[0] + "?confirmado" }
+            { emailRedirectTo: DESTINO() }
           );
           if (error) throw error;
           const u = data && data.user;
@@ -10883,7 +10959,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     byId("cfg-tags").onclick = openTags;
     byId("cfg-fav").onclick = openFavs;
     byId("cfg-inst").onclick = openInstall;
-    byId("cfg-fale").onclick = () => contatoJanela("");
+    byId("cfg-fale").onclick = () => contatoJanela("", "", true);
     byId("cfg-out").onclick = signOut;
     if (byId("cfg-in")) byId("cfg-in").onclick = entrarDeNovo;
   }
