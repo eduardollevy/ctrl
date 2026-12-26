@@ -3668,6 +3668,42 @@ async function confirmaLink(auth) {
     const a = document.activeElement;
     return !!(a && a.id && a.closest(".srch"));
   };
+  function remenda(el, html, gols) {
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    if (gols) putGoals(t.content, gols);
+    const novo = t.content,
+      antes = el.remendo;
+    el.remendo = novo;
+    if (antes && el.childNodes.length === antes.childNodes.length) casaNos(el, antes, novo);
+    else el.replaceChildren(document.importNode(novo, true));
+  }
+  function casaNos(vivo, antes, novo) {
+    if (antes.isEqualNode(novo)) return;
+    if (vivo.childNodes.length !== antes.childNodes.length) return vivo.replaceChildren(...document.importNode(novo, true).childNodes);
+    const V = [...vivo.childNodes],
+      A = [...antes.childNodes],
+      N = [...novo.childNodes],
+      par = (a, n) => a.nodeName === n.nodeName && (a.nodeType !== 1 || a.classList[0] === n.classList[0]),
+      lim = Math.min(A.length, N.length);
+    let i = 0,
+      f = 0;
+    while (i < lim && par(A[i], N[i])) i++;
+    while (f < lim - i && par(A[A.length - 1 - f], N[N.length - 1 - f])) f++;
+    const troca = (v, a, n) => {
+      if (a.isEqualNode(n)) return;
+      if (n.nodeType !== 1) return void (v.nodeValue = n.nodeValue);
+      if (v.nodeName !== n.nodeName || n.nodeName === "IMG" || n.matches(".crest")) return v.replaceWith(document.importNode(n, true));
+      [...a.attributes].forEach(x => n.hasAttribute(x.name) || v.removeAttribute(x.name));
+      [...n.attributes].forEach(x => a.getAttribute(x.name) !== x.value && v.setAttribute(x.name, x.value));
+      casaNos(v, a, n);
+    };
+    for (let k = 0; k < i; k++) troca(V[k], A[k], N[k]);
+    for (let k = 1; k <= f; k++) troca(V[V.length - k], A[A.length - k], N[N.length - k]);
+    const fim = V[V.length - f] || null;
+    V.slice(i, V.length - f).forEach(x => x.remove());
+    N.slice(i, N.length - f).forEach(x => vivo.insertBefore(document.importNode(x, true), fim));
+  }
   function poeHtml(el, html) {
     const a = document.activeElement,
       s = digitando() && el.contains(a) ? a.closest(".srch") : null;
@@ -4576,9 +4612,8 @@ async function confirmaLink(auth) {
         tag: an ? tagOf(an) : null,
         extra: seguro(() => legsHtml(jogoOfRow(d)))
       });
-      MV.run(hd, { t: ".ant b.num", n: ".ang", nms: 450, up: true }, () => (hd.innerHTML = hh));
+      MV.run(hd, { n: ".ang", nms: 450, up: true }, () => remenda(hd, hh, GL));
       hd.classList.toggle("jdlive", !!(LV && LV.live));
-      putGoals(hd, GL);
       el.querySelector("#an-f").innerHTML = (d.home && d.away ? sofaA({ home: d.home, away: d.away, date: d.date, sofa: (an && an.sofa) || d.sofa }, "sfl", `${/#id:\d+/.test((an && an.sofa) || d.sofa || "") ? `<span class="ok">${icon("check", 15)}</span>` : ""}Sofascore${EXT}`) : "");
     };
     head();
@@ -7172,7 +7207,7 @@ async function confirmaLink(auth) {
     let vista = "s";
     const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
-    const draw = () => {
+    const draw = toque => {
       if (!el.isConnected) return;
       const L = jst(j);
       const hi = gameHeadInfo(j, L);
@@ -7191,10 +7226,10 @@ async function confirmaLink(auth) {
  ${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Lançar entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`;
       MV.run(
         el,
-        {
+        toque !== true ? { n: ".ang", nms: 450, up: true } : {
           k: ".jts > *, .anfx, .jdc2",
           id: x => (x.matches(".jtp") ? "t" + x.textContent : x.className.split(" ")[0]),
-          t: ".ant b.num, .jtb",
+          t: ".jtb",
           tid: x => x.className.split(" ")[0],
           n: ".ang",
           nms: 450,
@@ -7204,13 +7239,12 @@ async function confirmaLink(auth) {
           enter: "scale(.7)",
           leave: "scale(.7)"
         },
-        () => (el.querySelector("#jd").innerHTML = html)
+        () => remenda(el.querySelector("#jd"), html, L.g || (S ? goalsOf(S) : null))
       );
       tgAnim = false;
       const pop = el.querySelector(".jtpop"),
         box = el.querySelector(".fbox");
       if (pop && box && pop.getBoundingClientRect().bottom > Math.min(box.getBoundingClientRect().bottom, innerHeight) - 8) pop.classList.add("up");
-      putGoals(el.querySelector("#an-h"), L.g || (S ? goalsOf(S) : null));
     };
     draw();
     const sub = () => (el.isConnected ? draw() : liveSubs.delete(sub));
@@ -7247,13 +7281,13 @@ async function confirmaLink(auth) {
       if (tbv) {
         if (tbv.dataset.tbv !== vista) {
           vista = tbv.dataset.tbv;
-          draw();
+          draw(true);
         }
         return;
       }
       if (e.target.closest("[data-jds]")) {
         toggleJogo(j.id);
-        draw();
+        draw(true);
         starPop(el.querySelector(".jdtop"), !!starredOf(j.id));
         const fz = el.querySelector("[data-fzan]");
         if (fz) fz.classList.add("fvin");
@@ -7262,11 +7296,11 @@ async function confirmaLink(auth) {
       if (e.target.closest("[data-tgopen]")) {
         tgOpen = !tgOpen;
         tgAnim = tgOpen;
-        return draw();
+        return draw(true);
       }
       if (tgOpen && !e.target.closest(".jtpop")) {
         tgOpen = false;
-        draw();
+        draw(true);
       }
       const tg = e.target.closest("[data-tg]");
       if (tg) {
@@ -7279,14 +7313,14 @@ async function confirmaLink(auth) {
         delete r.tag;
         persist();
         renderTabs();
-        draw();
+        draw(true);
         if (novo) starPop(el.querySelector(".jdtop"), true);
         return;
       }
       if (e.target.closest("[data-tgnew]")) {
         const n0 = (state.tags || []).length;
         editTag(null, () => {
-          draw();
+          draw(true);
           if ((state.tags || []).length > n0) {
             const x = el.querySelector(`[data-tg="${state.tags[state.tags.length - 1].id}"]`);
             if (x) {
@@ -7987,6 +8021,7 @@ async function confirmaLink(auth) {
         if (box.ctrlHtml === h) return;
         box.innerHTML = h;
         box.ctrlHtml = h;
+        box.remendo = null;
       };
       if (!rows || !tabPronto) poe(`<div class="empty">Carregando ${aba === "times" ? (sel ? "seleções" : "times") : aba === "tab" ? "tabela" : "jogos"}...</div>`);
       else if (aba === "tab") {
@@ -8000,7 +8035,7 @@ async function confirmaLink(auth) {
           col
             ? { k: ".tbr > *", id: x => [...x.parentElement.children].indexOf(x) + "|" + (x.parentElement.dataset.tid || "h"), enter: "translateX(14px)", leave: "translateX(10px)", out: 120, max: 600, moves: 400 }
             : { n: ".tblv", tid: x => x.closest(".tbr").dataset.tid, nms: 450, up: true },
-          () => (box.innerHTML = tabHtml())
+          () => remenda(box, tabHtml())
         );
         grupoCabe(box);
         const ck = box.querySelector(".ck");
@@ -9296,10 +9331,9 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         cellI("Tags", "tag", tagIds(d).length ? tagsFull(d, 18) : "", "Nenhuma", true);
       fixGrid(g);
       const hd = el.querySelector("#an-h");
-      hd.innerHTML = anHeader(d, r, LV);
+      MV.run(hd, { n: ".ang", nms: 450, up: true }, () => remenda(hd, anHeader(d, r, LV), GL));
       hd.classList.toggle("jdlive", !!(LV && LV.live));
-      putGoals(hd, GL);
-      el.querySelector("#an-v").innerHTML = seguro(() => venueHtml(VN, jv)) + (jv ? seguro(() => tvHtml(jv.id)) : "");
+      remenda(el.querySelector("#an-v"), seguro(() => venueHtml(VN, jv)) + (jv ? seguro(() => tvHtml(jv.id)) : ""));
       el.querySelector("#an-f").innerHTML = anFoot(d, r);
     };
     let VN = null;
