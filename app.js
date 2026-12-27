@@ -6630,7 +6630,7 @@ async function confirmaLink(auth) {
   function jogosHtml(day, qq, rowFn, mode) {
     loadJogos();
     rowFn = rowFn || jogoRow;
-    const q = normTeam(qq || "");
+    const q = buscaNorm(qq);
     const cov = coveredSlugs();
     // Busca: próximos jogos do time (ou da competição) a partir de hoje, separados por dia
     if (q && mode !== "live") {
@@ -7138,6 +7138,7 @@ async function confirmaLink(auth) {
       },
       contraste = (a, b) => (Math.max(luz(a), luz(b)) + 0.05) / (Math.min(luz(a), luz(b)) + 0.05),
       claro = () => document.documentElement.getAttribute("data-theme") === "light";
+    const COR = { 2052: "FFD200,C8102E", 5323: "1D3FBF,B89C5C", 7119: "FFC72C,0A0C0B", 7138: "1F4FBF,D7263D", 9693: "E4002B,6B7280", 15515: "DD0000,FFFFFF", 17689: "1F55D6,E4002B", 17757: "FF8C00,1F4FD6", 17760: "FB5503,1D3FBF", 131375: "E30613,FFD200", 133171: "950948,F2A900", 790: "FE3502,FFFFFF", 7123: "2B45D4,FFD200", 7128: "8754B0,FFFFFF", 7129: "FFE100,1F4FD6", 7135: "FFFFFF,111418", 7525: "1F4FFF,FFFFFF", 7530: "FFE100,111418", 8365: "FFD100,111418", 15107: "E4002B,FFFFFF", 20912: "0079FF,FFFFFF", 21575: "FFFFFF,D71920", 7102: "1450C8,111418", 7115: "B7193F,1F3C88", 7476: "FFE100,111418", 7477: "A5002C,FFFFFF", 21361: "82007D,D4AF37", 817: "FFD800,1F4FD6", 929: "1C4FE0,FFFFFF", 2276: "FFD800,111418", 8346: "FFFFFF,193B67", 22022: "E4002B,FFD200" };
     function cores(c) {
       const t = claro(),
         fundo = t ? "ffffff" : "0b0c0f",
@@ -7382,7 +7383,7 @@ async function confirmaLink(auth) {
       const e = escalados(S);
       if (e) c.e = e;
       if (S.keyEvents && S.keyEvents.length) c.lances = lancesDe(S);
-      (((S.header || {}).competitions || [{}])[0].competitors || []).forEach(x => x.team && (c.cor[x.homeAway === "home" ? "h" : "a"] = [x.team.color, x.team.alternateColor]));
+      (((S.header || {}).competitions || [{}])[0].competitors || []).forEach(x => x.team && (c.cor[x.homeAway === "home" ? "h" : "a"] = COR[x.team.id] ? COR[x.team.id].split(",") : [x.team.color, x.team.alternateColor]));
       if (e) goleiros(c.j);
     }
     function abre(j, el, draw) {
@@ -7638,8 +7639,8 @@ async function confirmaLink(auth) {
       a = String(c.abbreviation || "");
     let m = n.match(/(?:^|\s-\s)group\s+([a-z0-9]+)$/i) || a.match(/(?:^|\s-\s)group\s+([a-z0-9]+)$/i);
     if (m) return "Grupo " + m[1].toUpperCase();
-    if (/east/i.test(n)) return "Conferência Leste";
-    if (/west/i.test(n)) return "Conferência Oeste";
+    if (/east/i.test(n)) return /region/i.test(n) ? "Região Leste" : "Conferência Leste";
+    if (/west/i.test(n)) return /region/i.test(n) ? "Região Oeste" : "Conferência Oeste";
     if (/league phase/i.test(n)) return varios ? "Fase de liga" : "";
     return varios ? n : "";
   }
@@ -7760,7 +7761,8 @@ async function confirmaLink(auth) {
     [/^bra\.|^conmebol\./, ["Vitórias", "Saldo de gols", "Gols marcados", "Confronto direto"]],
     [/^uefa\./, ["Saldo de gols", "Gols marcados", "Gols fora de casa", "Vitórias"]],
     [/^usa\.|^mex\./, ["Vitórias", "Saldo de gols", "Gols marcados"]],
-    [/^fifa\./, ["Saldo de gols", "Gols marcados", "Confronto direto"]]
+    [/^fifa\./, ["Saldo de gols", "Gols marcados", "Confronto direto"]],
+    [/^afc\./, ["Saldo de gols", "Gols marcados", "Vitórias"]]
   ];
   const desempateDe = sl => ((DESEMPATE.find(x => x[0].test(sl)) || [0, ["Saldo de gols", "Gols marcados"]])[1]);
 
@@ -8577,11 +8579,11 @@ async function confirmaLink(auth) {
 
   // Países dos estádios em português; cidade só ganha o nome em português quando ele é tradicional, sem mudar a grafia dos outros
   const LUGAR_PT = {
-    England: "Inglaterra", Spain: "Espanha", Italy: "Itália", Germany: "Alemanha", France: "França", Brazil: "Brasil", Netherlands: "Holanda", Holland: "Holanda", Belgium: "Bélgica", Scotland: "Escócia", Wales: "País de Gales", Ireland: "Irlanda", "Northern Ireland": "Irlanda do Norte", "Republic of Ireland": "Irlanda", Switzerland: "Suíça", Austria: "Áustria", "Czech Republic": "República Tcheca", Czechia: "República Tcheca", Slovakia: "Eslováquia", Poland: "Polônia", Ukraine: "Ucrânia", Russia: "Rússia", Turkey: "Turquia", "Türkiye": "Turquia", Turkiye: "Turquia", Greece: "Grécia", Croatia: "Croácia", Serbia: "Sérvia", Romania: "Romênia", Hungary: "Hungria", Denmark: "Dinamarca", Norway: "Noruega", Sweden: "Suécia", Finland: "Finlândia", Iceland: "Islândia", Cyprus: "Chipre", Azerbaijan: "Azerbaijão", Kazakhstan: "Cazaquistão", Bulgaria: "Bulgária", Slovenia: "Eslovênia", "Bosnia and Herzegovina": "Bósnia e Herzegovina", Albania: "Albânia", Moldova: "Moldávia", Georgia: "Geórgia", Armenia: "Armênia", Belarus: "Bielorrússia", Monaco: "Mônaco", "North Macedonia": "Macedônia do Norte", Montenegro: "Montenegro", Kosovo: "Kosovo", Luxembourg: "Luxemburgo", Malta: "Malta", Lithuania: "Lituânia", Latvia: "Letônia", Estonia: "Estônia", Uruguay: "Uruguai", Paraguay: "Paraguai", Colombia: "Colômbia", Ecuador: "Equador", Bolivia: "Bolívia", Mexico: "México", USA: "Estados Unidos", "United States": "Estados Unidos", Canada: "Canadá", "Saudi Arabia": "Arábia Saudita", Qatar: "Catar", "United Arab Emirates": "Emirados Árabes Unidos", Japan: "Japão", "South Korea": "Coreia do Sul", Morocco: "Marrocos", Egypt: "Egito", "South Africa": "África do Sul", Algeria: "Argélia", Tunisia: "Tunísia"
+    England: "Inglaterra", Spain: "Espanha", Italy: "Itália", Germany: "Alemanha", France: "França", Brazil: "Brasil", Netherlands: "Holanda", Holland: "Holanda", Belgium: "Bélgica", Scotland: "Escócia", Wales: "País de Gales", Ireland: "Irlanda", "Northern Ireland": "Irlanda do Norte", "Republic of Ireland": "Irlanda", Switzerland: "Suíça", Austria: "Áustria", "Czech Republic": "República Tcheca", Czechia: "República Tcheca", Slovakia: "Eslováquia", Poland: "Polônia", Ukraine: "Ucrânia", Russia: "Rússia", Turkey: "Turquia", "Türkiye": "Turquia", Turkiye: "Turquia", Greece: "Grécia", Croatia: "Croácia", Serbia: "Sérvia", Romania: "Romênia", Hungary: "Hungria", Denmark: "Dinamarca", Norway: "Noruega", Sweden: "Suécia", Finland: "Finlândia", Iceland: "Islândia", Cyprus: "Chipre", Azerbaijan: "Azerbaijão", Kazakhstan: "Cazaquistão", Bulgaria: "Bulgária", Slovenia: "Eslovênia", "Bosnia and Herzegovina": "Bósnia e Herzegovina", Albania: "Albânia", Moldova: "Moldávia", Georgia: "Geórgia", Armenia: "Armênia", Belarus: "Bielorrússia", Monaco: "Mônaco", "North Macedonia": "Macedônia do Norte", Montenegro: "Montenegro", Kosovo: "Kosovo", Luxembourg: "Luxemburgo", Malta: "Malta", Lithuania: "Lituânia", Latvia: "Letônia", Estonia: "Estônia", Uruguay: "Uruguai", Paraguay: "Paraguai", Colombia: "Colômbia", Ecuador: "Equador", Bolivia: "Bolívia", Mexico: "México", USA: "Estados Unidos", "United States": "Estados Unidos", Canada: "Canadá", "Saudi Arabia": "Arábia Saudita", Qatar: "Catar", "United Arab Emirates": "Emirados Árabes Unidos", Japan: "Japão", "South Korea": "Coreia do Sul", Morocco: "Marrocos", Egypt: "Egito", "South Africa": "África do Sul", Algeria: "Argélia", Tunisia: "Tunísia", China: "China", Australia: "Austrália", Thailand: "Tailândia", Malaysia: "Malásia", Vietnam: "Vietnã", Uzbekistan: "Uzbequistão", Iran: "Irã", Iraq: "Iraque", Oman: "Omã"
   };
 
   const CIDADE_PT = {
-    London: "Londres", Edinburgh: "Edimburgo", Milano: "Milão", Firenze: "Florença", Genova: "Gênova", Napoli: "Nápoles", Torino: "Turim", Venezia: "Veneza", Padova: "Pádua", Mantova: "Mântua", Bergamo: "Bérgamo", Bologna: "Bolonha", Modena: "Módena", München: "Munique", Köln: "Colônia", Berlin: "Berlim", Hamburg: "Hamburgo", Hannover: "Hanôver", Nürnberg: "Nuremberg", Marseille: "Marselha", Strasbourg: "Estrasburgo", Monaco: "Mônaco", Sevilla: "Sevilha", València: "Valência", Zaragoza: "Saragoça", Cádiz: "Cádis", "Palma de Mallorca": "Palma de Maiorca", Amsterdam: "Amsterdã", Rotterdam: "Roterdã", "Den Haag": "Haia", Antwerpen: "Antuérpia", Brugge: "Bruges", Gent: "Gante", Leuven: "Lovaina", København: "Copenhague", Praha: "Praga", Salzburg: "Salzburgo", Athens: "Atenas", Piraeus: "Pireu", Thessaloniki: "Salônica", İstanbul: "Istambul", București: "Bucareste", Beograd: "Belgrado", Budapest: "Budapeste", Nicosia: "Nicósia", Paphos: "Pafos", Pretoria: "Pretória", Tokyo: "Tóquio", Kyoto: "Quioto", "New York City": "Nova York", "Andorra la Vella": "Andorra-a-Velha", California: "Califórnia", Florida: "Flórida", Pennsylvania: "Pensilvânia", "North Carolina": "Carolina do Norte", "New Jersey": "Nova Jersey", Georgia: "Geórgia", "District of Columbia": "Distrito de Colúmbia"
+    London: "Londres", Edinburgh: "Edimburgo", Milano: "Milão", Firenze: "Florença", Genova: "Gênova", Napoli: "Nápoles", Torino: "Turim", Venezia: "Veneza", Padova: "Pádua", Mantova: "Mântua", Bergamo: "Bérgamo", Bologna: "Bolonha", Modena: "Módena", München: "Munique", Köln: "Colônia", Berlin: "Berlim", Hamburg: "Hamburgo", Hannover: "Hanôver", Nürnberg: "Nuremberg", Marseille: "Marselha", Strasbourg: "Estrasburgo", Monaco: "Mônaco", Sevilla: "Sevilha", València: "Valência", Zaragoza: "Saragoça", Cádiz: "Cádis", "Palma de Mallorca": "Palma de Maiorca", Amsterdam: "Amsterdã", Rotterdam: "Roterdã", "Den Haag": "Haia", Antwerpen: "Antuérpia", Brugge: "Bruges", Gent: "Gante", Leuven: "Lovaina", København: "Copenhague", Praha: "Praga", Salzburg: "Salzburgo", Athens: "Atenas", Piraeus: "Pireu", Thessaloniki: "Salônica", İstanbul: "Istambul", București: "Bucareste", Beograd: "Belgrado", Budapest: "Budapeste", Nicosia: "Nicósia", Paphos: "Pafos", Pretoria: "Pretória", Tokyo: "Tóquio", Beijing: "Pequim", Shanghai: "Xangai", Hanoi: "Hanói", Tehran: "Teerã", Baghdad: "Bagdá", Bangkok: "Bangcoc", Muscat: "Mascate", Kyoto: "Quioto", "New York City": "Nova York", "Andorra la Vella": "Andorra-a-Velha", California: "Califórnia", Florida: "Flórida", Pennsylvania: "Pensilvânia", "North Carolina": "Carolina do Norte", "New Jersey": "Nova Jersey", Georgia: "Geórgia", "District of Columbia": "Distrito de Colúmbia"
   };
 
   function cidadePt(c) {
@@ -9264,7 +9266,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     "bra.3": "Brasileirão Série C",
     "bra.4": "Brasileirão Série D",
     "bra.copa_do_nordeste": "Copa do Nordeste",
-    "gre.1": "Super League"
+    "gre.1": "Super League",
+    "afc.champions": "AFC Champions League Elite"
   };
   ESPN_LEAGUES.forEach(l => SOFA_COMP[l[0]] && (l[1] = SOFA_COMP[l[0]]));
 
@@ -10129,7 +10132,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
             const e = ESPN_LEAGUES.find(x => x[0] === sl);
             return { slug: sl, nome: e ? e[1] : sl, logo: e ? e[3] : "" };
           });
-      const nq = normTeam(q);
+      const nq = buscaNorm(q);
       const seg = `<div class="seg3 seg2 cpseg" style="--i:${tab === "t" ? 1 : 0}"><span class="k3" style="--i:${tab === "t" ? 1 : 0}"></span><button type="button" data-tab="c" class="${tab === "c" ? "on" : ""}">Competições</button><button type="button" data-tab="t" class="${tab === "t" ? "on" : ""}">Equipes</button></div>`;
       // Blocos de três por linha, com o escudo em destaque
       const card = (attr, val, on, logo, name, sl) => `<button class="fvb${on ? " on" : ""}${selOn ? " selm" : ""}${sl ? " sel" : ""}" type="button" ${attr}="${escapeHtml(val)}"><span class="fvck">${icon("check", 13)}</span><span class="fvst">${STAR(on)}</span><span class="fvlg">${logo}</span><small>${escapeHtml(name)}</small></button>`;
@@ -10144,7 +10147,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
         return (c && c.name) || ligaNome(l.slug) || l.nome;
       };
       const sortedLigas = ligas.slice().sort((a, b) => compCmp(a.slug, b.slug));
-      const nqc = normTeam(qc);
+      const nqc = buscaNorm(qc);
       const ligasVis = nqc ? sortedLigas.filter(l => buscaBate(cname(l) + " " + (l.pais || "") + " " + (l.nome || ""), qc)) : sortedLigas;
       // Favoritas no topo, num bloco próprio (como "Seus times"); depois as outras
       const ccard = l => card("data-fc", l.slug, fc.includes(l.slug), compLogo(compRowOf(l.slug), 44), cname(l), selC.has(l.slug));
@@ -10447,7 +10450,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
           .join("")}</div>`;
         foot.innerHTML = `<button class="btn p" id="cp-add" type="button">${icon("plus", 18)}Adicionar competição</button>`;
       } else {
-        const nq = normTeam(q);
+        const nq = buscaNorm(q);
         const list = state.teams
           .filter(t => !isTbd(t.name) && (!nq || buscaBate(t.name, q)))
           .slice()
