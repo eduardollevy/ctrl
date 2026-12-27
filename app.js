@@ -6209,13 +6209,25 @@ async function confirmaLink(auth) {
       const q = /^(\d+)'?(?:\+(\d+))?/.exec(t) || [0, 0, 0];
       return Number(q[1]) + (Number(q[2]) || 0) / 100;
     };
+  const GOLSV = {};
+  async function golsServidor(ids) {
+    if (!supabase || !ids.length) return false;
+    const r = await withTimeout(supabase.from("jogos_gols").select("jogo_id,marcas").in("jogo_id", ids), 8000);
+    let novo = false;
+    ((r && r.data) || []).forEach(x => {
+      if (JSON.stringify(GOLSV[x.jogo_id]) === JSON.stringify(x.marcas)) return;
+      GOLSV[x.jogo_id] = x.marcas;
+      novo = true;
+    });
+    return novo;
+  }
   function marcasGol(j, L) {
     const r = {};
     ["h", "a"].forEach(l => {
       const n = Number(L[l + "s"] || 0),
         g = ((L.g && L.g[l]) || []).flatMap(x => x.m.map(t => ({ n: x.n, t }))).sort((a, b) => minGol(a.t) - minGol(b.t)),
-        db = (Array.isArray(j.gols) ? j.gols : []).filter(x => x[0] === l).map(x => ({ n: "", t: String(x[1]) }));
-      r[l] = g.length >= n ? g.slice(0, n) : db.length === n ? db : g.concat(((L.pv && L.pv[l]) || []).slice(g.length - n).map(t => ({ n: "", t })));
+        [db, sv] = [j.gols, GOLSV[j.id]].map(q => (Array.isArray(q) ? q : []).filter(x => x[0] === l).map(x => ({ n: "", t: String(x[1]) })));
+      r[l] = g.length >= n ? g.slice(0, n) : db.length === n ? db : sv.length === n ? sv : g.concat(((L.pv && L.pv[l]) || []).slice(g.length - n).map(t => ({ n: "", t })));
     });
     return r;
   }
@@ -6252,7 +6264,8 @@ async function confirmaLink(auth) {
   function buscaGols() {
     if (document.hidden || !state || !isOnline() || !vendoPlacar()) return;
     const hoje = todayIso(),
-      ontem = addDays(hoje, -1);
+      ontem = addDays(hoje, -1),
+      sem = [];
     JOGOS.forEach(j => {
       const L = LIVE[j.id];
       if (!L || !j.slug || L.state === "pre" || (j.data !== hoje && j.data !== ontem) || qtGols(L.g) >= totalGols(L)) return;
@@ -6261,10 +6274,14 @@ async function confirmaLink(auth) {
       if (Date.now() - b.t < (b.vez > 15 ? 60000 : 4000)) return;
       b.t = Date.now();
       b.vez++;
+      if (faltaBola(j)) sem.push(j.id);
       summaryOf(j, true)
         .then(S => poeGols(j, S) && semDedo(mostraPlacar, "placar"))
         .catch(() => {});
     });
+    golsServidor(sem)
+      .then(novo => novo && semDedo(mostraPlacar, "placar"))
+      .catch(() => {});
   }
   setInterval(buscaGols, 4000);
 
@@ -6915,7 +6932,8 @@ async function confirmaLink(auth) {
     if (j.data <= todayIso() && (jst(j).state !== "pre" || PX.perto(j)) && !(c && c.ok)) esp.push(summaryOf(j));
     if (esp.length) {
       abrindoJogo = true;
-      const fim = () => (faltaBola(j) ? withTimeout(summaryOf(j).then(S => poeGols(j, S)), 2500).then(go, go) : go());
+      const espera = p => p.then(() => faltaBola(j) && Promise.reject()),
+        fim = () => (faltaBola(j) ? withTimeout(Promise.any([espera(golsServidor([j.id])), espera(summaryOf(j).then(S => poeGols(j, S)))]), 2500).then(go, go) : go());
       withTimeout(Promise.allSettled(esp), 1200).then(fim, fim);
     } else go();
   }
