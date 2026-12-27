@@ -4261,7 +4261,22 @@ async function confirmaLink(auth) {
   }
 
 
+  let abriuEm = -1e9;
+  const telaTopo = () => [...byId("layer").children].filter(x => !x.classList.contains("out")).pop();
+  window.addEventListener(
+    "click",
+    e => {
+      if (!e.isTrusted || performance.now() - abriuEm > (isDesk() ? 250 : 500)) return;
+      const v = e.target.closest && e.target.closest("[data-close]"),
+        t = telaTopo();
+      if (v && t && t.contains(v)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true
+  );
   function openFull(html) {
+    abriuEm = performance.now();
     const el = document.createElement("div");
     el.className = "full";
     el.innerHTML = `<div class="fbox">${html}</div><i class="borda" aria-hidden="true"></i>`;
@@ -6922,9 +6937,11 @@ async function confirmaLink(auth) {
   function openGame(id) {
     const j = JOGOS.find(x => x.id === id);
     if (!j || abrindoJogo) return;
+    const em = telaTopo(),
+      ab = currentTab;
     const go = () => {
       abrindoJogo = false;
-      openJogo(id);
+      if (telaTopo() === em && currentTab === ab) openJogo(id);
     };
     const c = SUMM[j.id],
       esp = PX.prepara(j);
@@ -7527,8 +7544,9 @@ async function confirmaLink(auth) {
     return { abre, prepara, perto };
   })();
   function openJogo(id) {
-    const j = JOGOS.find(x => x.id === id);
-    if (!j) return;
+    const j = JOGOS.find(x => x.id === id),
+      t = telaTopo();
+    if (!j || (t && t._jogo === id)) return;
     let S = null,
       stop = null,
       tgOpen = false,
@@ -7537,6 +7555,7 @@ async function confirmaLink(auth) {
       px = null;
     const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
+    el._jogo = id;
     const draw = toque => {
       if (!el.isConnected) return;
       const L = jst(j);
