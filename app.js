@@ -7170,10 +7170,10 @@ async function confirmaLink(auth) {
       const n = (HIST[k] = { l: c ? c.l : null, t: Date.now(), p: null }),
         ids = `in.(${j.mandante_id},${j.visitante_id})`,
         ini = [desde("uefa.champions", j.data), j.data.slice(0, 4) + "-01-01"].sort()[0];
-      n.p = withTimeout(supabase.from("jogos").select("*").or(`mandante_id.${ids},visitante_id.${ids}`).gte("data", ini).lt("inicio", j.inicio).not("gols_m", "is", null).order("inicio", { ascending: false }).range(0, 299), 15000)
+      n.p = withTimeout(supabase.from("jogos").select("*").or(`mandante_id.${ids},visitante_id.${ids}`).gte("data", ini).lte("inicio", new Date().toISOString()).not("gols_m", "is", null).order("inicio", { ascending: false }).range(0, 299), 15000)
         .then(r => {
           if (r.error || !r.data) throw r.error;
-          n.l = r.data.filter(x => /FULL_TIME|FINAL/.test(x.status || "") && x.data >= desde(x.slug, j.data) && x.gols_v !== null);
+          n.l = r.data.filter(x => /FULL_TIME|FINAL/.test(x.status || "") && desde(x.slug, x.data) === desde(x.slug, j.data) && x.gols_v !== null);
         })
         .catch(() => (n.t = 0))
         .finally(() => {
@@ -7315,11 +7315,12 @@ async function confirmaLink(auth) {
     }
     const RECS = [["geral", "Competição"], ["mando", "Casa e fora"], ["u10", "Últimos 10"], ["u5", "Últimos 5"]],
       MANDOS = [["todos", "Todos os jogos"], ["casa", "Em casa"], ["fora", "Fora de casa"]],
-      deTime = (j, l) => ((HIST[chaveH(j)] || {}).l || []).filter(x => x.mandante_id === idT(j, l) || x.visitante_id === idT(j, l));
+      deTime = (j, l) => ((HIST[chaveH(j)] || {}).l || []).filter(x => x.mandante_id === idT(j, l) || x.visitante_id === idT(j, l)),
+      antes = (j, l) => deTime(j, l).filter(x => x.inicio < j.inicio && aVista(x));
     function medias(c) {
       const j = c.j,
         T = { h: deTime(j, "h"), a: deTime(j, "a") },
-        hist = T.h.concat(T.a).some(aVista) ? memo(c, "hist", [c.hl, c.hm, c.hc, c.tudo, HIST[chaveH(j)].t], () => historia(c)) : "";
+        hist = ambos(l => antes(j, l).length).some(Boolean) ? memo(c, "hist", [c.hl, c.hm, c.hc, c.tudo, HIST[chaveH(j)].t], () => historia(c)) : "";
       for (const l in T) T[l] = T[l].filter(x => x.slug === j.slug).map(x => visto(x, idT(j, l)));
       c.recs = [];
       if (!T.h.length || !T.a.length) return hist ? ["", "", hist] : null;
@@ -7356,7 +7357,7 @@ async function confirmaLink(auth) {
     }
     function historia(c) {
       const j = c.j,
-        T = { h: deTime(j, "h").filter(aVista), a: deTime(j, "a").filter(aVista) },
+        T = { h: antes(j, "h"), a: antes(j, "a") },
         tem = ["h", "a"].filter(l => T[l].length),
         q = tem.includes(c.hl) ? c.hl : tem[0],
         cs = [...new Set(T[q].map(x => x.slug))].sort((a, b) => ligaNome(a).localeCompare(ligaNome(b))),
