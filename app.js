@@ -7212,7 +7212,7 @@ async function confirmaLink(auth) {
         c = (PRES[j.id] = PRES[j.id] || { p: [], t: 0, vazio: 0, fim: 0 }),
         passou = Date.now() - c.t;
       if (c.ocupado) return c.ocupado;
-      if (c.sofa || L.state === "pre" || document.hidden || !isOnline()) return null;
+      if (L.state === "pre" || document.hidden || !isOnline()) return null;
       if (L.state === "post" ? c.fim > 1 || (c.fim === 1 && passou < 600000) : c.t && passou < (c.vazio > 5 ? 120000 : L.ht ? 300000 : 30000)) return null;
       c.t = Date.now();
       if (L.state === "post") c.fim = Date.now() - Date.parse(j.inicio) > 10800000 ? 2 : c.fim + 1;
@@ -7227,8 +7227,7 @@ async function confirmaLink(auth) {
             })
           ),
         nossa = () => (supabase ? withTimeout(supabase.from("jogos_pressao").select("p").eq("jogo_id", j.id).maybeSingle(), 15000).then(r => ((r.data && r.data.p) || []).map(x => ({ m: x[0], v: x[1] }))) : Promise.resolve([]));
-      const quadro = () => (supabase && c.sofa === undefined ? withTimeout(supabase.from("jogos_sofa").select("evento").eq("jogo_id", j.id).maybeSingle(), 15000).then(r => r.error || (c.sofa = (r.data && r.data.evento) || "")).catch(() => null) : Promise.resolve());
-      return (c.ocupado = quadro().then(() => c.sofa ? c.p : c.nossa ? nossa() : espn().catch(() => []).then(p => (p.length ? p : nossa().then(q => ((c.nossa = q.length > 0), q)))))
+      return (c.ocupado = (c.nossa ? nossa() : espn().catch(() => []).then(p => (p.length ? p : nossa().then(q => ((c.nossa = q.length > 0), q)))))
         .then(p => {
           c.vazio = p.length ? 0 : c.vazio + 1;
           if (p.length) c.p = p;
@@ -7293,8 +7292,7 @@ async function confirmaLink(auth) {
     function grafico(c) {
       const j = c.j,
         L = jst(j),
-        { p, sofa } = PRES[j.id] || { p: [] };
-      if (L.state !== "pre" && sofa) return `<div class="pxk pxpres pxsofa"><iframe src="https://widgets.sofascore.com/embed/attackMomentum?id=${sofa}&widgetTheme=${claro() ? "light" : "dark"}" title="Pressão minuto a minuto: ${escapeHtml(j.mandante)} e ${escapeHtml(j.visitante)}" referrerpolicy="strict-origin-when-cross-origin" scrolling="no"></iframe></div>`;
+        p = (PRES[j.id] || { p: [] }).p;
       if (L.state === "pre" || !p.length) return "";
       return memo(c, "pres", [L.state, L.g, p, c.cor, claro()], () => {
         const W = 360,
