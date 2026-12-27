@@ -7385,7 +7385,7 @@ async function confirmaLink(auth) {
       bola = (p, m) => `<span class="pxjg"><b class="num">${escapeHtml(p.num)}</b>${marcas(m, p)}<em>${duas(p.n)}</em></span>`,
       meio = (e, l, m, c) => `<div class="pxt ${l}" style="--tc:#${c[0]};--tn:#${c[1]}">${(l === "a" ? e.a.linhas.slice().reverse() : e.h.linhas).map(q => `<div class="pxl">${(l === "h" ? q.slice().reverse() : q).map(p => bola(p, m)).join("")}</div>`).join("")}</div>`,
       escudos = (j, k, cur) => `<div class="seg3 seg2 pxsg" role="tablist" style="--i:${cur === "h" ? 0 : 1}"><span class="k3" style="--i:${cur === "h" ? 0 : 1}"></span>${ambos(l => `<button type="button" role="tab" aria-selected="${l === cur}" data-px="${k}:${l}" class="${l === cur ? "on" : ""}" aria-label="${escapeHtml(nomeT(j, l))}" title="${escapeHtml(nomeT(j, l))}">${cr(j, l)}</button>`).join("")}</div>`,
-      seletor = (k, o, v, rot) => `<label class="ljab nsw"><span>${escapeHtml((o.find(x => x[0] === v) || o[0])[1])}</span>${icon("down", 16)}${nsel(k, [["", o]], v, rot)}</label>`;
+      seletor = (k, o, v, rot) => o.length < 2 ? `<span class="pxun">${escapeHtml(o[0][1])}</span>` : `<label class="ljab nsw"><span>${escapeHtml((o.find(x => x[0] === v) || o[0])[1])}</span>${icon("down", 16)}${nsel(k, [["", o]], v, rot)}</label>`;
     const tecnico = (j, l) => {
       const salvo = (JOGOS.find(x => x.id === j.id) || j)[l === "h" ? "tecnico_m" : "tecnico_v"];
       if (salvo !== null && salvo !== undefined) return salvo;
@@ -7465,7 +7465,11 @@ async function confirmaLink(auth) {
       for (const l in T) T[l] = T[l].filter(x => x.slug === j.slug).map(x => visto(x, idT(j, l)));
       c.recs = [];
       if (!T.h.length || !T.a.length) return hist ? ["", "", hist] : null;
-      c.recs = RECS.filter(r => recorta(T.h, r[0], true).length && recorta(T.a, r[0], false).length);
+      c.recs = RECS.filter(r => {
+        const h = recorta(T.h, r[0], true).length,
+          a = recorta(T.a, r[0], false).length;
+        return r[0] === "geral" || (h && a && (h < T.h.length || a < T.a.length));
+      });
       const vale = c.recs.some(r => r[0] === c.rec) ? c.rec : "geral",
         D = { h: recorta(T.h, vale, true), a: recorta(T.a, vale, false) },
         R = (nome, f, ruim, cm) => {
@@ -7503,9 +7507,14 @@ async function confirmaLink(auth) {
         q = tem.includes(c.hl) ? c.hl : tem[0],
         cs = [...new Set(T[q].map(x => x.slug))].sort((a, b) => ligaNome(a).localeCompare(ligaNome(b))),
         k = cs.includes(c.hc) ? c.hc : "",
-        l = T[q].filter(x => (!k || x.slug === k) && (c.hm === "todos" || (x.mandante_id === idT(j, q)) === (c.hm === "casa")));
+        base = T[q].filter(x => !k || x.slug === k),
+        doMando = m => base.filter(x => m === "todos" || (x.mandante_id === idT(j, q)) === (m === "casa")),
+        ms = MANDOS.filter(m => m[0] === "todos" || (doMando(m[0]).length && doMando(m[0]).length < base.length)),
+        hm = ms.some(m => m[0] === c.hm) ? c.hm : "todos",
+        l = doMando(hm),
+        filtros = (ms.length > 1 ? seletor("hm", ms, hm, "Mando") : "") + (cs.length > 1 ? seletor("hc", [["", "Todas as competições"], ...cs.map(x => [x, ligaNome(x)])], k, "Competição") : "");
       mergeJogos(l.filter(x => !JOGOS.some(y => y.id === x.id)));
-      return `<div class="pxst pxhi"><span class="fk">Histórico</span>${tem.length > 1 ? escudos(j, "hl", q) : so(j, q)}<div class="pxfl">${seletor("hm", MANDOS, c.hm, "Mando")}${cs.length > 1 ? seletor("hc", [["", "Todas as competições"], ...cs.map(x => [x, ligaNome(x)])], k, "Competição") : ""}</div><div class="pxhl"><div class="pxhg">${(c.tudo ? l : l.slice(0, 5)).map(x => jogoRow(x, true, "", true).replace("data-jd=", "data-jgo=").replace('class="jglg"', `class="jglg" role="button" tabindex="0" data-cmp="${escapeHtml(x.slug)}" aria-label="Ver jogos de ${escapeHtml(ligaNome(x.slug))}"`).replace(/<button class="jgstar".*?<\/button>/s, "")).join("")}</div>${l.length > 5 ? `<button class="rkmore" type="button" data-px="tudo:1">${c.tudo ? "Ver menos" : "Ver mais"}</button>` : ""}</div></div>`;
+      return `<div class="pxst pxhi"><span class="fk">Histórico</span>${tem.length > 1 ? escudos(j, "hl", q) : so(j, q)}${filtros ? `<div class="pxfl">${filtros}</div>` : ""}<div class="pxhl"><div class="pxhg">${(c.tudo ? l : l.slice(0, 5)).map(x => jogoRow(x, true, "", true).replace("data-jd=", "data-jgo=").replace('class="jglg"', `class="jglg" role="button" tabindex="0" data-cmp="${escapeHtml(x.slug)}" aria-label="Ver jogos de ${escapeHtml(ligaNome(x.slug))}"`).replace(/<button class="jgstar".*?<\/button>/s, "")).join("")}</div>${l.length > 5 ? `<button class="rkmore" type="button" data-px="tudo:1">${c.tudo ? "Ver menos" : "Ver mais"}</button>` : ""}</div></div>`;
     }
     const abas = c => `<div class="pjd pxab">${[["jogo", "Jogo"], ["est", "Retrospecto"]].map(x => `<button class="tf${c.aba === x[0] ? " on" : ""}" type="button" data-px="aba:${x[0]}">${x[1]}</button>`).join("")}${c.aba === "est" && c.recs.length ? seletor("rec", c.recs, c.recs.some(r => r[0] === c.rec) ? c.rec : "geral", "Período das médias e dos gols") : ""}</div>`;
     function monta(c, p) {

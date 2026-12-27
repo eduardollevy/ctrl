@@ -7781,7 +7781,8 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .q4{background:color-mix(in srgb,var(--acc) 36%,transparent)}
 .q5{background:color-mix(in srgb,var(--acc) 21%,transparent)}
 .pxtl2 b:not([class*=" q"]){background:color-mix(in srgb,var(--text) 6%,transparent)}
-.pxab .ljab{margin-left:auto;font-size:13px;font-weight:600;white-space:nowrap}
+.pxab .ljab,.pxab .pxun{margin-left:auto;font-size:13px;font-weight:600;white-space:nowrap}
+.pxab .pxun{color:var(--muted)}
 .pxsg{margin:8px 0 10px}
 .pxsg button{display:grid;place-items:center}
 .pxsg .crest{--s:20px !important}
