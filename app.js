@@ -7175,7 +7175,7 @@ async function confirmaLink(auth) {
       const n = (HIST[k] = { l: c ? c.l : null, t: Date.now(), p: null }),
         ids = `in.(${j.mandante_id},${j.visitante_id})`,
         ini = [desde("uefa.champions", j.data), j.data.slice(0, 4) + "-01-01"].sort()[0];
-      n.p = withTimeout(supabase.from("jogos").select("*").or(`mandante_id.${ids},visitante_id.${ids}`).gte("data", ini).lte("inicio", new Date().toISOString()).not("gols_m", "is", null).order("inicio", { ascending: false }).range(0, 299), 15000)
+      n.p = withTimeout(supabase.from("jogos").select("*").or(`mandante_id.${ids},visitante_id.${ids}`).gte("data", ini).lt("inicio", new Date(Math.min(Date.now(), Date.parse(j.inicio) || Date.now())).toISOString()).not("gols_m", "is", null).order("inicio", { ascending: false }).range(0, 299), 15000)
         .then(r => {
           if (r.error || !r.data) throw r.error;
           n.l = r.data.filter(x => !OCULTAS.has(x.slug) && /FULL_TIME|FINAL/.test(x.status || "") && desde(x.slug, x.data) === desde(x.slug, j.data) && x.gols_v !== null);
@@ -7272,6 +7272,8 @@ async function confirmaLink(auth) {
       escudos = (j, k, cur) => `<div class="seg3 seg2 pxsg" role="tablist" style="--i:${cur === "h" ? 0 : 1}"><span class="k3" style="--i:${cur === "h" ? 0 : 1}"></span>${ambos(l => `<button type="button" role="tab" aria-selected="${l === cur}" data-px="${k}:${l}" class="${l === cur ? "on" : ""}" aria-label="${escapeHtml(nomeT(j, l))}" title="${escapeHtml(nomeT(j, l))}">${cr(j, l)}</button>`).join("")}</div>`,
       seletor = (k, o, v, rot) => `<label class="ljab nsw"><span>${escapeHtml((o.find(x => x[0] === v) || o[0])[1])}</span>${icon("down", 16)}${nsel(k, [["", o]], v, rot)}</label>`;
     const tecnico = (j, l) => {
+      const salvo = (JOGOS.find(x => x.id === j.id) || j)[l === "h" ? "tecnico_m" : "tecnico_v"];
+      if (salvo !== null && salvo !== undefined) return salvo;
       const t = TIMES[idT(j, l)] || {};
       return (t.tecnico_desde && j.data < t.tecnico_desde ? t.tecnico_ant : t.tecnico) || "";
     };
@@ -7321,7 +7323,7 @@ async function confirmaLink(auth) {
     const RECS = [["geral", "Competição"], ["mando", "Casa e fora"], ["u10", "Últimos 10"], ["u5", "Últimos 5"]],
       MANDOS = [["todos", "Todos os jogos"], ["casa", "Em casa"], ["fora", "Fora de casa"]],
       deTime = (j, l) => ((HIST[chaveH(j)] || {}).l || []).filter(x => x.mandante_id === idT(j, l) || x.visitante_id === idT(j, l)),
-      antes = (j, l) => deTime(j, l).filter(x => x.inicio < j.inicio && aVista(x));
+      antes = (j, l) => deTime(j, l).filter(x => (j.data < "2027-01-01" ? x.data >= "2026-12-01" : aVista(x)));
     function medias(c) {
       const j = c.j,
         T = { h: deTime(j, "h"), a: deTime(j, "a") },
