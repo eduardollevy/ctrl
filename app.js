@@ -5508,6 +5508,7 @@ async function confirmaLink(auth) {
   // ===== Jogos (tabela jogos no Supabase, atualizada todo dia às 4h) =====
   let JOGOS = [],
     LIGAS = [],
+    OCULTAS = new Set(),
     jogosAt = 0,
     jogosLoading = false;
   try {
@@ -5847,13 +5848,16 @@ async function confirmaLink(auth) {
           localStorage.setItem("ctrl.times", JSON.stringify(TIMES));
         } catch (e) {}
       }
+      if (!b.error && b.data) {
+        OCULTAS = new Set(b.data.filter(l => l.ativo === false).map(l => l.slug));
+        LIGAS = b.data.filter(l => l.ativo !== false);
+      }
       if (rows) JOGOS = mostra(rows.concat(FAR.filter(j => j.data > hi), JOGOS.filter(j => j.data < lo)));
       if (rows) pastWeeks[ws0] = pastWeeks[lo] = 2;
       setTimeout(() => loadFar(force), 1500);
       setTimeout(aquecerTabelas, 4000);
       // A busca de times no Sofascore pelo celular foi desligada: o Sofascore recusa os pedidos vindos do app.
       // O vínculo fica na tabela jogos_times, feito fora do app.
-      if (!b.error && b.data) LIGAS = b.data;
       jogosAt = Date.now();
       const nm = sofaNames();
       const lp = limparCompsRemovidas();
@@ -7173,7 +7177,7 @@ async function confirmaLink(auth) {
       n.p = withTimeout(supabase.from("jogos").select("*").or(`mandante_id.${ids},visitante_id.${ids}`).gte("data", ini).lte("inicio", new Date().toISOString()).not("gols_m", "is", null).order("inicio", { ascending: false }).range(0, 299), 15000)
         .then(r => {
           if (r.error || !r.data) throw r.error;
-          n.l = r.data.filter(x => /FULL_TIME|FINAL/.test(x.status || "") && desde(x.slug, x.data) === desde(x.slug, j.data) && x.gols_v !== null);
+          n.l = r.data.filter(x => !OCULTAS.has(x.slug) && /FULL_TIME|FINAL/.test(x.status || "") && desde(x.slug, x.data) === desde(x.slug, j.data) && x.gols_v !== null);
         })
         .catch(() => (n.t = 0))
         .finally(() => {
@@ -7579,7 +7583,7 @@ async function confirmaLink(auth) {
   // Resultados: do mais recente ao mais antigo.
   const anoIni = () => (todayIso() >= "2027-01-01" ? 2027 : 2026),
     aVista = j => j.data >= (anoIni() === 2027 ? "2027-01-01" : "2026-12-01"),
-    mostra = l => l && l.filter(aVista);
+    mostra = l => l && l.filter(j => aVista(j) && !OCULTAS.has(j.slug));
   const DUPLA_PAIS = ["Inglaterra", "Espanha", "Itália", "Alemanha", "França", "Portugal", "Holanda", "Bélgica", "Escócia", "Grécia", "Turquia", "Arábia Saudita", "Áustria", "Suíça", "Dinamarca", "Polônia", "Ucrânia", "Rússia", "Croácia", "Sérvia", "República Tcheca", "Israel", "Chipre", "Catar", "Emirados Árabes Unidos", "Egito", "Marrocos", "Austrália"];
   function temporadaDupla(sl) {
     if (/^uefa\.(champions|europa|europa\.conf|wchampions)$/.test(sl) || /^(mex|jpn)\.1$/.test(sl)) return true;
