@@ -5181,8 +5181,8 @@ async function confirmaLink(auth) {
     return `<span class="crest cl" style="--s:${s}px">${first ? `<img${claro ? ` class="lgd"` : ""} src="${escapeHtml(first)}" alt="" referrerpolicy="no-referrer"${src && alt ? ` data-alt="${escapeHtml(alt)}"` : ""} data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">${claro ? `<img class="lgl" src="${escapeHtml(claro)}" alt="" referrerpolicy="no-referrer" onerror="ctrlLgErr(this)">` : ""}` : fb}</span>`;
   }
 
-  function stackTeams(h, a) {
-    return `<span class="agst"><span>${crest(h, 24)}<em>${escapeHtml(h || "")}</em></span><span>${crest(a, 24)}<em>${escapeHtml(a || "")}</em></span></span>`;
+  function stackTeams(h, a, rh, ra) {
+    return `<span class="agst"><span>${crest(h, 24)}<em>${escapeHtml(h || "")}</em>${redsHtml(rh)}</span><span>${crest(a, 24)}<em>${escapeHtml(a || "")}</em>${redsHtml(ra)}</span></span>`;
   }
 
   function betRow(b) {
@@ -5414,7 +5414,7 @@ async function confirmaLink(auth) {
     const h = n(L.hs !== undefined && L.hs !== "" ? L.hs : j.gols_m),
       a = n(L.as !== undefined && L.as !== "" ? L.as : j.gols_v);
     if (L.state === "pre" || h === "" || a === "") return null;
-    return { h, a, lv: L.state === "in" };
+    return { h, a, lv: L.state === "in", rh: redsHtml(L.hr), ra: redsHtml(L.ar) };
   }
 
   function blockHtml(r, mode) {
@@ -5422,8 +5422,8 @@ async function confirmaLink(auth) {
     const p = agPlacar(r);
     const sc = v => (p ? `<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(v)}</b>` : "");
     if (mode === "mini")
-      return `<button class="agk mini" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${tagIcos(r, 12)}</span><span class="agm">${crest(r.home, 18)}${crest(r.away, 18)}</span>${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>` : ""}</button>`;
-    return `<button class="agk" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${mode === "full" && !horaAberta(jogoOfRow(r)) ? ` – ${hhmm(endOf(r))}` : ""}${tagIcos(r, 14)}</span><span class="agtm">${crest(r.home, 18)}<span>${escapeHtml(r.home)}</span>${sc(p && p.h)}</span><span class="agtm">${crest(r.away, 18)}<span>${escapeHtml(r.away)}</span>${sc(p && p.a)}</span><span class="agc">${escapeHtml(r.champ || "")}</span></button>`;
+      return `<button class="agk mini" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${tagIcos(r, 12)}</span><span class="agm">${crest(r.home, 18)}${crest(r.away, 18)}</span>${p ? `<span class="agrs">${p.rh}<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>${p.ra}</span>` : ""}</button>`;
+    return `<button class="agk" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${mode === "full" && !horaAberta(jogoOfRow(r)) ? ` – ${hhmm(endOf(r))}` : ""}${tagIcos(r, 14)}</span><span class="agtm">${crest(r.home, 18)}<span>${escapeHtml(r.home)}</span>${p ? p.rh : ""}${sc(p && p.h)}</span><span class="agtm">${crest(r.away, 18)}<span>${escapeHtml(r.away)}</span>${p ? p.ra : ""}${sc(p && p.a)}</span><span class="agc">${escapeHtml(r.champ || "")}</span></button>`;
   }
 
   function groupHtml(g, compact, big, small) {
@@ -5434,11 +5434,11 @@ async function confirmaLink(auth) {
     const pairs = big
       ? g.map(r => {
           const p = agPlacar(r);
-          return `<span class="pr prr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}<span>${escapeHtml(r.home)}</span>${p ? `<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(p.h)} x ${escapeHtml(p.a)}</b>` : "<i>x</i>"}${crest(r.away, z)}<span>${escapeHtml(r.away)}</span>${tagIcos(r, 14)}</span>`;
+          return `<span class="pr prr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}<span>${escapeHtml(r.home)}</span>${p ? `<span class="agrs">${p.rh}<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(p.h)} x ${escapeHtml(p.a)}</b>${p.ra}</span>` : "<i>x</i>"}${crest(r.away, z)}<span>${escapeHtml(r.away)}</span>${tagIcos(r, 14)}</span>`;
         }).join("")
       : g.map(r => {
           const p = agPlacar(r);
-          return `<span class="pr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}${crest(r.away, z)}${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>` : ""}</span>`;
+          return `<span class="pr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}${crest(r.away, z)}${p ? `<span class="agrs">${p.rh}<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>${p.ra}</span>` : ""}</span>`;
         }).join("");
     if (compact) return `<button class="agk grpk mini" type="button" data-g="${ids}"><span class="agt num">${horaRow(g[0], hhmm(s))}</span><span class="agn">${g.length} jogos</span><span class="agps col">${pairs}</span></button>`;
     return `<button class="agk grpk${big ? " big" : ""}" type="button" data-g="${ids}"><span class="agt num">${horaRow(g[0], hhmm(s))}<em>${g.length} jogos</em></span><span class="agps">${pairs}</span><span class="agc">${escapeHtml(champs.length === 1 ? champs[0] : "Vários campeonatos")}</span></button>`;
@@ -5517,7 +5517,7 @@ async function confirmaLink(auth) {
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const tm = j ? jogoTime(j, true) : `<span class="jghr">${escapeHtml(dt && r.date && r.date !== todayIso() ? r.date.slice(8, 10) + "/" + r.date.slice(5, 7) : horaRow(r, r.hora || ""))}</span>`;
     const pl = sc ? `<span class="jgsc agsc num${L.state === "in" ? " lv" : ""}"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : "";
-    return `<div class="agr${dt ? " agdt" : ""}" data-id="${r.id}"><span class="agrt num">${dt ? tm : escapeHtml(horaRow(r, r.hora || ""))}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away)}<b>${escapeHtml(r.home)} <i>x</i> ${escapeHtml(r.away)}</b></span><span class="agrg">${dt ? pl : ""}${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
+    return `<div class="agr${dt ? " agdt" : ""}" data-id="${r.id}"><span class="agrt num">${dt ? tm : escapeHtml(horaRow(r, r.hora || ""))}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away, sc && L.hr, sc && L.ar)}<b>${escapeHtml(r.home)}${sc ? redsHtml(L.hr) : ""} <i>x</i> ${escapeHtml(r.away)}${sc ? redsHtml(L.ar) : ""}</b></span><span class="agrg">${dt ? pl : ""}${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
   }
 
   // ===== Jogos (tabela jogos no Supabase, atualizada todo dia às 4h) =====
@@ -6322,13 +6322,13 @@ async function confirmaLink(auth) {
     return (d && (d.athletesInvolved || (d.participants || []).map(p => p && p.athlete).filter(Boolean))) || [];
   }
 
-  function redConta(d) {
+  function redConta(d, ev) {
     const ats = atsOf(d);
     if (!ats.length) return false;
-    return ats.some(x => RED_EM_CAMPO[String(x.id)] !== false);
+    return ats.some(x => RED_EM_CAMPO[ev + ":" + x.id] !== false);
   }
 
-  function marcaEmCampo(S) {
+  function marcaEmCampo(S, ev) {
     const det = ((S && S.header && S.header.competitions && S.header.competitions[0]) || {}).details || [];
     const ros = (S && S.rosters) || [];
     if (!ros.length) return det;
@@ -6337,7 +6337,7 @@ async function confirmaLink(auth) {
     det.forEach(d =>
       (d && d.redCard ? atsOf(d) : []).forEach(x => {
         const r = p[String(x.id)];
-        if (r) RED_EM_CAMPO[String(x.id)] = !!((r.starter || r.subbedIn) && !r.subbedOut);
+        if (r) RED_EM_CAMPO[ev + ":" + x.id] = !!((r.starter || r.subbedIn) && !r.subbedOut);
       })
     );
     return det;
@@ -6347,23 +6347,23 @@ async function confirmaLink(auth) {
 
   function confereVermelhos(sl, e, day) {
     const c = (e.competitions || [])[0];
-    const novos = ((c && c.details) || []).filter(d => d && d.redCard && atsOf(d).some(x => RED_EM_CAMPO[String(x.id)] === undefined && !redVisto.has(e.id + ":" + x.id)));
+    const novos = ((c && c.details) || []).filter(d => d && d.redCard && atsOf(d).some(x => RED_EM_CAMPO[e.id + ":" + x.id] === undefined && !redVisto.has(e.id + ":" + x.id)));
     if (!novos.length) return;
     novos.forEach(d => atsOf(d).forEach(x => redVisto.add(e.id + ":" + x.id)));
     espnJson(ESPN_SITE + sl + "/summary?event=" + e.id)
       .then(S => {
-        marcaEmCampo(S);
-        if (novos.some(d => !redConta(d))) {
+        marcaEmCampo(S, e.id);
+        if (novos.some(d => !redConta(d, e.id))) {
           liveAt[day] = 0;
           fetchScores(day, true).catch(() => {});
         }
       })
-      .catch(() => {});
+      .catch(() => novos.forEach(d => atsOf(d).forEach(x => redVisto.delete(e.id + ":" + x.id))));
   }
 
   // Placar da disputa de pênaltis (quando houver) e cartões vermelhos de cada time.
   // reds: lista de lances com redCard e o time (details do scoreboard) ou a contagem já pronta ({ h, a }).
-  function liveFrom(st, h, a, reds) {
+  function liveFrom(st, h, a, reds, ev) {
     const t = (st && st.type) || {};
     const sh = c => (c && c.shootoutScore !== undefined && c.shootoutScore !== null && c.shootoutScore !== "" ? String(c.shootoutScore) : "");
     const tid = c => String((c && c.team && c.team.id) || "");
@@ -6371,7 +6371,7 @@ async function confirmaLink(auth) {
       ar = 0;
     if (Array.isArray(reds))
       reds.forEach(d => {
-        if (!d || !d.redCard || !d.team || !redConta(d)) return;
+        if (!d || !d.redCard || !d.team || !redConta(d, ev)) return;
         const id = String(d.team.id || "");
         if (id && id === tid(h)) hr++;
         else if (id && id === tid(a)) ar++;
@@ -6477,8 +6477,13 @@ async function confirmaLink(auth) {
         confereVermelhos(slugs[i], e, day);
         const h = c.competitors.find(x => x.homeAway === "home"),
           a = c.competitors.find(x => x.homeAway === "away");
-        const v = liveFrom(e.status, h, a, c.details || []);
+        const v = liveFrom(e.status, h, a, c.details || [], e.id);
         const o = LIVE[e.id];
+        if (!(c.details || []).length && v.state !== "pre") {
+          const b = o || jst0(JOGOS.find(x => x.id === String(e.id)) || {});
+          v.hr = b.hr || 0;
+          v.ar = b.ar || 0;
+        }
         const r = RAPIDO[e.id];
         if (r && Date.now() - r.t < 60000 && !(o && o.state === "post" && r.state !== "post")) Object.assign(v, { state: r.state, clock: r.clock, det: r.det, ht: r.ht, nm: r.nm, hs: r.hs, as: r.as });
         v.g = melhorGols(v, [v.g, o && o.g]);
@@ -6635,6 +6640,12 @@ async function confirmaLink(auth) {
     sp0.forEach((x, i) => {
       if (!sp1[i]) return;
       if (x.className !== sp1[i].className) x.className = sp1[i].className;
+      const r0 = x.querySelector(".rcd"),
+        r1 = sp1[i].querySelector(".rcd");
+      if (!r1) return r0 && r0.remove();
+      if (r0) return r0.isEqualNode(r1) || r0.replaceWith(r1);
+      x.appendChild(r1);
+      MV.an(r1, [{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }], 300);
     });
     const s0 = row.querySelector(".jgsc"),
       s1 = n.querySelector(".jgsc");
@@ -6956,12 +6967,12 @@ async function confirmaLink(auth) {
   }
 
   // Cartões vermelhos do resumo da partida, só de quem estava em campo, com o time e o minuto
-  function vermelhosDe(S) {
+  function vermelhosDe(S, ev) {
     const comp = (((S && S.header) || {}).competitions || [])[0] || {},
       det = comp.details || [],
       ehVermelho = k => /red[- ]?card|yellow[- ]?red|second[- ]?yellow/.test(((k.type && (k.type.type || k.type.text)) || "").toLowerCase()),
       todos = det.length ? det : (S && S.keyEvents) || [],
-      l = todos.filter(d => d && (det.length ? d.redCard : ehVermelho(d)) && redConta(d)),
+      l = todos.filter(d => d && (det.length ? d.redCard : ehVermelho(d)) && redConta(d, ev)),
       hora = d => (d.clock && d.clock.displayValue) || "";
     return l
       .map(d => {
@@ -6971,8 +6982,8 @@ async function confirmaLink(auth) {
       .filter(x => x.l);
   }
 
-  function redsOf(S) {
-    const v = vermelhosDe(S);
+  function redsOf(S, ev) {
+    const v = vermelhosDe(S, ev);
     return { h: v.filter(x => x.l === "h").length, a: v.filter(x => x.l === "a").length };
   }
 
@@ -7025,8 +7036,8 @@ async function confirmaLink(auth) {
         const h = comp.competitors.find(x => x.homeAway === "home"),
           a = comp.competitors.find(x => x.homeAway === "away");
         const old = LIVE[j.id];
-        const det = marcaEmCampo(S);
-        const nv = liveFrom(comp.status, h, a, det.length ? det : redsOf(S));
+        const det = marcaEmCampo(S, j.id);
+        const nv = liveFrom(comp.status, h, a, det.length ? det : redsOf(S, j.id), j.id);
         const tot = x => Number(x.hs || 0) + Number(x.as || 0);
         const ord = x => ({ pre: 0, in: 1, post: 2 })[x.state] || 0;
         atras = !!old && (ord(nv) < ord(old) || (old.state !== "pre" && tot(nv) < tot(old)));
@@ -7528,7 +7539,7 @@ async function confirmaLink(auth) {
       const e = escalados(S);
       if (e) c.e = e;
       if (S.keyEvents && S.keyEvents.length) c.lances = lancesDe(S);
-      if (((S.header || {}).competitions || []).length) c.verm = vermelhosDe(S);
+      if (((S.header || {}).competitions || []).length) c.verm = vermelhosDe(S, c.j.id);
       (((S.header || {}).competitions || [{}])[0].competitors || []).forEach(x => x.team && (c.cor[x.homeAway === "home" ? "h" : "a"] = COR[x.team.id] ? COR[x.team.id].split(",") : [x.team.color, x.team.alternateColor]));
       if (e) goleiros(c.j);
     }
@@ -8404,7 +8415,7 @@ async function confirmaLink(auth) {
       const list = aba === "prox" ? fut : pas;
       const box = el.querySelector(".ljl");
       const vivaAntes = TAB_VIVAS.has(el);
-      if (aba === "tab" && rows && TAB_OPT.vivo) TAB_VIVAS.add(el);
+      if (rows && (aba === "tab" ? TAB_OPT.vivo : aba !== "times" && all.some(j => j.data === t0 && jst(j).state !== "post"))) TAB_VIVAS.add(el);
       else TAB_VIVAS.delete(el);
       const poe = h => {
         if (box.ctrlHtml === h) return;
@@ -8527,13 +8538,17 @@ async function confirmaLink(auth) {
       });
     const tabSub2 = () => {
       if (!el.isConnected) return liveSubs.delete(tabSub2);
-      if (aba !== "tab") return;
       const fim = JOGOS.filter(j => (o.tab ? j.slug === o.tab : o.filtro(j)) && j.data === todayIso() && jst(j).state === "post").length;
       if (fim !== tabSub2.fim) {
         if (tabSub2.fim !== undefined) pegaTabForca();
         tabSub2.fim = fim;
-      }
-      draw();
+        draw();
+      } else if (aba === "tab") draw();
+      if (aba !== "tab")
+        el.querySelectorAll(".ljl .jgr[data-jd]").forEach(r => {
+          const j = JOGOS.find(x => x.id === r.dataset.jd);
+          if (j) patchJogoRow(r, j);
+        });
     };
     const pegaTabForca = () => {
       if (o.tab) tabelaDe(o.tab, ano, dupla, true).depois.then(t => t && ((tabD = t), draw()));
