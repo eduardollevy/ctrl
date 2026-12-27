@@ -6955,21 +6955,25 @@ async function confirmaLink(auth) {
     } else go();
   }
 
-  // Cartões vermelhos pelos lances do resumo da partida (quando o cabeçalho não traz os detalhes)
-  function redsOf(S, h, a) {
-    const r = { h: 0, a: 0 };
-    const hid = String((h && h.team && h.team.id) || ""),
-      aid = String((a && a.team && a.team.id) || "");
-    ((S && S.keyEvents) || []).forEach(k => {
-      const tp = ((k.type && (k.type.type || k.type.text)) || "").toLowerCase();
-      if (!/red[- ]?card|yellow[- ]?red|second[- ]?yellow/.test(tp)) return;
-      const ats = (k.participants || []).map(p => p.athlete).filter(Boolean);
-      if (!ats.length || ats.every(x => RED_EM_CAMPO[String(x.id)] === false)) return;
-      const id = String((k.team && k.team.id) || "");
-      if (id && id === hid) r.h++;
-      else if (id && id === aid) r.a++;
-    });
-    return r;
+  // Cartões vermelhos do resumo da partida, só de quem estava em campo, com o time e o minuto
+  function vermelhosDe(S) {
+    const comp = (((S && S.header) || {}).competitions || [])[0] || {},
+      det = comp.details || [],
+      ehVermelho = k => /red[- ]?card|yellow[- ]?red|second[- ]?yellow/.test(((k.type && (k.type.type || k.type.text)) || "").toLowerCase()),
+      todos = det.length ? det : (S && S.keyEvents) || [],
+      l = todos.filter(d => d && (det.length ? d.redCard : ehVermelho(d)) && redConta(d)),
+      hora = d => (d.clock && d.clock.displayValue) || "";
+    return l
+      .map(d => {
+        const t = (comp.competitors || []).find(x => x.team && d.team && String(x.team.id) === String(d.team.id));
+        return { l: t ? (t.homeAway === "home" ? "h" : "a") : "", n: (atsOf(d)[0] || {}).displayName || "", t: hora(d), antes: todos.slice(todos.indexOf(d) + 1).some(x => x && x.scoringPlay && hora(x) === hora(d)) };
+      })
+      .filter(x => x.l);
+  }
+
+  function redsOf(S) {
+    const v = vermelhosDe(S);
+    return { h: v.filter(x => x.l === "h").length, a: v.filter(x => x.l === "a").length };
   }
 
   function goalsOf(S) {
@@ -7022,7 +7026,7 @@ async function confirmaLink(auth) {
           a = comp.competitors.find(x => x.homeAway === "away");
         const old = LIVE[j.id];
         const det = marcaEmCampo(S);
-        const nv = liveFrom(comp.status, h, a, det.length ? det : redsOf(S, h, a));
+        const nv = liveFrom(comp.status, h, a, det.length ? det : redsOf(S));
         const tot = x => Number(x.hs || 0) + Number(x.as || 0);
         const ord = x => ({ pre: 0, in: 1, post: 2 })[x.state] || 0;
         atras = !!old && (ord(nv) < ord(old) || (old.state !== "pre" && tot(nv) < tot(old)));
@@ -7411,9 +7415,10 @@ async function confirmaLink(auth) {
       const j = c.j,
         L = jst(j),
         p = (PRES[j.id] || { p: [] }).p,
-        mk = marcasGol(j, L);
+        mk = marcasGol(j, L),
+        vm = c.verm.filter(v => minGol(v.t));
       if (L.state === "pre" || !p.length) return "";
-      return memo(c, "pres", [L.state, mk, p, c.cor, claro()], () => {
+      return memo(c, "pres", [L.state, mk, vm, p, c.cor, claro()], () => {
         const W = 360,
           M = 60,
           k = cores(c.cor),
@@ -7426,9 +7431,27 @@ async function confirmaLink(auth) {
               i = p.findIndex(z => z.m >= v - 0.001);
             return ((i < 0 ? p.length - 1 : i) + 0.5) / n;
           },
-          gols = l => `<div class="pxgl ${l}">${mk[l].map(g => `<i style="left:${(onde(g.t) * 100).toFixed(1)}%" role="img" aria-label="${escapeHtml(["Gol", g.n, g.t].filter(Boolean).join(", "))}">${icGol(/contra/.test(g.t))}</i>`).join("")}</div>`,
+          lugar = (g, i) => {
+            const lim = g.map((_, a) => a).filter(a => a <= i).map(a => {
+              const op = g.map((_, b) => b).filter(b => b >= i).map(b => {
+                const p = g.slice(a, b + 1).reduce((t, x) => t + x.p, 0) / (b - a + 1);
+                return `${(p * 100).toFixed(1)}% + ${(i - (a + b) / 2) * 13}px`;
+              });
+              return `min(${op.join(",")})`;
+            });
+            return g.length > 1 ? `max(${lim.join(",")})` : (g[i].p * 100).toFixed(1) + "%";
+          },
+          lances = l => {
+            const m = mk[l]
+                .map(g => ({ g, p: onde(g.t), o: 1, rot: "Gol", ic: icGol(/contra/.test(g.t)) }))
+                .concat(vm.filter(v => v.l === l).map(v => ({ g: v, p: onde(v.t), o: v.antes ? 0 : 2, rot: "Cartão vermelho", ic: '<span class="pxc v"></span>' })))
+                .sort((a, b) => a.p - b.p || a.o - b.o),
+              grupos = [];
+            m.forEach((x, i) => (i && x.p - m[i - 1].p < 0.15 ? grupos[grupos.length - 1].push(x) : grupos.push([x])));
+            return `<div class="pxgl ${l}">${grupos.map(g => g.map((x, i) => `<i style="left:${lugar(g, i)}" role="img" aria-label="${escapeHtml([x.rot, x.g.n, x.g.t].filter(Boolean).join(", "))}">${x.ic}</i>`).join("")).join("")}</div>`;
+          },
           faixa = s => `M0 ${M}` + p.map((z, i) => `V${(M - ((z.v * s > 0 ? z.v : 0) / 100) * M).toFixed(1)}H${x(i + 1).toFixed(2)}`).join("") + `V${M}Z`;
-        return `<div class="pxk pxpres"><div class="pxpg" style="--ch:#${k.h[0]};--ca:#${k.a[0]}"><div class="pxpe">${cr(j, "h")}${cr(j, "a")}</div><div>${gols("h")}<svg class="pxpr" viewBox="0 0 ${W} ${M * 2}" preserveAspectRatio="none" role="img" aria-label="Pressão minuto a minuto: ${escapeHtml(j.mandante)} em cima, ${escapeHtml(j.visitante)} embaixo"><path class="pz t" d="M${x(md).toFixed(1)} 0V${M * 2}"/><path class="ph" d="${faixa(1)}"/><path class="pa" d="${faixa(-1)}"/><path class="pz" d="M0 ${M}H${W}"/></svg>${gols("a")}</div></div></div>`;
+        return `<div class="pxk pxpres"><div class="pxpg" style="--ch:#${k.h[0]};--ca:#${k.a[0]}"><div class="pxpe">${cr(j, "h")}${cr(j, "a")}</div><div>${lances("h")}<svg class="pxpr" viewBox="0 0 ${W} ${M * 2}" preserveAspectRatio="none" role="img" aria-label="Pressão minuto a minuto: ${escapeHtml(j.mandante)} em cima, ${escapeHtml(j.visitante)} embaixo"><path class="pz t" d="M${x(md).toFixed(1)} 0V${M * 2}"/><path class="ph" d="${faixa(1)}"/><path class="pa" d="${faixa(-1)}"/><path class="pz" d="M0 ${M}H${W}"/></svg>${lances("a")}</div></div></div>`;
       });
     }
     const RECS = [["geral", "Competição"], ["mando", "Casa e fora"], ["u10", "Últimos 10"], ["u5", "Últimos 5"]],
@@ -7496,11 +7519,12 @@ async function confirmaLink(auth) {
       const e = escalados(S);
       if (e) c.e = e;
       if (S.keyEvents && S.keyEvents.length) c.lances = lancesDe(S);
+      if (((S.header || {}).competitions || []).length) c.verm = vermelhosDe(S);
       (((S.header || {}).competitions || [{}])[0].competitors || []).forEach(x => x.team && (c.cor[x.homeAway === "home" ? "h" : "a"] = COR[x.team.id] ? COR[x.team.id].split(",") : [x.team.color, x.team.alternateColor]));
       if (e) goleiros(c.j);
     }
     function abre(j, el, draw) {
-      const c = { j, el, draw, aba: "jogo", lado: "h", res: "h", hl: "h", rec: "geral", hm: "todos", hc: "", tudo: false, recs: RECS, memo: {}, e: null, lances: {}, cor: { h: [], a: [] } },
+      const c = { j, el, draw, aba: "jogo", lado: "h", res: "h", hl: "h", rec: "geral", hm: "todos", hc: "", tudo: false, recs: RECS, memo: {}, e: null, lances: {}, verm: [], cor: { h: [], a: [] } },
         anda = (q, de, para) => {
           const x = el.querySelector(q);
           if (!x || de === para) return;

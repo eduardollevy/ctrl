@@ -7754,7 +7754,7 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .pxjg .pxm{position:absolute;left:calc(50% + 9px);top:-5px;padding:1px 3px;border-radius:9px;background:var(--bg);gap:2px;z-index:2}
 .pxm{display:inline-flex;align-items:center;gap:4px;flex:none}
 .pxm i{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-size:11px;font-weight:600}
-.pxc{width:8px;height:11px;border-radius:2px;background:#f4c20d}.pxc.v{background:var(--neg)}
+.pxc{width:8px;height:11px;border-radius:2px;background:#f4c20d}.pxc.v{background:#d7262e}
 .pxs{color:var(--neg)}.pxe{color:var(--ic)}
 .pxu{list-style:none;margin:0;padding:0}
 .pxu li{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;min-width:0}
