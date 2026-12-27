@@ -4447,8 +4447,198 @@ async function confirmaLink(auth) {
     } catch (e) {}
   }
 
+  const mouseMQ = window.matchMedia("(hover:hover) and (pointer:fine)");
+  let menuAberto = null;
+
+  function abreMenu(ancora, cls, html, tecla) {
+    if (menuAberto) menuAberto.fecha(true);
+    const o = document.createElement("div");
+    o.className = "mnf";
+    o.innerHTML = `<div class="mnp ${cls}">${html}</div>`;
+    document.body.appendChild(o);
+    const p = o.firstElementChild,
+      m = {
+        p,
+        fecha(ja) {
+          if (menuAberto !== m) return;
+          menuAberto = null;
+          document.removeEventListener("keydown", tc, true);
+          window.removeEventListener("resize", some);
+          o.classList.add("out");
+          setTimeout(() => o.remove(), ja ? 0 : 180);
+        }
+      },
+      some = () => m.fecha(true),
+      tc = e => {
+        if (e.key === "Escape" || e.key === "Tab") m.fecha();
+        else if (e.ctrlKey || e.metaKey || !tecla(e, m)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      },
+      vivo = ancora && ancora.isConnected && ancora.getClientRects().length,
+      a = vivo ? ancora.getBoundingClientRect() : { left: innerWidth / 2, right: innerWidth / 2, top: innerHeight / 3, bottom: innerHeight / 3, width: 0 },
+      pai = vivo && ancora.parentElement.getBoundingClientRect(),
+      meio = pai ? (pai.left + pai.right) / 2 + 1 : 0,
+      M = 12,
+      G = 6;
+    if (cls === "mns") p.style.minWidth = Math.min(Math.max(a.width, 200), 420) + "px";
+    const alto = Math.min(p.offsetHeight, 440),
+      baixo = innerHeight - a.bottom - G - M,
+      cima = a.top - G - M,
+      sobe = baixo < alto && cima > baixo,
+      w = p.offsetWidth,
+      dir = a.left + w > innerWidth - M || (vivo && a.width < w && (a.left + a.right) / 2 > meio),
+      h = Math.min(alto, Math.max(sobe ? cima : baixo, 160)),
+      x = Math.max(M, Math.min(dir ? a.right - w : a.left, innerWidth - M - w)),
+      y = Math.max(M, Math.min(sobe ? a.top - G - h : a.bottom + G, innerHeight - M - h));
+    p.style.cssText += `;left:${x}px;top:${y}px;max-height:${h}px;transform-origin:${dir ? "right" : "left"} ${sobe ? "bottom" : "top"}`;
+    o.addEventListener("pointerdown", e => e.stopPropagation());
+    o.addEventListener("click", e => {
+      e.stopPropagation();
+      if (e.target === o) m.fecha();
+    });
+    o.addEventListener("contextmenu", e => e.preventDefault());
+    document.addEventListener("keydown", tc, true);
+    window.addEventListener("resize", some);
+    menuAberto = m;
+    return m;
+  }
+
+  function menuSelecao(s) {
+    const ops = [...s.options].filter(x => !x.disabled),
+      item = x => {
+        const i = ops.indexOf(x);
+        return i < 0 ? "" : `<button class="mni${x.selected ? " on" : ""}" type="button" role="option" aria-selected="${x.selected}" tabindex="-1" data-i="${i}">${x.selected ? icon("check", 17) : "<i></i>"}<span>${escapeHtml(x.textContent)}</span></button>`;
+      },
+      html = [...s.children].map(x => (x.tagName === "OPTGROUP" ? `<div class="mnh">${escapeHtml(x.label)}</div>${[...x.children].map(item).join("")}` : item(x))).join(""),
+      chave = s.dataset.ns,
+      dono = s.closest("label") || s;
+    let foco = ops.findIndex(x => x.selected),
+      txt = "",
+      txtT = 0;
+    const m = abreMenu(dono, "mns", `<div class="mnl" role="listbox" aria-label="${escapeHtml(s.getAttribute("aria-label") || "")}">${html}</div>`, (e, mn) => {
+      const n = ops.length;
+      if (e.key === "ArrowDown") vai(Math.min(n - 1, foco + 1));
+      else if (e.key === "ArrowUp") vai(Math.max(0, foco - 1));
+      else if (e.key === "Home") vai(0);
+      else if (e.key === "End") vai(n - 1);
+      else if (e.key === "Enter" || (e.key === " " && !txt)) foco >= 0 ? escolhe(foco) : mn.fecha();
+      else if (e.key.length === 1) {
+        clearTimeout(txtT);
+        txtT = setTimeout(() => (txt = ""), 700);
+        txt += e.key;
+        const i = ops.findIndex(x => semAcento(x.textContent).startsWith(semAcento(txt)));
+        if (i >= 0) vai(i);
+      } else return false;
+      return true;
+    });
+    const lista = m.p.firstElementChild,
+      bs = [...m.p.querySelectorAll(".mni")],
+      vai = i => {
+        foco = i;
+        bs.forEach((b, k) => b.classList.toggle("fo", k === i));
+        bs[i].scrollIntoView({ block: "nearest" });
+      },
+      escolhe = i => {
+        const v = ops[i].value,
+          alvo = s.isConnected ? s : [...document.querySelectorAll(`.nsel[data-ns="${chave}"]`)].pop();
+        m.fecha();
+        if (!alvo || alvo.value === v) return;
+        alvo.value = v;
+        alvo.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+    if (foco > 0) lista.scrollTop = bs[foco].offsetTop - lista.clientHeight / 2 + bs[foco].offsetHeight / 2;
+    lista.addEventListener("pointermove", e => {
+      const b = e.target.closest(".mni");
+      if (b && Number(b.dataset.i) !== foco) {
+        foco = Number(b.dataset.i);
+        bs.forEach(x => x.classList.toggle("fo", x === b));
+      }
+    });
+    lista.addEventListener("click", e => {
+      const b = e.target.closest(".mni");
+      if (b) escolhe(Number(b.dataset.i));
+    });
+  }
+  const semAcento = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  document.addEventListener(
+    "mousedown",
+    e => {
+      const s = e.target.closest && e.target.closest("select");
+      if (!s || !mouseMQ.matches) return;
+      e.preventDefault();
+      if (e.button === 0 && !s.disabled) menuSelecao(s);
+    },
+    true
+  );
+  document.addEventListener(
+    "keydown",
+    e => {
+      const s = e.target.closest && e.target.closest("select");
+      if (!s || menuAberto || !mouseMQ.matches || !["Enter", " ", "ArrowDown", "ArrowUp", "F4"].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      menuSelecao(s);
+    },
+    true
+  );
+
+  function calendario(cur, cb) {
+    let dia = cur || todayIso(),
+      mes = dia.slice(0, 7);
+    const mudaMes = n => {
+        const d = new Date(mes + "-15T12:00");
+        d.setMonth(d.getMonth() + n);
+        mes = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+        pinta(n);
+      },
+      anda = n => {
+        dia = addDays(dia, n);
+        const de = mes;
+        mes = dia.slice(0, 7);
+        pinta(mes === de ? 0 : n);
+      },
+      grade = () => {
+        const ini = new Date(mes + "-01T12:00"),
+          vazio = (ini.getDay() + 6) % 7,
+          n = new Date(ini.getFullYear(), ini.getMonth() + 1, 0).getDate();
+        return `<div class="cldh"><b>${MONTHS[ini.getMonth()].replace(/^./, x => x.toUpperCase())} de ${ini.getFullYear()}</b><button type="button" class="ib flat" data-cm="-1" aria-label="Mês anterior">${icon("left", 20)}</button><button type="button" class="ib flat" data-cm="1" aria-label="Próximo mês">${icon("right", 20)}</button></div><div class="cldg cldw">${DOW.map(x => `<span>${x}</span>`).join("")}</div><div class="cldg cldd">${"<span></span>".repeat(vazio)}${[...Array(n)]
+          .map((_, i) => {
+            const d = mes + "-" + String(i + 1).padStart(2, "0");
+            return `<button type="button" class="num${d === dia ? " on" : ""}${d === todayIso() ? " hoje" : ""}" data-cd="${d}">${i + 1}</button>`;
+          })
+          .join("")}${"<span></span>".repeat(42 - vazio - n)}</div>`;
+      },
+      bt = toqueEl && toqueEl.closest && toqueEl.closest("button,[role=button],.hj"),
+      m = abreMenu(bt, "cld", grade(), e => {
+        const p = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+        if (p) anda(p);
+        else if (e.key === "PageUp" || e.key === "PageDown") mudaMes(e.key === "PageUp" ? -1 : 1);
+        else if (e.key === "Enter") pega(dia);
+        else return false;
+        return true;
+      }),
+      pega = d => {
+        m.fecha();
+        cb(d);
+      },
+      pinta = n => {
+        m.p.innerHTML = grade();
+        if (n) m.p.querySelector(".cldd").classList.add(n > 0 ? "slL" : "slR");
+      };
+    m.p.setAttribute("role", "group");
+    m.p.setAttribute("aria-label", "Calendário");
+    m.p.addEventListener("click", e => {
+      const s = e.target.closest("[data-cm]"),
+        d = e.target.closest("[data-cd]");
+      if (s) mudaMes(Number(s.dataset.cm));
+      if (d) pega(d.dataset.cd);
+    });
+  }
+
   function pickDate(cur, cb) {
-    return dataNativa(cur, cb);
+    return mouseMQ.matches ? calendario(cur, cb) : dataNativa(cur, cb);
   }
 
   function topBar(mid, right) {
@@ -5805,6 +5995,7 @@ async function confirmaLink(auth) {
         pastWeeks[ws] = rows ? 2 : 0;
         mergeJogos(rows);
         if (currentTab === "jogos") renderJogos();
+        if (rows && currentTab === "analises") renderAnalises();
       })
       .catch(() => (pastWeeks[ws] = 0));
     return true;
@@ -6343,22 +6534,27 @@ async function confirmaLink(auth) {
     return det;
   }
 
-  const redVisto = new Set();
+  const redVisto = {},
+    qtVerm = det => det.filter(d => d && d.redCard).length;
 
-  function confereVermelhos(sl, e, day) {
-    const c = (e.competitions || [])[0];
-    const novos = ((c && c.details) || []).filter(d => d && d.redCard && atsOf(d).some(x => RED_EM_CAMPO[e.id + ":" + x.id] === undefined && !redVisto.has(e.id + ":" + x.id)));
-    if (!novos.length) return;
-    novos.forEach(d => atsOf(d).forEach(x => redVisto.add(e.id + ":" + x.id)));
+  function confereVermelhos(sl, e) {
+    const c = (e.competitions || [])[0],
+      n = qtVerm((c && c.details) || []),
+      o = LIVE[e.id];
+    if (!n || (o && o.rn === n) || Date.now() - (redVisto[e.id] || 0) < 60000) return;
+    redVisto[e.id] = Date.now();
     espnJson(ESPN_SITE + sl + "/summary?event=" + e.id)
       .then(S => {
-        marcaEmCampo(S, e.id);
-        if (novos.some(d => !redConta(d, e.id))) {
-          liveAt[day] = 0;
-          fetchScores(day, true).catch(() => {});
-        }
+        const det = marcaEmCampo(S, e.id),
+          L = LIVE[e.id];
+        if (!L || !((S && S.rosters) || []).some(t => (t.roster || []).length) || qtVerm(det) !== n) return;
+        const v = redsOf(S, e.id),
+          muda = L.hr !== v.h || L.ar !== v.a;
+        Object.assign(L, { hr: v.h, ar: v.a, rn: n });
+        saveLive();
+        if (muda) semDedo(mostraPlacar, "placar");
       })
-      .catch(() => novos.forEach(d => atsOf(d).forEach(x => redVisto.delete(e.id + ":" + x.id))));
+      .catch(() => delete redVisto[e.id]);
   }
 
   // Placar da disputa de pênaltis (quando houver) e cartões vermelhos de cada time.
@@ -6454,42 +6650,60 @@ async function confirmaLink(auth) {
     if (pc) persist();
   }
 
+  const FIM_BANCO = /FINAL|FULL_TIME|POSTPONED|SUSPENDED|ABANDONED|CANCEL/i,
+    cheioAt = {},
+    atrasoAt = {},
+    diaNY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }),
+    diaEspn = j => (isNaN(Date.parse(j.inicio || "")) ? j.data : diaNY.format(new Date(j.inicio)));
+
+  function semResultado(j) {
+    const L = LIVE[j.id];
+    if ((L && L.state === "post") || FIM_BANCO.test(j.status || "")) return false;
+    if (L && L.state === "in") return true;
+    const t = Date.parse(j.inicio || "");
+    return isNaN(t) || t - Date.now() < 600000;
+  }
+  const faltaPlacar = d => JOGOS.some(j => j.data === d && semResultado(j));
+
   async function fetchScores(day, force) {
     if (!day || day > todayIso()) return;
-    const ttl = day === todayIso() ? 7000 : day === addDays(todayIso(), -1) ? 300000 : 6 * 3600000;
-    if (!force && liveAt[day] && Date.now() - liveAt[day] < ttl) return;
-    const jaTinha = !!liveAt[day];
-    liveAt[day] = Date.now();
-    const ds = day.replace(/-/g, "");
-    // Só as competições que têm jogo nesse dia (com muitas competições, evita dezenas de buscas à toa)
-    const cov = coveredSlugs(),
+    const hoje = todayIso(),
       agora = Date.now(),
-      ativo = j => {
+      ttl = day === hoje ? 7000 : faltaPlacar(day) ? 60000 : day === addDays(hoje, -1) ? 300000 : 6 * 3600000;
+    if (!force && liveAt[day] && agora - liveAt[day] < ttl) return;
+    liveAt[day] = agora;
+    const cov = coveredSlugs(),
+      tudo = day !== hoje || !cheioAt[day] || agora - cheioAt[day] > 300000,
+      busca = j => {
+        if (tudo) return true;
+        if (!semResultado(j)) return false;
         const L = LIVE[j.id];
-        if (L && L.state === "post") return false;
-        if (L && L.state === "in") return true;
-        const t = Date.parse(j.inicio || "");
-        return isNaN(t) || (t - agora < 600000 && agora - t < 4 * 3600000);
+        if ((L && L.state === "in") || !(agora - Date.parse(j.inicio || "") > 4 * 3600000)) return true;
+        if (agora - (atrasoAt[j.id] || 0) < 60000) return false;
+        atrasoAt[j.id] = agora;
+        return true;
       },
-      doDia = [...new Set(JOGOS.filter(j => j.data === day && (!jaTinha || day !== todayIso() || ativo(j))).map(j => j.slug))].filter(sl => cov.includes(sl));
-    const slugs = JOGOS.length ? doDia : cov;
-    if (!slugs.length) return;
-    const res = await Promise.all(slugs.map(sl => espnJson(ESPN_SITE + sl + "/scoreboard?dates=" + ds + (day === todayIso() ? "&_=" + Math.floor(Date.now() / 2000) : "")).catch(() => null)));
-    if (res.every(x => !x)) liveAt[day] = 0;
+      pares = JOGOS.length ? [...new Set(JOGOS.filter(j => j.data === day && cov.includes(j.slug) && busca(j)).map(j => j.slug + "|" + diaEspn(j)))].map(x => x.split("|")) : cov.map(sl => [sl, day]);
+    if (!pares.length) return;
+    if (tudo && JOGOS.length) cheioAt[day] = agora;
+    const slugs = pares.map(x => x[0]),
+      res = await Promise.all(pares.map(([sl, d]) => espnJson(ESPN_SITE + sl + "/scoreboard?dates=" + d.replace(/-/g, "") + (day === hoje ? "&_=" + Math.floor(Date.now() / 2000) : "")).catch(() => null)));
+    if (res.every(x => !x)) liveAt[day] = cheioAt[day] = 0;
     let ch = false;
     res.forEach((sb, i) =>
       ((sb && sb.events) || []).forEach(e => {
         const c = (e.competitions || [])[0];
         if (!c) return;
-        confereVermelhos(slugs[i], e, day);
         const h = c.competitors.find(x => x.homeAway === "home"),
           a = c.competitors.find(x => x.homeAway === "away");
         const v = liveFrom(e.status, h, a, c.details || [], e.id);
         const o = LIVE[e.id];
-        if (!(c.details || []).length && v.state !== "pre") {
+        const nv = qtVerm(c.details || []);
+        if (v.state !== "pre" && (!(c.details || []).length || (nv && o && o.rn === nv))) {
           const b = o || jst0(JOGOS.find(x => x.id === String(e.id)) || {});
           v.hr = b.hr || 0;
           v.ar = b.ar || 0;
+          v.rn = b.rn;
         }
         const r = RAPIDO[e.id];
         if (r && Date.now() - r.t < 60000 && !(o && o.state === "post" && r.state !== "post")) Object.assign(v, { state: r.state, clock: r.clock, det: r.det, ht: r.ht, nm: r.nm, hs: r.hs, as: r.as });
@@ -6502,6 +6716,7 @@ async function confirmaLink(auth) {
           LIVE[e.id] = marcaMudanca(v, o);
           ch = true;
         }
+        confereVermelhos(slugs[i], e);
       })
     );
     if (!ch) return;
@@ -6530,13 +6745,26 @@ async function confirmaLink(auth) {
     el.querySelector(".agbody").scrollTop = top;
   }
 
+  function placarAgenda() {
+    const hoje = todayIso(),
+      ws = weekStart(agDay || hoje);
+    (agView === "dia" ? [agDay || hoje] : [...Array(7)].map((_, i) => addDays(ws, i))).forEach(d => {
+      if (d > hoje) return;
+      ensurePast(d);
+      if (d === hoje || faltaPlacar(d)) fetchScores(d).catch(() => {});
+    });
+  }
+
   function tickScores() {
     if (document.hidden || !state) return;
-    if (currentTab === "jogos" && (jgDay === todayIso() || jgMode === "live")) fetchScores(todayIso(), true).catch(() => {});
-    if (currentTab === "jogos" && jgMode === "live") fetchScores(addDays(todayIso(), -1)).catch(() => {});
-    if (currentTab === "analises" || currentTab === "tv") fetchScores(todayIso(), true).catch(() => {});
+    const hoje = todayIso(),
+      ontem = addDays(hoje, -1);
     TAB_VIVAS.forEach(x => !x.isConnected && TAB_VIVAS.delete(x));
-    if (TAB_VIVAS.size) fetchScores(todayIso(), true).catch(() => {});
+    if (currentTab === "jogos" && jgMode !== "live" && jgDay < hoje && faltaPlacar(jgDay)) fetchScores(jgDay).catch(() => {});
+    if (vendoPlacar()) fetchScores(hoje, true).catch(() => {});
+    else if (Date.now() - (liveAt[hoje] || 0) > 30000) fetchScores(hoje).catch(() => {});
+    if (currentTab === "analises") placarAgenda();
+    if ((currentTab === "jogos" && jgMode === "live") || faltaPlacar(ontem)) fetchScores(ontem).catch(() => {});
   }
 
   setInterval(tickScores, 8000);
@@ -7053,6 +7281,7 @@ async function confirmaLink(auth) {
         if (atras) {
           if (ng && g.h.reduce((n, x) => n + x.m.length, 0) + g.a.reduce((n, x) => n + x.m.length, 0) === tot(old)) old.g = g;
         } else {
+          if (qtVerm(det) && ((S && S.rosters) || []).some(t => (t.roster || []).length)) nv.rn = qtVerm(det);
           LIVE[j.id] = marcaMudanca(nv, old);
           nv.g = melhorGols(nv, [g, nv.g, old && old.g]);
         }
@@ -7542,7 +7771,7 @@ async function confirmaLink(auth) {
     const abas = c => `<div class="pjd pxab">${[["jogo", "Jogo"], ["est", "Retrospecto"]].map(x => `<button class="tf${c.aba === x[0] ? " on" : ""}" type="button" data-px="aba:${x[0]}">${x[1]}</button>`).join("")}${c.aba === "est" && c.recs.length ? seletor("rec", c.recs, recAtual(c), "Período das médias e dos gols") : ""}</div>`;
     function monta(c, p) {
       const est = seguro(() => medias(c)) || null;
-      if (est && c.aba === "est") return `<div class="jdcols pxum pxes"><div class="pxc1">${p.topo}${abas(c)}</div>${est[0] ? `<div class="pxc2">${est[0]}${est[1]}</div>` : ""}<div class="pxc3">${est[2]}</div></div>${p.fim}`;
+      if (est && c.aba === "est") return `<div class="jdcols pxum pxes"><div class="pxc1">${p.topo}${abas(c)}</div>${est[0] ? `<div class="pxc2">${est[0]}</div>` : ""}<div class="pxc3">${est[1]}${est[2]}</div></div>${p.fim}`;
       const esc = seguro(() => escalacao(c));
       return `<div class="jdcols pxum${esc ? " pxd" : p.tabela ? " pxsl" : ""}"><div class="pxc1">${p.topo}${est ? abas(c) : ""}${seguro(() => grafico(c))}<div class="pxin">${p.local}</div>${p.tags}</div>${esc ? `<div class="pxc2">${esc}</div>` : ""}${p.tabela ? `<div class="jdc2">${p.tabela}</div>` : ""}</div>${p.fim}`;
     }
@@ -8518,7 +8747,7 @@ async function confirmaLink(auth) {
             else if (primeira) aba = "prox";
           }
           draw();
-          if (rows.some(j => j.data === todayIso())) fetchScores(todayIso()).then(draw).catch(() => {});
+          [todayIso(), addDays(todayIso(), -1)].forEach((d, i) => rows.some(j => j.data === d && (!i || semResultado(j))) && fetchScores(d).then(draw).catch(() => {}));
         })
         .catch(() => {
           if (n !== pedido) return;
@@ -9217,6 +9446,7 @@ async function confirmaLink(auth) {
       const ws = weekStart(agDay),
         days = [...Array(7)].map((_, i) => addDays(ws, i)),
         all = agRows();
+      placarAgenda();
       const sel = new Date(agDay + "T12:00");
       const strip = days
         .map(d => {
@@ -9232,7 +9462,6 @@ async function confirmaLink(auth) {
       let body;
       if (agView === "lista") {
         const ds = days.filter(d => all.some(r => r.date === d));
-        if (ds.includes(todayIso())) fetchScores(todayIso()).catch(() => {});
         body = ds.length
           ? agCompBlocks(ds.flatMap(d => dayRows(all, d)))
           : `<div class="empty">Nenhuma partida nesta semana.</div>`;
@@ -12168,6 +12397,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       const agora = performance.now();
       if (feito.f !== f && agora - feito.t < (feito.f === "g" ? 1500 : 700)) return;
       feito = { t: agora, f };
+      if (menuAberto) return menuAberto.fecha();
       ir ? avancar() : voltar();
     };
     const armar = () => {
