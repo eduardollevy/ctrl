@@ -5823,7 +5823,7 @@ async function confirmaLink(auth) {
       const [rows, b, tm, tv, gr] = await Promise.all([
         jogosRange(lo, hi),
         withTimeout(supabase.from("jogos_ligas").select("*").order("ordem", { ascending: true }), 15000),
-        withTimeout(supabase.from("jogos_times").select("espn_id,nome,logo,sofa_id,estadio,estadio_cidade,estadio_pais").range(0, 4999), 15000).catch(() => null),
+        withTimeout(supabase.from("jogos_times").select("espn_id,nome,logo,sofa_id,estadio,estadio_cidade,estadio_pais,tecnico,tecnico_ant,tecnico_desde").range(0, 4999), 15000).catch(() => null),
         withTimeout(supabase.from("jogos_tv").select("jogo_id,canais").not("jogo_id", "is", null).range(0, 4999), 15000).catch(() => null),
         withTimeout(supabase.from("grafia").select("de,para,escopo"), 15000).catch(() => null)
       ]);
@@ -7155,7 +7155,6 @@ async function confirmaLink(auth) {
         const y = Number(data.slice(0, 4));
         return vira(sl) ? (data.slice(5) >= "07-01" ? y : y - 1) + "-07-01" : y + "-01-01";
       },
-      naTemporada = (sl, data) => data >= (vira(sl) ? "2026-07-01" : "2027-01-01"),
       idT = (j, l) => (l === "h" ? j.mandante_id : j.visitante_id),
       nomeT = (j, l) => (l === "h" ? j.mandante : j.visitante),
       cr = (j, l) => jogoCrest(nomeT(j, l), jlogo(idT(j, l))),
@@ -7174,7 +7173,7 @@ async function confirmaLink(auth) {
       n.p = withTimeout(supabase.from("jogos").select("*").or(`mandante_id.${ids},visitante_id.${ids}`).gte("data", ini).lt("inicio", j.inicio).not("gols_m", "is", null).order("inicio", { ascending: false }).range(0, 299), 15000)
         .then(r => {
           if (r.error || !r.data) throw r.error;
-          n.l = r.data.filter(x => /FULL_TIME|FINAL/.test(x.status || "") && x.data >= desde(x.slug, j.data) && naTemporada(x.slug, x.data) && x.gols_v !== null);
+          n.l = r.data.filter(x => /FULL_TIME|FINAL/.test(x.status || "") && x.data >= desde(x.slug, j.data) && x.gols_v !== null);
         })
         .catch(() => (n.t = 0))
         .finally(() => {
@@ -7214,18 +7213,22 @@ async function confirmaLink(auth) {
         passou = Date.now() - c.t;
       if (c.ocupado) return c.ocupado;
       if (L.state === "pre" || document.hidden || !isOnline()) return null;
-      if (L.state === "post" ? c.fim > 1 || (c.fim === 1 && passou < 600000) : c.t && passou < (c.vazio > 2 ? 600000 : L.ht ? 300000 : 30000)) return null;
+      if (L.state === "post" ? c.fim > 1 || (c.fim === 1 && passou < 600000) : c.t && passou < (c.vazio > 5 ? 120000 : L.ht ? 300000 : 30000)) return null;
       c.t = Date.now();
       if (L.state === "post") c.fim = Date.now() - Date.parse(j.inicio) > 10800000 ? 2 : c.fim + 1;
-      return (c.ocupado = espnJson(ESPN_CORE + j.slug + "/events/" + j.id + "/competitions/" + j.id + "/momentum?limit=200" + (L.state === "in" ? "&_=" + Math.floor(Date.now() / 10000) : ""))
-        .then(R => {
-          const p = (R.items || []).flatMap(x => {
-            const q = /^(\d+)'?(?:\+(\d+))?/.exec(x.displayClock || ""),
-              t = /competitors\/(\d+)/.exec((x.competitor && x.competitor.$ref) || "");
-            if (!q || !t) return [];
-            const v = Math.min(100, Math.round((Number(x.probability) || 0) * 1000));
-            return [{ m: Number(q[1]) + (Number(q[2]) || 0) / 100, v: v && t[1] !== String(j.mandante_id) ? -v : v }];
-          });
+      const espn = () =>
+          espnJson(ESPN_CORE + j.slug + "/events/" + j.id + "/competitions/" + j.id + "/momentum?limit=200" + (L.state === "in" ? "&_=" + Math.floor(Date.now() / 10000) : "")).then(R =>
+            (R.items || []).flatMap(x => {
+              const q = /^(\d+)'?(?:\+(\d+))?/.exec(x.displayClock || ""),
+                t = /competitors\/(\d+)/.exec((x.competitor && x.competitor.$ref) || "");
+              if (!q || !t) return [];
+              const v = Math.min(100, Math.round((Number(x.probability) || 0) * 1000));
+              return [{ m: Number(q[1]) + (Number(q[2]) || 0) / 100, v: v && t[1] !== String(j.mandante_id) ? -v : v }];
+            })
+          ),
+        nossa = () => (supabase ? withTimeout(supabase.from("jogos_pressao").select("p").eq("jogo_id", j.id).maybeSingle(), 15000).then(r => ((r.data && r.data.p) || []).map(x => ({ m: x[0], v: x[1] }))) : Promise.resolve([]));
+      return (c.ocupado = (c.nossa ? nossa() : espn().catch(() => []).then(p => (p.length ? p : nossa().then(q => ((c.nossa = q.length > 0), q)))))
+        .then(p => {
           c.vazio = p.length ? 0 : c.vazio + 1;
           if (p.length) c.p = p;
         })
@@ -7263,20 +7266,25 @@ async function confirmaLink(auth) {
       meio = (e, l, m, c) => `<div class="pxt ${l}" style="--tc:#${c[0]};--tn:#${c[1]}">${(l === "a" ? e.a.linhas.slice().reverse() : e.h.linhas).map(q => `<div class="pxl">${(l === "h" ? q.slice().reverse() : q).map(p => bola(p, m)).join("")}</div>`).join("")}</div>`,
       escudos = (j, k, cur) => `<div class="seg3 seg2 pxsg" role="tablist" style="--i:${cur === "h" ? 0 : 1}"><span class="k3" style="--i:${cur === "h" ? 0 : 1}"></span>${ambos(l => `<button type="button" role="tab" aria-selected="${l === cur}" data-px="${k}:${l}" class="${l === cur ? "on" : ""}" aria-label="${escapeHtml(nomeT(j, l))}" title="${escapeHtml(nomeT(j, l))}">${cr(j, l)}</button>`).join("")}</div>`,
       seletor = (k, o, v, rot) => `<label class="ljab nsw"><span>${escapeHtml((o.find(x => x[0] === v) || o[0])[1])}</span>${icon("down", 16)}${nsel(k, [["", o]], v, rot)}</label>`;
+    const tecnico = (j, l) => {
+      const t = TIMES[idT(j, l)] || {};
+      return (t.tecnico_desde && j.data < t.tecnico_desde ? t.tecnico_ant : t.tecnico) || "";
+    };
     function reservas(c, e, m) {
       const j = c.j,
-        tem = ["h", "a"].filter(l => e[l].banco.length);
+        tem = ["h", "a"].filter(l => e[l].banco.length || tecnico(j, l));
       if (!tem.length) return "";
       const q = tem.includes(c.res) ? c.res : tem[0],
         G = ELENCO[idT(j, q)],
         g = p => p.g || (G instanceof Set && G.has(p.id)),
+        t = tecnico(j, q),
         l = e[q].banco.slice().sort((a, b) => !!g(b) - !!g(a));
-      return `<div class="pxbn" role="group" aria-label="Reservas">${tem.length > 1 ? escudos(j, "res", q) : so(j, q)}<div class="pxrv"><ul class="pxu">${l.map(p => `<li><span class="num">${escapeHtml(p.num)}</span><em>${escapeHtml(p.n)}${g(p) ? " (G)" : ""}</em>${marcas(m, p, true)}</li>`).join("")}</ul></div></div>`;
+      return `<div class="pxbn" role="group" aria-label="Reservas">${tem.length > 1 ? escudos(j, "res", q) : so(j, q)}<div class="pxrv">${t ? `<p class="pxtc"><b>${escapeHtml(t)}</b><span>Técnico</span></p>` : ""}<ul class="pxu">${l.map(p => `<li><span class="num">${escapeHtml(p.num)}</span><em>${escapeHtml(p.n)}${g(p) ? " (G)" : ""}</em>${marcas(m, p, true)}</li>`).join("")}</ul></div></div>`;
     }
     function escalacao(c) {
       const e = c.e;
       if (!e) return "";
-      return memo(c, "esc", [c.res, claro(), e, c.lances, c.cor, ambos(l => ELENCO[idT(c.j, l)] instanceof Set)], () => {
+      return memo(c, "esc", [c.res, claro(), e, c.lances, c.cor, ambos(l => tecnico(c.j, l)), ambos(l => ELENCO[idT(c.j, l)] instanceof Set)], () => {
         const k = cores(c.cor);
         return `<div class="pxk pxesc"><span class="fk">Escalação</span><div class="px2">${cab(c.j, e, "h")}${cab(c.j, e, "a")}</div><div class="pxf">${meio(e, "h", c.lances, k.h)}${meio(e, "a", c.lances, k.a)}</div>${reservas(c, e, c.lances)}</div>`;
       });
@@ -7305,13 +7313,16 @@ async function confirmaLink(auth) {
         return `<div class="pxk pxpres"><div class="pxpg" style="--ch:#${k.h[0]};--ca:#${k.a[0]}"><div class="pxpe">${cr(j, "h")}${cr(j, "a")}</div><div>${gols("h")}<svg class="pxpr" viewBox="0 0 ${W} ${M * 2}" preserveAspectRatio="none" role="img" aria-label="Pressão minuto a minuto: ${escapeHtml(j.mandante)} em cima, ${escapeHtml(j.visitante)} embaixo"><path class="pz t" d="M${x(md).toFixed(1)} 0V${M * 2}"/><path class="ph" d="${faixa(1)}"/><path class="pa" d="${faixa(-1)}"/><path class="pz" d="M0 ${M}H${W}"/></svg>${gols("a")}</div></div></div>`;
       });
     }
-    const RECS = [["geral", "Temporada"], ["mando", "Casa e fora"], ["u10", "Últimos 10"], ["u5", "Últimos 5"]],
+    const RECS = [["geral", "Competição"], ["mando", "Casa e fora"], ["u10", "Últimos 10"], ["u5", "Últimos 5"]],
       MANDOS = [["todos", "Todos os jogos"], ["casa", "Em casa"], ["fora", "Fora de casa"]],
       deTime = (j, l) => ((HIST[chaveH(j)] || {}).l || []).filter(x => x.mandante_id === idT(j, l) || x.visitante_id === idT(j, l));
     function medias(c) {
       const j = c.j,
-        T = { h: deTime(j, "h").map(x => visto(x, idT(j, "h"))), a: deTime(j, "a").map(x => visto(x, idT(j, "a"))) };
-      if (!T.h.length || !T.a.length) return null;
+        T = { h: deTime(j, "h"), a: deTime(j, "a") },
+        hist = T.h.concat(T.a).some(aVista) ? memo(c, "hist", [c.hl, c.hm, c.hc, c.tudo, HIST[chaveH(j)].t], () => historia(c)) : "";
+      for (const l in T) T[l] = T[l].filter(x => x.slug === j.slug).map(x => visto(x, idT(j, l)));
+      c.recs = [];
+      if (!T.h.length || !T.a.length) return hist ? ["", "", hist] : null;
       c.recs = RECS.filter(r => recorta(T.h, r[0], true).length && recorta(T.a, r[0], false).length);
       const vale = c.recs.some(r => r[0] === c.rec) ? c.rec : "geral",
         D = { h: recorta(T.h, vale, true), a: recorta(T.a, vale, false) },
@@ -7329,7 +7340,7 @@ async function confirmaLink(auth) {
       return [
         `<div class="pxst"><div class="pxme"><div class="pxtb"><div class="c"><span class="fk">Médias</span><b>${cr(j, "h")}</b><b>${cr(j, "a")}</b></div><div class="pxtl2"><div><span>Jogos</span><b class="num">${D.h.length}</b><b class="num">${D.a.length}</b></div>${R("Venceu", g => g.m > g.s)}${R("Marcou gol", g => g.m > 0)}${R("Sofreu gol", g => g.s > 0, true)}${R("Gol no 1º tempo", g => g.ht > 0, false, true)}${R("Mais de 1,5 gols", g => g.t > 1)}${R("Mais de 2,5 gols", g => g.t > 2)}${R("Ambas marcam", g => g.m > 0 && g.s > 0)}${G("Gols marcados por jogo", "m")}${G("Gols sofridos por jogo", "s", true)}</div></div></div></div>`,
         gols,
-        memo(c, "hist", [c.hl, c.hm, c.hc, c.tudo, HIST[chaveH(j)].t], () => historia(c))
+        hist
       ];
     }
     function momentos(c, D) {
@@ -7345,18 +7356,19 @@ async function confirmaLink(auth) {
     }
     function historia(c) {
       const j = c.j,
-        T = { h: deTime(j, "h"), a: deTime(j, "a") },
-        q = c.hl,
+        T = { h: deTime(j, "h").filter(aVista), a: deTime(j, "a").filter(aVista) },
+        tem = ["h", "a"].filter(l => T[l].length),
+        q = tem.includes(c.hl) ? c.hl : tem[0],
         cs = [...new Set(T[q].map(x => x.slug))].sort((a, b) => ligaNome(a).localeCompare(ligaNome(b))),
         k = cs.includes(c.hc) ? c.hc : "",
         l = T[q].filter(x => (!k || x.slug === k) && (c.hm === "todos" || (x.mandante_id === idT(j, q)) === (c.hm === "casa")));
       mergeJogos(l.filter(x => !JOGOS.some(y => y.id === x.id)));
-      return `<div class="pxst pxhi"><span class="fk">Histórico</span>${escudos(j, "hl", q)}<div class="pxfl">${seletor("hm", MANDOS, c.hm, "Mando")}${cs.length > 1 ? seletor("hc", [["", "Todas as competições"], ...cs.map(x => [x, ligaNome(x)])], k, "Competição") : ""}</div><div class="pxhl"><div class="pxhg">${(c.tudo ? l : l.slice(0, 5)).map(x => jogoRow(x, true, "", true).replace("data-jd=", "data-jgo=").replace('class="jglg"', `class="jglg" role="button" tabindex="0" data-cmp="${escapeHtml(x.slug)}" aria-label="Ver jogos de ${escapeHtml(ligaNome(x.slug))}"`).replace(/<button class="jgstar".*?<\/button>/s, "")).join("")}</div>${l.length > 5 ? `<button class="rkmore" type="button" data-px="tudo:1">${c.tudo ? "Ver menos" : "Ver mais"}</button>` : ""}</div></div>`;
+      return `<div class="pxst pxhi"><span class="fk">Histórico</span>${tem.length > 1 ? escudos(j, "hl", q) : so(j, q)}<div class="pxfl">${seletor("hm", MANDOS, c.hm, "Mando")}${cs.length > 1 ? seletor("hc", [["", "Todas as competições"], ...cs.map(x => [x, ligaNome(x)])], k, "Competição") : ""}</div><div class="pxhl"><div class="pxhg">${(c.tudo ? l : l.slice(0, 5)).map(x => jogoRow(x, true, "", true).replace("data-jd=", "data-jgo=").replace('class="jglg"', `class="jglg" role="button" tabindex="0" data-cmp="${escapeHtml(x.slug)}" aria-label="Ver jogos de ${escapeHtml(ligaNome(x.slug))}"`).replace(/<button class="jgstar".*?<\/button>/s, "")).join("")}</div>${l.length > 5 ? `<button class="rkmore" type="button" data-px="tudo:1">${c.tudo ? "Ver menos" : "Ver mais"}</button>` : ""}</div></div>`;
     }
-    const abas = c => `<div class="pjd pxab">${[["jogo", "Jogo"], ["est", "Retrospecto"]].map(x => `<button class="tf${c.aba === x[0] ? " on" : ""}" type="button" data-px="aba:${x[0]}">${x[1]}</button>`).join("")}${c.aba === "est" ? seletor("rec", c.recs, c.recs.some(r => r[0] === c.rec) ? c.rec : "geral", "Período das médias e dos gols") : ""}</div>`;
+    const abas = c => `<div class="pjd pxab">${[["jogo", "Jogo"], ["est", "Retrospecto"]].map(x => `<button class="tf${c.aba === x[0] ? " on" : ""}" type="button" data-px="aba:${x[0]}">${x[1]}</button>`).join("")}${c.aba === "est" && c.recs.length ? seletor("rec", c.recs, c.recs.some(r => r[0] === c.rec) ? c.rec : "geral", "Período das médias e dos gols") : ""}</div>`;
     function monta(c, p) {
       const est = seguro(() => medias(c)) || null;
-      if (est && c.aba === "est") return `<div class="jdcols pxum pxes"><div class="pxc1">${p.topo}${abas(c)}</div><div class="pxc2">${est[0]}${est[1]}</div><div class="pxc3">${est[2]}</div></div>${p.fim}`;
+      if (est && c.aba === "est") return `<div class="jdcols pxum pxes"><div class="pxc1">${p.topo}${abas(c)}</div>${est[0] ? `<div class="pxc2">${est[0]}${est[1]}</div>` : ""}<div class="pxc3">${est[2]}</div></div>${p.fim}`;
       const esc = seguro(() => escalacao(c));
       return `<div class="jdcols pxum${esc ? " pxd" : p.tabela ? " pxsl" : ""}"><div class="pxc1">${p.topo}${est ? abas(c) : ""}${seguro(() => grafico(c))}<div class="pxin">${p.local}</div>${p.tags}</div>${esc ? `<div class="pxc2">${esc}</div>` : ""}${p.tabela ? `<div class="jdc2">${p.tabela}</div>` : ""}</div>${p.fim}`;
     }
@@ -7410,7 +7422,7 @@ async function confirmaLink(auth) {
       });
       return { monta: p => monta(c, p), recebe: S => recebe(c, S) };
     }
-    return { abre, prepara, perto, naTemporada };
+    return { abre, prepara, perto };
   })();
   function openJogo(id) {
     const j = JOGOS.find(x => x.id === id);
@@ -7564,8 +7576,9 @@ async function confirmaLink(auth) {
   // ===== Jogos de uma competição ou de um time (tela dentro do app) =====
   // Ano ou temporada no topo. Próximos: de hoje em diante, do mais perto ao mais longe.
   // Resultados: do mais recente ao mais antigo.
-  const anoIni = () => 2027,
-    mostra = l => l && l.filter(j => PX.naTemporada(j.slug, j.data));
+  const anoIni = () => (todayIso() >= "2027-01-01" ? 2027 : 2026),
+    aVista = j => j.data >= (anoIni() === 2027 ? "2027-01-01" : "2026-12-01"),
+    mostra = l => l && l.filter(aVista);
   const DUPLA_PAIS = ["Inglaterra", "Espanha", "Itália", "Alemanha", "França", "Portugal", "Holanda", "Bélgica", "Escócia", "Grécia", "Turquia", "Arábia Saudita", "Áustria", "Suíça", "Dinamarca", "Polônia", "Ucrânia", "Rússia", "Croácia", "Sérvia", "República Tcheca", "Israel", "Chipre", "Catar", "Emirados Árabes Unidos", "Egito", "Marrocos", "Austrália"];
   function temporadaDupla(sl) {
     if (/^uefa\.(champions|europa|europa\.conf|wchampions)$/.test(sl) || /^(mex|jpn)\.1$/.test(sl)) return true;

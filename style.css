@@ -7717,6 +7717,7 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .pxd>.pxc1{grid-area:1/1}.pxd>.jdc2{grid-area:2/1}.pxd>.pxc2{grid-area:1/2/3/3}
 .pxes{display:grid !important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:var(--vao);align-items:start}
 .pxes>.pxc1{grid-area:1/1}.pxes>.pxc3{grid-area:2/1}.pxes>.pxc2{grid-area:1/2/3/3}
+.pxes:not(:has(>.pxc2))>.pxc3{grid-area:1/2/3/3}
 .pxes .pxc2>.pxst:first-child,.pxes .pxc2>.pxst:first-child .pxme{padding-top:0;margin-top:0}
 .pxd>.pxc2>:first-child,.pxsl>.jdc2{margin-top:0 !important;padding-top:0 !important}
 }
@@ -7788,6 +7789,9 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .pxsg .crest{transition:opacity .2s}
 .pxbn{margin-top:18px}
 .pxbn,.pxmo{overflow-x:clip}
+.pxtc{display:flex;align-items:baseline;gap:8px;margin:0;min-height:32px;padding-top:6px}
+.pxtc b{font-size:15px;font-weight:650}
+.pxtc span{font-size:12.5px;color:var(--muted)}
 .pxrv .pxu li>.num{text-align:left}
 .pxrv .pxu li em{flex:0 1 auto}
 .icb{flex:none;display:inline-block;vertical-align:-3px}
