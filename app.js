@@ -6190,8 +6190,83 @@ async function confirmaLink(auth) {
   function marcaMudanca(nv, old) {
     const k = ["state", "hs", "as", "hp", "ap", "clock", "nm"];
     nv.ch = old && old.ch && k.every(x => old[x] === nv[x]) ? old.ch : Date.now();
+    const min = x => parseInt((x && x.clock) || "", 10) || 0,
+      t = min(nv) ? nv.clock : (old && old.clock) || "",
+      viu = !!old && old.state !== "post" && nv.state === "in" && !!parseInt(t, 10) && (parseInt(t, 10) || 0) - min(old) <= 2;
+    nv.pv = {};
+    ["h", "a"].forEach(l => {
+      const p = ((old && old.pv && old.pv[l]) || []).slice(),
+        d = old ? Number(nv[l + "s"] || 0) - Number(old[l + "s"] || 0) : 0;
+      if (d < 0) p.splice(d);
+      for (let i = 0; i < d && viu; i++) p.push(t);
+      nv.pv[l] = p;
+    });
     return nv;
   }
+  const totalGols = L => Number(L.hs || 0) + Number(L.as || 0),
+    qtGols = g => (g ? g.h.concat(g.a).reduce((n, x) => n + x.m.length, 0) : 0),
+    minGol = t => {
+      const q = /^(\d+)'?(?:\+(\d+))?/.exec(t) || [0, 0, 0];
+      return Number(q[1]) + (Number(q[2]) || 0) / 100;
+    };
+  function marcasGol(j, L) {
+    const r = {};
+    ["h", "a"].forEach(l => {
+      const n = Number(L[l + "s"] || 0),
+        g = ((L.g && L.g[l]) || []).flatMap(x => x.m.map(t => ({ n: x.n, t }))).sort((a, b) => minGol(a.t) - minGol(b.t)),
+        db = (Array.isArray(j.gols) ? j.gols : []).filter(x => x[0] === l).map(x => ({ n: "", t: String(x[1]) }));
+      r[l] = g.length >= n ? g.slice(0, n) : db.length === n ? db : g.concat(((L.pv && L.pv[l]) || []).slice(g.length - n).map(t => ({ n: "", t })));
+    });
+    return r;
+  }
+  function melhorGols(L, ops) {
+    return ops
+      .filter(Boolean)
+      .map(g => {
+        const r = {};
+        ["h", "a"].forEach(l => {
+          const fica = g[l]
+            .flatMap((x, i) => x.m.map((t, k) => ({ i, k, t })))
+            .sort((a, b) => minGol(a.t) - minGol(b.t))
+            .slice(0, Number(L[l + "s"] || 0));
+          r[l] = g[l].map((x, i) => ({ n: x.n, m: x.m.filter((t, k) => fica.some(f => f.i === i && f.k === k)) })).filter(x => x.m.length);
+        });
+        return r;
+      })
+      .sort((a, b) => qtGols(b) - qtGols(a))[0];
+  }
+  function faltaBola(j) {
+    const L = jst(j),
+      m = marcasGol(j, L);
+    return L.state !== "pre" && m.h.length + m.a.length < totalGols(L);
+  }
+  function poeGols(j, S) {
+    const L = LIVE[j.id],
+      g = goalsOf(S);
+    if (!L || qtGols(L.g) === totalGols(L) || qtGols(g) !== totalGols(L)) return false;
+    L.g = g;
+    saveLive();
+    return true;
+  }
+  const BUSCA = {};
+  function buscaGols() {
+    if (document.hidden || !state || !isOnline() || !vendoPlacar()) return;
+    const hoje = todayIso(),
+      ontem = addDays(hoje, -1);
+    JOGOS.forEach(j => {
+      const L = LIVE[j.id];
+      if (!L || !j.slug || L.state === "pre" || (j.data !== hoje && j.data !== ontem) || qtGols(L.g) >= totalGols(L)) return;
+      const n = totalGols(L),
+        b = BUSCA[j.id] && BUSCA[j.id].n === n ? BUSCA[j.id] : (BUSCA[j.id] = { n, t: 0, vez: 0 });
+      if (Date.now() - b.t < (b.vez > 15 ? 60000 : 4000)) return;
+      b.t = Date.now();
+      b.vez++;
+      summaryOf(j, true)
+        .then(S => poeGols(j, S) && semDedo(mostraPlacar, "placar"))
+        .catch(() => {});
+    });
+  }
+  setInterval(buscaGols, 4000);
 
   function velho(j) {
     const t = j.inicio ? Date.parse(j.inicio) : new Date(j.data + "T" + (j.hora || "00:00") + ":00-03:00").getTime();
@@ -6374,6 +6449,7 @@ async function confirmaLink(auth) {
         const o = LIVE[e.id];
         const r = RAPIDO[e.id];
         if (r && Date.now() - r.t < 60000 && !(o && o.state === "post" && r.state !== "post")) Object.assign(v, { state: r.state, clock: r.clock, det: r.det, ht: r.ht, nm: r.nm, hs: r.hs, as: r.as });
+        v.g = melhorGols(v, [v.g, o && o.g]);
         if (o && !o.ch) {
           o.ch = Date.now();
           ch = true;
@@ -6391,6 +6467,7 @@ async function confirmaLink(auth) {
 
   function mostraPlacar() {
     liveSubs.forEach(f => f());
+    buscaGols();
     finalsToAnalyses();
     if (currentTab === "jogos") refreshJogosView();
     if (currentTab === "analises") renderAnalises();
@@ -6456,6 +6533,7 @@ async function confirmaLink(auth) {
         if (["state", "clock", "ht", "nm", "hs", "as"].some(k => o[k] !== n[k])) {
           const v = Object.assign({}, o, n);
           delete v.t;
+          v.g = melhorGols(v, [o.g]);
           LIVE[j.id] = marcaMudanca(v, o);
           ch = true;
         }
@@ -6829,8 +6907,6 @@ async function confirmaLink(auth) {
     if (!j || abrindoJogo) return;
     const go = () => {
       abrindoJogo = false;
-      const a = state.analyses.find(r => sameEvent(r, j));
-      if (a) return openAn(a);
       openJogo(id);
     };
     const c = SUMM[j.id],
@@ -6839,7 +6915,8 @@ async function confirmaLink(auth) {
     if (j.data <= todayIso() && (jst(j).state !== "pre" || PX.perto(j)) && !(c && c.ok)) esp.push(summaryOf(j));
     if (esp.length) {
       abrindoJogo = true;
-      withTimeout(Promise.allSettled(esp), 1200).then(go, go);
+      const fim = () => (faltaBola(j) ? withTimeout(summaryOf(j).then(S => poeGols(j, S)), 2500).then(go, go) : go());
+      withTimeout(Promise.allSettled(esp), 1200).then(fim, fim);
     } else go();
   }
 
@@ -6866,7 +6943,7 @@ async function confirmaLink(auth) {
     const hid = h && h.team.id;
     const gl = { h: [], a: [] };
     ((S && S.keyEvents) || [])
-      .filter(k => k.type && (k.scoringPlay || /goal|scored/.test(k.type.type || "")))
+      .filter(k => k.type && !k.shootout && (k.scoringPlay || /goal|scored/.test(k.type.type || "")))
       .forEach(k => {
         const tp = k.type.type || "";
         const nm = (((k.participants || [])[0] || {}).athlete || {}).displayName || "Gol";
@@ -6920,8 +6997,7 @@ async function confirmaLink(auth) {
           if (ng && g.h.reduce((n, x) => n + x.m.length, 0) + g.a.reduce((n, x) => n + x.m.length, 0) === tot(old)) old.g = g;
         } else {
           LIVE[j.id] = marcaMudanca(nv, old);
-          if (ng || !tot(nv)) nv.g = g;
-          else if (old && old.g) nv.g = old.g;
+          nv.g = melhorGols(nv, [g, nv.g, old && old.g]);
         }
         saveLive();
       }
@@ -7299,9 +7375,10 @@ async function confirmaLink(auth) {
     function grafico(c) {
       const j = c.j,
         L = jst(j),
-        p = (PRES[j.id] || { p: [] }).p;
+        p = (PRES[j.id] || { p: [] }).p,
+        mk = marcasGol(j, L);
       if (L.state === "pre" || !p.length) return "";
-      return memo(c, "pres", [L.state, L.g, p, c.cor, claro()], () => {
+      return memo(c, "pres", [L.state, mk, p, c.cor, claro()], () => {
         const W = 360,
           M = 60,
           k = cores(c.cor),
@@ -7310,12 +7387,11 @@ async function confirmaLink(auth) {
           i2 = p.findIndex(z => z.m >= 46),
           md = i2 > 0 ? i2 : p[p.length - 1].m >= 45 ? p.length : 47,
           onde = t => {
-            const q = /^(\d+)'?(?:\+(\d+))?/.exec(t) || [0, 0, 0],
-              v = Number(q[1]) + (Number(q[2]) || 0) / 100,
+            const v = minGol(t),
               i = p.findIndex(z => z.m >= v - 0.001);
             return ((i < 0 ? p.length - 1 : i) + 0.5) / n;
           },
-          gols = l => `<div class="pxgl ${l}">${((L.g && L.g[l]) || []).flatMap(g => g.m.map(t => `<i style="left:${(onde(t) * 100).toFixed(1)}%" role="img" aria-label="Gol, ${escapeHtml(g.n)}, ${escapeHtml(t)}">${icGol(/contra/.test(t))}</i>`)).join("")}</div>`,
+          gols = l => `<div class="pxgl ${l}">${mk[l].map(g => `<i style="left:${(onde(g.t) * 100).toFixed(1)}%" role="img" aria-label="${escapeHtml(["Gol", g.n, g.t].filter(Boolean).join(", "))}">${icGol(/contra/.test(g.t))}</i>`).join("")}</div>`,
           faixa = s => `M0 ${M}` + p.map((z, i) => `V${(M - ((z.v * s > 0 ? z.v : 0) / 100) * M).toFixed(1)}H${x(i + 1).toFixed(2)}`).join("") + `V${M}Z`;
         return `<div class="pxk pxpres"><div class="pxpg" style="--ch:#${k.h[0]};--ca:#${k.a[0]}"><div class="pxpe">${cr(j, "h")}${cr(j, "a")}</div><div>${gols("h")}<svg class="pxpr" viewBox="0 0 ${W} ${M * 2}" preserveAspectRatio="none" role="img" aria-label="Pressão minuto a minuto: ${escapeHtml(j.mandante)} em cima, ${escapeHtml(j.visitante)} embaixo"><path class="pz t" d="M${x(md).toFixed(1)} 0V${M * 2}"/><path class="ph" d="${faixa(1)}"/><path class="pa" d="${faixa(-1)}"/><path class="pz" d="M0 ${M}H${W}"/></svg>${gols("a")}</div></div></div>`;
       });
@@ -9165,7 +9241,7 @@ async function confirmaLink(auth) {
       top._back = () => {
         const an = state.analyses.find(x => x.id === a.id);
         if (!an) return;
-        openAn(an);
+        openAn(an, null, true);
         const back = byId("layer").lastElementChild;
         back.classList.add("under");
         byId("layer").insertBefore(back, top);
@@ -9545,9 +9621,9 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     );
   }
 
-  function openAn(r, j) {
+  function openAn(r, j, ja) {
     const jg = r ? jogoOfRow(r) : j;
-    if (jg && JOGOS.some(x => x.id === jg.id)) return openJogo(jg.id);
+    if (jg && JOGOS.some(x => x.id === jg.id)) return ja ? openJogo(jg.id) : openGame(jg.id);
     const edit = !!r;
     if (!r && !j) return;
     const d = r ? { ...r } : { ...jogoBase(j), sup: "", tags: [], sofa: "" };
