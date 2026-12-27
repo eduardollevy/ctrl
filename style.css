@@ -7811,6 +7811,7 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .agr.er .agrt em{font-size:15px}
 #view-dashboard .cc small{font-size:10.5px}
 .pxpres{padding-top:4px}
+.pxsofa iframe{display:block;width:100%;max-width:800px;height:286px;margin:0 auto;border:0;border-radius:12px}
 .pxhi{margin-top:24px;overflow-x:clip}
 .pxfl{display:flex;justify-content:space-between;gap:10px;margin:0 0 6px}
 .pxfl .ljab{font-size:13px;font-weight:600;min-width:0}
