@@ -5513,7 +5513,7 @@ async function confirmaLink(auth) {
     const j = dt ? jogoOfRow(r) : null;
     const L = j ? jst(j) : null;
     const sc = L && L.state !== "pre" && L.hs !== undefined && L.hs !== "";
-    const win = sc ? winnerOf(L) : "";
+    const win = sc ? winnerOf(j, L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const tm = j ? jogoTime(j, true) : `<span class="jghr">${escapeHtml(dt && r.date && r.date !== todayIso() ? r.date.slice(8, 10) + "/" + r.date.slice(5, 7) : horaRow(r, r.hora || ""))}</span>`;
     const pl = sc ? `<span class="jgsc agsc num${L.state === "in" ? " lv" : ""}"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : "";
@@ -6307,11 +6307,11 @@ async function confirmaLink(auth) {
 
   // Situação da partida em poucas letras: HT, FT, Adiado, Interrompido ou o minuto
   // longo: dentro do jogo aberto, palavras inteiras (Intervalo, Encerrado); na lista, HT e FT
-  function stLabel(L, hora, longo) {
+  function stLabel(L, hora, longo, j) {
     const nm = String((L && L.nm) || "");
     if (/POSTPONED|DELAYED|CANCEL/i.test(nm)) return { t: longo ? "Adiado" : "-", k: "x", d: "Adiado" };
     if (/SUSPENDED|ABANDONED|INTERRUPT/i.test(nm)) return { t: longo ? "Interrompido" : "-", k: "x", d: "Interrompido" };
-    if (L.state === "post") return { t: longo ? "Encerrado" : "FT", k: "ft" };
+    if (L.state === "post") return { t: j && prorrogou(j, L) ? "ET" : longo ? "Encerrado" : "FT", k: "ft" };
     if (L.state === "in") return { t: L.ht ? (longo ? "Intervalo" : "HT") : /SHOOTOUT/i.test(nm) ? (longo ? "Pênaltis" : "Pên.") : L.clock || "Ao vivo", k: "lv" };
     return { t: hora || "", k: "" };
   }
@@ -6404,16 +6404,23 @@ async function confirmaLink(auth) {
     return gl;
   }
 
-  // Vencedor do jogo encerrado: pelo placar ou, se empatou, pelos pênaltis ("h", "a" ou "")
-  function winnerOf(L) {
-    if (!L || L.state !== "post" || L.hs === undefined || L.hs === "") return "";
-    const d = Number(L.hs) - Number(L.as);
-    if (d) return d > 0 ? "h" : "a";
-    if (L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "") {
-      const p = Number(L.hp) - Number(L.ap);
-      if (p) return p > 0 ? "h" : "a";
-    }
-    return "";
+  const DIRETO_PENALTIS = new Set(["fra.coupe_de_france"]),
+    noTempo = t => Math.floor(minGol(t)) <= 90;
+  function placar90(j, L) {
+    if (!L || L.hs === undefined || L.hs === "" || L.as === undefined || L.as === "") return null;
+    const p = { h: Number(L.hs), a: Number(L.as) };
+    if (!/AET|FINAL_PEN|EXTRA|OVERTIME|SHOOTOUT/i.test((L.nm || "") + " " + (j.status || "")) || DIRETO_PENALTIS.has(j.slug)) return p;
+    const m = marcasGol(j, L);
+    return m.h.length === p.h && m.a.length === p.a ? { h: m.h.filter(x => noTempo(x.t)).length, a: m.a.filter(x => noTempo(x.t)).length } : null;
+  }
+  function prorrogou(j, L) {
+    const nm = (L.nm || "") + " " + (j.status || ""),
+      m = /FINAL_PEN|SHOOTOUT/i.test(nm) ? marcasGol(j, L) : { h: [], a: [] };
+    return /AET|EXTRA|OVERTIME/i.test(nm) || m.h.concat(m.a).some(x => !noTempo(x.t));
+  }
+  function winnerOf(j, L) {
+    const p = L && L.state === "post" ? placar90(j, L) : null;
+    return !p || p.h === p.a ? "" : p.h > p.a ? "h" : "a";
   }
 
   // Cartões vermelhos ao lado do nome do time (um retângulo vermelho; com número quando for mais de um)
@@ -6606,12 +6613,12 @@ async function confirmaLink(auth) {
   function jogoTime(j, dt) {
     const L = jst(j),
       hv = horaDe(j),
-      s = stLabel(L, hv);
+      s = stLabel(L, hv, false, j);
     const dd = dt && j.data && j.data !== todayIso() ? j.data.slice(8, 10) + "/" + j.data.slice(5, 7) : "";
     const h = dd || hv ? `<span class="jghr">${escapeHtml(dd || hv)}</span>` : "";
     if (dd && L.state === "pre" && s.k !== "x") return h;
     if (s.k === "x") return `${h}<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
-    if (s.k === "ft") return `${h}<span class="jgfim">FT</span>`;
+    if (s.k === "ft") return `${h}<span class="jgfim">${s.t}</span>`;
     if (s.k === "lv") return `${h}<em class="live">${escapeHtml(s.t)}</em>`;
     return s.t ? `<span class="jghr">${escapeHtml(s.t)}</span>` : "";
   }
@@ -6620,7 +6627,7 @@ async function confirmaLink(auth) {
     const st = !!starredOf(j.id);
     const L = jst(j);
     const sc = L.state !== "pre" && L.hs !== undefined && L.hs !== "";
-    const win = sc ? winnerOf(L) : "";
+    const win = sc ? winnerOf(j, L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const lg = liga ? `<span class="jglg">${compLogo(compRowOf(j.slug), 14)}<span>${escapeHtml(ligaNome(j.slug))}</span></span>` : "";
     return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em${isTbd(j.mandante) ? ' class="mut"' : ""}>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em${isTbd(j.visitante) ? ' class="mut"' : ""}>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
@@ -7180,7 +7187,7 @@ async function confirmaLink(auth) {
   }
 
   function gameHeadInfo(j, L, hora) {
-    const s = stLabel(L, horaDe(j, hora || j.hora), true);
+    const s = stLabel(L, horaDe(j, hora || j.hora), true, j);
     const started = L.state !== "pre" && !/POSTPONED|CANCEL/i.test(L.nm || "");
     const tem = started && L.hs !== undefined && L.hs !== "";
     const pen = tem && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "" ? L.hp + " x " + L.ap : "";
@@ -7316,12 +7323,13 @@ async function confirmaLink(auth) {
     const minuto = t => Number((/^\d+/.exec(String(t)) || [0])[0]),
       visto = (x, id) => {
         const casa = x.mandante_id === id,
-          g = Array.isArray(x.gols) ? x.gols : null,
-          m = Number(casa ? x.gols_m : x.gols_v),
-          s = Number(casa ? x.gols_v : x.gols_m);
-        return { casa, m, s, t: m + s, min: !!g, ht: g ? g.filter(y => minuto(y[1]) <= 45).length : 0, gm: (g || []).filter(y => (y[0] === "h") === casa).map(y => minuto(y[1])), gs: (g || []).filter(y => (y[0] === "h") !== casa).map(y => minuto(y[1])) };
+          g = Array.isArray(x.gols) ? x.gols.filter(y => noTempo(y[1])) : null,
+          p = placar90(x, { hs: x.gols_m, as: x.gols_v, nm: x.status }),
+          m = p ? (casa ? p.h : p.a) : 0,
+          s = p ? (casa ? p.a : p.h) : 0;
+        return { slug: x.slug, casa, ok: !!p, m, s, t: m + s, min: !!g, ht: g ? g.filter(y => minuto(y[1]) <= 45).length : 0, gm: (g || []).filter(y => (y[0] === "h") === casa).map(y => minuto(y[1])), gs: (g || []).filter(y => (y[0] === "h") !== casa).map(y => minuto(y[1])) };
       },
-      recorta = (l, r, casa) => (r === "mando" ? l.filter(g => g.casa === casa) : r === "u10" ? l.slice(0, 10) : r === "u5" ? l.slice(0, 5) : l),
+      recorta = (l, r, casa, sl) => (r === "mando" ? l.filter(g => g.casa === casa) : r === "u10" ? l.slice(0, 10) : r === "u5" ? l.slice(0, 5) : l.filter(g => g.slug === sl)),
       freq = (l, f) => ({ n: l.filter(f).length, de: l.length }),
       nivel = (q, ruim) => {
         const n = ruim ? q.de - q.n : q.n;
@@ -7331,7 +7339,7 @@ async function confirmaLink(auth) {
       FAIXAS = ["0-15", "16-30", "31-45", "46-60", "61-75", "76-90"];
     function faixas(l, k) {
       const v = [0, 0, 0, 0, 0, 0];
-      l.forEach(g => g[k].forEach(m => m <= 90 && v[Math.max(0, Math.ceil(m / 15) - 1)]++));
+      l.forEach(g => g[k].forEach(m => v[Math.max(0, Math.ceil(m / 15) - 1)]++));
       return { v, t: v.reduce((a, b) => a + b, 0) };
     }
     function goleiros(j) {
@@ -7466,6 +7474,7 @@ async function confirmaLink(auth) {
       });
     }
     const RECS = [["geral", "Competição"], ["mando", "Casa e fora"], ["u10", "Últimos 10"], ["u5", "Últimos 5"]],
+      recAtual = c => (c.recs.some(r => r[0] === c.rec) ? c.rec : c.recs[0][0]),
       MANDOS = [["todos", "Todos os jogos"], ["casa", "Em casa"], ["fora", "Fora de casa"]],
       deTime = (j, l) => ((HIST[chaveH(j)] || {}).l || []).filter(x => x.mandante_id === idT(j, l) || x.visitante_id === idT(j, l)),
       antes = (j, l) => deTime(j, l).filter(x => (j.data < "2027-01-01" ? x.data >= "2026-12-01" : aVista(x)));
@@ -7473,22 +7482,25 @@ async function confirmaLink(auth) {
       const j = c.j,
         T = { h: deTime(j, "h"), a: deTime(j, "a") },
         hist = ambos(l => antes(j, l).length).some(Boolean) ? memo(c, "hist", [c.hl, c.hm, c.hc, c.tudo, HIST[chaveH(j)].t], () => historia(c)) : "";
-      for (const l in T) T[l] = T[l].filter(x => x.slug === j.slug).map(x => visto(x, idT(j, l)));
-      c.recs = [];
-      if (!T.h.length || !T.a.length) return hist ? ["", "", hist] : null;
-      c.recs = RECS.filter(r => {
-        const h = recorta(T.h, r[0], true).length,
-          a = recorta(T.a, r[0], false).length;
-        return r[0] === "geral" || (h && a && (h < T.h.length || a < T.a.length));
+      for (const l in T) T[l] = T[l].map(x => visto(x, idT(j, l)));
+      const corte = r => ({ h: recorta(T.h, r, true, j.slug), a: recorta(T.a, r, false, j.slug) }),
+        igual = (x, y) => ["h", "a"].every(l => x[l].length === y[l].length && x[l].every((g, i) => g === y[l][i])),
+        cortes = {};
+      ["geral", "mando", "u5", "u10"].forEach(r => {
+        const d = corte(r);
+        if (d.h.length && d.a.length && !Object.values(cortes).some(x => igual(x, d))) cortes[r] = d;
       });
-      const vale = c.recs.some(r => r[0] === c.rec) ? c.rec : "geral",
-        D = { h: recorta(T.h, vale, true), a: recorta(T.a, vale, false) },
+      c.recs = RECS.filter(r => cortes[r[0]]);
+      if (!c.recs.length) return hist ? ["", "", hist] : null;
+      const D = cortes[recAtual(c)],
         R = (nome, f, ruim, cm) => {
-          const q = ["h", "a"].map(l => freq(cm ? D[l].filter(g => g.min) : D[l], f));
+          const q = ["h", "a"].map(l => freq(D[l].filter(g => g.ok && (g.min || !cm)), f));
           return q.every(x => x.de) ? `<div><span>${nome}</span>${q.map(x => `<b class="num q${nivel(x, ruim)}">${pct(x.n, x.de)}</b>`).join("")}</div>` : "";
         },
         G = (nome, k, ruim) => {
-          const [a, b] = ["h", "a"].map(l => D[l].reduce((s, g) => s + g[k], 0) / D[l].length),
+          const V = ["h", "a"].map(l => D[l].filter(g => g.ok));
+          if (!V[0].length || !V[1].length) return "";
+          const [a, b] = V.map(v => v.reduce((s, g) => s + g[k], 0) / v.length),
             d = ruim ? b - a : a - b,
             n = (v, x) => `<b class="num${x > 0.0001 ? " q5" : ""}">${v.toFixed(2).replace(".", ",")}</b>`;
           return `<div><span>${nome}</span>${n(a, d)}${n(b, -d)}</div>`;
@@ -7527,7 +7539,7 @@ async function confirmaLink(auth) {
       mergeJogos(l.filter(x => !JOGOS.some(y => y.id === x.id)));
       return `<div class="pxst pxhi"><span class="fk">Histórico</span>${tem.length > 1 ? escudos(j, "hl", q) : so(j, q)}${filtros ? `<div class="pxfl">${filtros}</div>` : ""}<div class="pxhl"><div class="pxhg">${(c.tudo ? l : l.slice(0, 5)).map(x => jogoRow(x, true, "", true).replace("data-jd=", "data-jgo=").replace('class="jglg"', `class="jglg" role="button" tabindex="0" data-cmp="${escapeHtml(x.slug)}" aria-label="Ver jogos de ${escapeHtml(ligaNome(x.slug))}"`).replace(/<button class="jgstar".*?<\/button>/s, "")).join("")}</div>${l.length > 5 ? `<button class="rkmore" type="button" data-px="tudo:1">${c.tudo ? "Ver menos" : "Ver mais"}</button>` : ""}</div></div>`;
     }
-    const abas = c => `<div class="pjd pxab">${[["jogo", "Jogo"], ["est", "Retrospecto"]].map(x => `<button class="tf${c.aba === x[0] ? " on" : ""}" type="button" data-px="aba:${x[0]}">${x[1]}</button>`).join("")}${c.aba === "est" && c.recs.length ? seletor("rec", c.recs, c.recs.some(r => r[0] === c.rec) ? c.rec : "geral", "Período das médias e dos gols") : ""}</div>`;
+    const abas = c => `<div class="pjd pxab">${[["jogo", "Jogo"], ["est", "Retrospecto"]].map(x => `<button class="tf${c.aba === x[0] ? " on" : ""}" type="button" data-px="aba:${x[0]}">${x[1]}</button>`).join("")}${c.aba === "est" && c.recs.length ? seletor("rec", c.recs, recAtual(c), "Período das médias e dos gols") : ""}</div>`;
     function monta(c, p) {
       const est = seguro(() => medias(c)) || null;
       if (est && c.aba === "est") return `<div class="jdcols pxum pxes"><div class="pxc1">${p.topo}${abas(c)}</div>${est[0] ? `<div class="pxc2">${est[0]}${est[1]}</div>` : ""}<div class="pxc3">${est[2]}</div></div>${p.fim}`;
