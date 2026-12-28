@@ -5548,7 +5548,9 @@ async function confirmaLink(auth) {
   }
 
   function outraSemana(iso, n) {
-    return addDays(weekStart(iso), n * 7);
+    const seg = addDays(weekStart(iso), n * 7),
+      hoje = todayIso();
+    return seg === weekStart(hoje) ? hoje : seg;
   }
 
   function agRows() {
@@ -5989,8 +5991,8 @@ async function confirmaLink(auth) {
       .then(rows => {
         pastWeeks[ws] = rows ? 2 : 0;
         mergeJogos(rows);
-        if (currentTab === "jogos") renderJogos();
-        if (rows && currentTab === "analises") renderAnalises();
+        if (currentTab === "jogos" && weekStart(jgDay || todayIso()) === ws) renderJogos();
+        if (rows && currentTab === "analises" && weekStart(agDay || todayIso()) === ws) renderAnalises();
       })
       .catch(() => (pastWeeks[ws] = 0));
     return true;
