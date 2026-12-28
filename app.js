@@ -3273,11 +3273,47 @@ async function confirmaLink(auth) {
     setTimeout(sidePill, 420);
   }
 
+  function hojeBt() {
+    const n = new Date();
+    return `<button class="ib hjb" type="button" data-irhoje aria-label="Voltar para hoje, dia ${n.getDate()}"><em>${WDAY[n.getDay()].slice(0, 3)}.</em><b class="num">${n.getDate()}</b></button>`;
+  }
+
   function goToday() {
-    if (currentTab !== "analises") {
-      agDay = todayIso();
-      goTab("analises");
-    } else agGo(todayIso());
+    const t = todayIso(),
+      n = new Date();
+    if (currentTab === "config") return goTab("jogos");
+    if (currentTab === "jogos" && (jgDay !== t || jgSearch.trim())) {
+      buscaFx = !!jgSearch.trim();
+      jgSearch = "";
+      jgSearchOpen = false;
+      jgGo(t);
+      buscaFx = false;
+    } else if (currentTab === "tv" && tvDay !== t) tvGo(t);
+    else if (currentTab === "analises" && agDay !== t) agGo(t);
+    else if (currentTab === "entradas" && entradasFilterDate !== t) {
+      entradasFilterDate = t;
+      renderEntradas();
+      toTop();
+    } else if (currentTab === "dashboard" && !mesAtual()) {
+      dashFx = calMonth > n ? "prev" : "next";
+      calMonth = new Date(n.getFullYear(), n.getMonth(), 1);
+      renderDashboard();
+      toTop();
+    } else sobeTela(document.body.scrollTop ? document.body : document.scrollingElement);
+  }
+
+  function mesAtual() {
+    const n = new Date();
+    return calMonth.getFullYear() === n.getFullYear() && calMonth.getMonth() === n.getMonth();
+  }
+
+  document.addEventListener("click", e => {
+    if (e.target.closest && e.target.closest("[data-irhoje]")) goToday();
+  });
+
+  function viraDia() {
+    const b = document.querySelector(".view.on .hjb b");
+    if (b && b.textContent !== String(new Date().getDate())) renderTabs();
   }
 
   function sideTipHtml(k) {
@@ -3864,7 +3900,7 @@ async function confirmaLink(auth) {
         return `<div class="cbd${x.cur ? " cur" : ""}"><div class="h1">${x.p > 0 ? bar("bottom:0") + lb(`bottom:calc(${hp}% + 5px)`) : ""}</div><div class="ax"></div><div class="h2">${x.p < 0 ? bar("top:0") + lb(`top:calc(${hp}% + 5px)`) : ""}</div><span class="mut cm">${x.l}</span></div>`;
       })
       .join("");
-    const head = `<div class="top"><h1 class="ttl">Painel</h1></div><div class="agbar pbar"><b class="agdt msl">${MONTHS[m]} <span>${y}</span></b><div class="agnv"><button class="ib flat" id="cal-prev" type="button" aria-label="Mês anterior">${icon("left", 18)}</button><button class="ib flat" id="cal-next" type="button" aria-label="Próximo mês">${icon("right", 18)}</button></div></div>`;
+    const head = `<div class="top"><h1 class="ttl">Painel</h1>${hojeBt()}</div><div class="agbar pbar"><b class="agdt msl">${MONTHS[m]} <span>${y}</span></b><div class="agnv"><button class="ib flat" id="cal-prev" type="button" aria-label="Mês anterior">${icon("left", 18)}</button><button class="ib flat" id="cal-next" type="button" aria-label="Próximo mês">${icon("right", 18)}</button></div></div>`;
     const mainCls = dotCls(ms.profit);
     const isCur = y === new Date().getFullYear() && m === new Date().getMonth();
     const result = `<div class="card pres"><div class="ptop"><p class="lbl">Resultado do mês</p><div class="seg" id="seg-v" role="group" aria-label="Ver em"><span class="k"></span><button id="v-brl" type="button" class="${calView === "brl" ? "on" : ""}">R$</button><button id="v-pct" type="button" class="${calView === "pct" ? "on" : ""}">%</button></div></div><span class="pval num ${mainCls}" id="pval"></span><span class="badge num cv ${mainCls}">${side}</span>${s.nOpen ? `<p class="emj"><span class="nw"><b class="num">${fmtBRL(s.emJogo)}</b> em jogo</span> | <span class="nw">${s.nOpen} ${s.nOpen > 1 ? "entradas em aberto" : "entrada em aberto"}</span></p>` : ""}<div class="spk${fx === "vals" || fx === "rank" || fx === "mais" ? " still" : ""}" id="spk"></div><div class="spcap"><span>Investimento no mês</span><span>dia ${isCur ? new Date().getDate() : dim}</span></div></div>`;
@@ -4119,9 +4155,7 @@ async function confirmaLink(auth) {
     analisesSearchOpen = false;
 
   function filterBar(p, date, mand, vis, search) {
-    const today = todayIso();
-    const dt = date && date !== today;
-    return `<div class="fbar">${dt ? `<button class="pill sq on" id="${p}-clear" type="button" aria-label="Limpar data">${date.slice(8, 10) + "/" + date.slice(5, 7)}${icon("x", 14)}</button>` : `<button class="pill sq" id="${p}-date" type="button" aria-label="Filtrar por data">${icon("cal", 18)}</button>`}<button class="pill fit${date === today ? " on" : ""}" id="${p}-today" type="button">Hoje</button><button class="pill${mand ? " on" : ""}" id="${p}-mand" type="button">Mandante</button><button class="pill${vis ? " on" : ""}" id="${p}-vis" type="button">Visitante</button></div>`;
+    return `<div class="fbar">${date ? `<button class="pill sq on" id="${p}-clear" type="button" aria-label="Limpar data">${date.slice(8, 10) + "/" + date.slice(5, 7)}${icon("x", 14)}</button>` : `<button class="pill sq" id="${p}-date" type="button" aria-label="Filtrar por data">${icon("cal", 18)}</button>`}<button class="pill${mand ? " on" : ""}" id="${p}-mand" type="button">Mandante</button><button class="pill${vis ? " on" : ""}" id="${p}-vis" type="button">Visitante</button></div>`;
   }
 
   function searchBox(p, open, val) {
@@ -4157,7 +4191,7 @@ async function confirmaLink(auth) {
           })
           .join("");
       const put = () => poeHtml(el, `
- <div class="top"><h1 class="ttl">Entradas</h1><button class="ib" id="ent-s" type="button" aria-label="Buscar clube"${entradasSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
+ <div class="top"><h1 class="ttl">Entradas</h1>${hojeBt()}<button class="ib" id="ent-s" type="button" aria-label="Buscar clube"${entradasSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${searchBox("ent", entradasSearchOpen, entradasTeamSearch)}
  ${filterBar("ent", entradasFilterDate, entradasMandante, entradasVisitante, entradasTeamSearch)}
  <div class="bk${s.nOpen ? " b3" : ""}"><div class="card"><p class="lbl">Investimento atual</p><span class="num">${fmtBRL(s.atual)}</span></div>${s.nOpen ? `<div class="card"><p class="lbl">Em jogo</p><span class="num">${fmtBRL(s.emJogo)}</span></div>` : ""}<div class="card"><p class="lbl">${s.nOpen ? "Investido" : "Total investido"}</p><span class="num">${fmtBRL(s.apostado)}</span></div></div>
@@ -4199,10 +4233,6 @@ async function confirmaLink(auth) {
                     renderEntradas();
             }
           );
-      byId("ent-today").onclick = () => {
-        entradasFilterDate = entradasFilterDate === todayIso() ? null : todayIso();
-        renderEntradas();
-      };
       byId("ent-mand").onclick = () => {
         entradasMandante = !entradasMandante;
         renderEntradas();
@@ -6754,6 +6784,7 @@ async function confirmaLink(auth) {
 
   function tickScores() {
     if (document.hidden || !state) return;
+    viraDia();
     const hoje = todayIso(),
       ontem = addDays(hoje, -1);
     TAB_VIVAS.forEach(x => !x.isConnected && TAB_VIVAS.delete(x));
@@ -9245,7 +9276,7 @@ async function confirmaLink(auth) {
         fetchScores(addDays(todayIso(), -1)).catch(() => {});
       }
       const put = () => poeHtml(el, `
- <div class="top"><h1 class="ttl">Jogos</h1>${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
+ <div class="top"><h1 class="ttl">Jogos</h1>${hojeBt()}${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
  ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-1" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="1" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
@@ -9382,7 +9413,7 @@ async function confirmaLink(auth) {
     }
     const rola = el.querySelector(".tvd") ? el.querySelector(".tvd").scrollLeft : 0;
     const put = () => remenda(el, `
- <div class="top">${isDesk() ? "" : `<button class="ib tvback" type="button" data-tvback aria-label="Voltar para Jogos">${icon("left", 22)}</button>`}<h1 class="ttl">Programação</h1></div>
+ <div class="top">${isDesk() ? "" : `<button class="ib tvback" type="button" data-tvback aria-label="Voltar para Jogos">${icon("left", 22)}</button>`}<h1 class="ttl">Programação</h1>${hojeBt()}</div>
  <div class="tvbar"><div class="tvd">${chips}</div>${seg}</div>
  <div class="agbody v-tv">${body}</div>`);
     if (same) MV.run(el, { ...MVJ, ms: favFeito ? 350 : 250 }, put);
@@ -9488,7 +9519,7 @@ async function confirmaLink(auth) {
       const VW = D ? [["semana", "Semana"], ["dia", "Dia"], ["lista", "Lista"]] : [["dia", "Dia"], ["lista", "Lista"]];
       const seg = `<div class="seg3${D ? "" : " seg2"}" role="tablist"><span class="k3"></span>${VW.map(v => `<button type="button" data-v="${v[0]}" class="${agView === v[0] ? "on" : ""}">${v[1]}</button>`).join("")}</div>`;
       const put = () => (digitando() ? poeHtml : remenda)(el, `
- <div class="top"><h1 class="ttl">Agenda</h1><button class="ib" id="an-s" type="button" aria-label="Buscar"${agSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
+ <div class="top"><h1 class="ttl">Agenda</h1>${hojeBt()}<button class="ib" id="an-s" type="button" aria-label="Buscar"${agSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${agSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="an-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(agSearch)}"></div>` : ""}
  <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${seg}<div class="agnv"><button class="ib flat" type="button" data-wk="-1" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${agView === "lista" ? weekRange(ws) : agDay === todayIso() ? "Hoje" : fmtDay(agDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="1" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
  ${agView === "lista" ? "" : `<div class="agweek w-${agView}"><span class="agsel"></span>${strip}</div>`}

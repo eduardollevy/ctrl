@@ -7861,3 +7861,6 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .px2 .pxn .crest{align-self:start;margin-top:3px}
 .px2 .pxn b{align-self:start}
 }
+.hjb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--text)}
+.hjb em{font-style:normal;font-size:9.5px;font-weight:600;line-height:11px;color:var(--muted)}
+.hjb b{font-size:15px;font-weight:700;line-height:16px}
