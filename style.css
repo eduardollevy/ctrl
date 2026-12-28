@@ -5119,10 +5119,6 @@ html {
   }
 }
 
-.a-f {
-  animation: agF 0.32s var(--out);
-}
-
 .a-l {
   animation: agL 0.42s var(--out);
 }
@@ -5425,7 +5421,6 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .pin,
-  .a-f,
   .a-l,
   .a-r,
   .rise {

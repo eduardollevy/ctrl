@@ -4959,7 +4959,7 @@ async function confirmaLink(auth) {
     }
     if (day && day !== od) {
       agDay = day;
-      agAnim = weekStart(day) !== weekStart(od) ? (day < od ? "wl" : "wr") : day < od ? "l" : "r";
+      agAnim = "d";
       toTop();
     }
     renderAnalises();
@@ -5013,24 +5013,15 @@ async function confirmaLink(auth) {
       requestAnimationFrame(() => agPlaceSel(el, agDay, true));
     } else agPlaceSel(el, agDay, false);
     const a = agAnim,
-      body = el.querySelector(".agbody"),
-      wk = el.querySelector(".agweek");
-    if (a && body) {
-      if (a[0] === "v") {
-        body.classList.add(a === "vr" ? "slL" : "slR");
-        [...body.querySelectorAll(".agp, .aglh, .aglist > .agr")].slice(0, 24).forEach((x, i) => {
-          x.style.setProperty("--pi", i);
-          x.classList.add("pin2");
-        });
-      } else {
-        const c = a === "f" ? "a-f" : a.endsWith("l") ? "a-l" : "a-r";
-        body.classList.add(c);
-        if (a[0] === "w" && wk) wk.classList.add(c);
-        [...body.querySelectorAll(".agp, .aglh, .aglist > .agr")].slice(0, 28).forEach((x, i) => {
-          x.style.setProperty("--i", i);
-          x.classList.add("pin");
-        });
-      }
+      body = el.querySelector(".agbody");
+    if (a === "d") diaFx(el, agPrevDay, agDay);
+    else if (a && body) {
+      limpaFx(body);
+      body.classList.add(a === "vr" ? "slL" : "slR");
+      [...body.querySelectorAll(LINHAS)].slice(0, 24).forEach((x, i) => {
+        x.style.setProperty("--pi", i);
+        x.classList.add("pin2");
+      });
     }
     agAnim = null;
     agPrevView = agView;
@@ -5554,6 +5545,10 @@ async function confirmaLink(auth) {
     const d = new Date(iso + "T12:00");
     d.setDate(d.getDate() + n);
     return isoDate(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  function outraSemana(iso, n) {
+    return addDays(weekStart(iso), n * 7);
   }
 
   function agRows() {
@@ -9006,7 +9001,27 @@ async function confirmaLink(auth) {
 
 
   // ===== Deslizar para os lados (dias na Agenda/Jogos, abas da partida) =====
-  let slideDir = "";
+  const LINHAS = ".jgr,.jgh,.aglh,.jgdiv,.row.er,.agr,.agp";
+
+  function limpaFx(body, wk) {
+    [body, wk].forEach(x => x && x.classList.remove("a-l", "a-r", "slL", "slR", "fl", "rise"));
+    body.querySelectorAll(".pin,.pin2").forEach(x => x.classList.remove("pin", "pin2"));
+    void body.offsetWidth;
+  }
+
+  function diaFx(el, de, para) {
+    const body = el.querySelector(".agbody"),
+      wk = el.querySelector(".agweek");
+    if (!body || !de || de === para) return;
+    const c = para < de ? "a-l" : "a-r";
+    limpaFx(body, wk);
+    body.classList.add(c);
+    if (wk && weekStart(de) !== weekStart(para)) wk.classList.add(c);
+    [...body.querySelectorAll(LINHAS)].slice(0, 28).forEach((x, i) => {
+      x.style.setProperty("--i", i);
+      x.classList.add("pin");
+    });
+  }
 
   function trocaFx(root, sel, de, para, so) {
     const body = root && root.querySelector(sel);
@@ -9020,17 +9035,12 @@ async function confirmaLink(auth) {
       k.style.setProperty("--i", para);
     }
     if (so) return;
+    limpaFx(body);
     body.classList.add(typeof de !== "number" ? "fl" : para > de ? "slL" : "slR");
-    [...body.querySelectorAll(".jgr,.jgh,.aglh,.jgdiv,.row.er,.agr,.agp")].slice(0, 24).forEach((x, i) => {
+    [...body.querySelectorAll(LINHAS)].slice(0, 24).forEach((x, i) => {
       x.style.setProperty("--pi", i);
       x.classList.add("pin2");
     });
-  }
-
-  function applySlide(t) {
-    if (!t || !slideDir) return;
-    t.classList.add("sin-" + slideDir);
-    slideDir = "";
   }
 
   function swipeNav(root, sel, can, act) {
@@ -9082,7 +9092,7 @@ async function confirmaLink(auth) {
         el.style.transform = `translateX(${dir > 0 ? -45 : 45}%)`;
         el.style.opacity = "0";
         setTimeout(() => {
-          slideDir = dir > 0 ? "r" : "l";
+          el.style.transition = el.style.transform = el.style.opacity = "";
           act(dir);
         }, 140);
       } else {
@@ -9185,7 +9195,21 @@ async function confirmaLink(auth) {
     pulling = false;
 
   let jgFx = null,
-    tvFx = null;
+    tvFx = null,
+    jgDe = null,
+    tvDe = null;
+
+  function jgGo(d) {
+    jgDe = jgDay;
+    jgDay = d;
+    renderJogos();
+  }
+
+  function tvGo(d) {
+    tvDe = tvDay;
+    tvDay = d;
+    renderTv();
+  }
 
   function renderJogos() {
     const el = byId("view-jogos");
@@ -9221,14 +9245,15 @@ async function confirmaLink(auth) {
       const put = () => poeHtml(el, `
  <div class="top"><h1 class="ttl">Jogos</h1>${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
- ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
+ ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-1" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="1" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-jogos">${jogosHtml(jgDay, jgSearch, null, jgMode)}</div>`);
       if (buscaFx) MV.run(el, { ...MVB, c: "#jg-s" }, put);
       else if (digitando()) put();
       else if (same) MV.run(el, { ...MVJ, ms: favFeito ? 350 : 250, first: favFeito ? "j" + favFeito : undefined }, put);
       else MV.run(el, { c: ".agweek .agd b", cid: x => x.parentElement.dataset.day }, put);
-      applySlide(el.querySelector(".agbody"));
+      diaFx(el, jgDe, jgDay);
+      jgDe = null;
       if (jgFx) trocaFx(el, ".agbody", jgFx[0], jgFx[1]);
       jgFx = null;
       if (!el.dataset.sw) {
@@ -9237,10 +9262,7 @@ async function confirmaLink(auth) {
           el,
           ".agbody",
           () => jgMode !== "live" && !jgSearch.trim(),
-          dir => {
-            jgDay = addDays(jgDay, dir);
-            renderJogos();
-          }
+          dir => jgGo(addDays(jgDay, dir))
         );
         pullRefresh(el, ".agbody", async () => {
           await Promise.all([loadJogos(true), fetchScores(jgMode === "live" ? todayIso() : jgDay, true)].map(p => Promise.resolve(p).catch(() => {})));
@@ -9283,9 +9305,9 @@ async function confirmaLink(auth) {
         if (c("[data-cmp]", x => openCompJogos(x.dataset.cmp))) return;
         if (c("[data-tid]", x => openTimeJogos(x.dataset.tid, x.dataset.tn))) return;
         if (c("[data-jd]", x => openGame(x.dataset.jd))) return;
-        if (c("[data-day]", x => ((slideDir = x.dataset.day > jgDay ? "r" : x.dataset.day < jgDay ? "l" : ""), (jgDay = x.dataset.day), renderJogos()))) return;
-        if (c("[data-wk]", x => ((slideDir = Number(x.dataset.wk) > 0 ? "r" : "l"), (jgDay = addDays(jgDay, Number(x.dataset.wk))), renderJogos()))) return;
-        if (c("[data-hoje]", () => pickDate(jgDay, v => ((jgDay = v), renderJogos())))) return;
+        if (c("[data-day]", x => jgGo(x.dataset.day))) return;
+        if (c("[data-wk]", x => jgGo(outraSemana(jgDay, Number(x.dataset.wk))))) return;
+        if (c("[data-hoje]", () => pickDate(jgDay, jgGo))) return;
       };
       const anda = !same && antes && antes !== jgDay && weekStart(antes) === ws;
       if (anda) agPlaceSel(el, antes, false);
@@ -9372,7 +9394,8 @@ async function confirmaLink(auth) {
         },
         300
       );
-    applySlide(el.querySelector(".agbody"));
+    diaFx(el, tvDe, tvDay);
+    tvDe = null;
     if (tvFx) trocaFx(el, ".agbody", tvFx[0], tvFx[1]);
     tvFx = null;
     const on = el.querySelector(".tvd .tf.on"),
@@ -9387,10 +9410,7 @@ async function confirmaLink(auth) {
           const n = addDays(tvDay, dir);
           return n >= todayIso() && n <= addDays(todayIso(), 7);
         },
-        dir => {
-          tvDay = addDays(tvDay, dir);
-          renderTv();
-        }
+        dir => tvGo(addDays(tvDay, dir))
       );
       pullRefresh(el, ".agbody", async () => {
         await loadJogos(true).catch(() => {});
@@ -9410,11 +9430,7 @@ async function confirmaLink(auth) {
           return renderTv();
         }
         const d = t.closest("[data-tvd]");
-        if (d) {
-          slideDir = d.dataset.tvd > tvDay ? "r" : d.dataset.tvd < tvDay ? "l" : "";
-          tvDay = d.dataset.tvd;
-          return renderTv();
-        }
+        if (d) return tvGo(d.dataset.tvd);
         const cm = t.closest("[data-cmp]");
         if (cm) return openCompJogos(cm.dataset.cmp);
         const g = t.closest("[data-jg]");
@@ -9472,7 +9488,7 @@ async function confirmaLink(auth) {
       const put = () => (digitando() ? poeHtml : remenda)(el, `
  <div class="top"><h1 class="ttl">Agenda</h1><button class="ib" id="an-s" type="button" aria-label="Buscar"${agSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
  ${agSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="an-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(agSearch)}"></div>` : ""}
- <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${seg}<div class="agnv"><button class="ib flat" type="button" data-wk="-7" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${agView === "lista" ? weekRange(ws) : agDay === todayIso() ? "Hoje" : fmtDay(agDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="7" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
+ <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${seg}<div class="agnv"><button class="ib flat" type="button" data-wk="-1" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${agView === "lista" ? weekRange(ws) : agDay === todayIso() ? "Hoje" : fmtDay(agDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="1" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
  ${agView === "lista" ? "" : `<div class="agweek w-${agView}"><span class="agsel"></span>${strip}</div>`}
  <div class="agbody v-${agView}">${body}</div>`);
       if (buscaFx) MV.run(el, { ...MVB, c: "#an-s" }, put);
@@ -9515,7 +9531,7 @@ async function confirmaLink(auth) {
         };
         if (c("[data-v]", x => agGo(null, x.dataset.v))) return;
         if (c("[data-day]", x => agGo(x.dataset.day, agView === "semana" && !isDesk() ? "dia" : null))) return;
-        if (c("[data-wk]", x => agGo(addDays(agDay, Number(x.dataset.wk))))) return;
+        if (c("[data-wk]", x => agGo(outraSemana(agDay, Number(x.dataset.wk))))) return;
         if (
           c("[data-hoje]", () =>
             pickDate(agDay, v => agGo(v, agView === "lista" ? null : agView))
@@ -9538,17 +9554,13 @@ async function confirmaLink(auth) {
         });
       };
       agMotion(el);
-      applySlide(el.querySelector(".agbody"));
       if (!el.dataset.sw) {
         el.dataset.sw = "1";
         swipeNav(
           el,
           ".agbody",
           () => true,
-          dir => {
-            slideDir = "";
-            agGo(addDays(agDay, dir * (agView === "dia" ? 1 : 7)));
-          }
+          dir => agGo(agView === "dia" ? addDays(agDay, dir) : outraSemana(agDay, dir))
         );
       }
     });
