@@ -7874,7 +7874,6 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 @media (max-width:899px){
 .tbgrp{flex:0 0 100%;margin:14px 0 -12.6px}
 .tbgrp .seg3{width:100%}
-.ljf:has(.ljl>.tbbar) .tbgrp{margin-bottom:-10px}
 }
 @media (min-width:900px){.ljf:has(.ljl .tbw):not(:has(.tbg2)) .tbgrp{margin-right:308px}}
 @media (min-width:900px) and (max-width:1080px){.tbgrp{margin-top:14px;margin-bottom:-18.8px}}

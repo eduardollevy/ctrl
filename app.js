@@ -8490,11 +8490,11 @@ async function confirmaLink(auth) {
   const MANDO_TAB = [["geral", "Geral"], ["casa", "Mandante"], ["fora", "Visitante"]],
     TABJ = {},
     MATA = /final|semi|quarta|oitava|playoff|play-off|avos|repescagem|eliminat|decis|mata/i,
-    temMando = sl => !!sl && !PERIODICAS[sl] && !/^fifa\./.test(sl);
+    CORRIDOS = new Set(["bel.1", "bra.1", "eng.1", "esp.1", "fra.1", "ger.1", "ger.2", "ita.1", "jpn.1", "ksa.1", "por.1", "tur.1"]);
   function jogosTabela(sl, ano) {
     const k = sl + "|" + ano,
       c = TABJ[k];
-    if (!supabase || !temMando(sl) || (c && (c.p || Date.now() - c.t < 600000))) return (c && c.p) || Promise.resolve();
+    if (!supabase || !CORRIDOS.has(sl) || (c && (c.p || Date.now() - c.t < 600000))) return (c && c.p) || Promise.resolve();
     const n = (TABJ[k] = { l: c ? c.l : null, t: Date.now(), p: null }),
       dupla = temporadaDupla(sl);
     return (n.p = withTimeout(supabase.from("jogos").select("id,slug,data,inicio,mandante_id,visitante_id,gols_m,gols_v,fase,status").eq("slug", sl).gte("data", ano + (dupla ? "-07-01" : "-01-01")).lte("data", (dupla ? ano + 1 : ano) + (dupla ? "-06-30" : "-12-31")).not("gols_m", "is", null).order("inicio", { ascending: true }).range(0, 999), 15000)
@@ -8508,7 +8508,7 @@ async function confirmaLink(auth) {
 
   function mandoTabela(grupos, sl, ano, lado) {
     const c = TABJ[sl + "|" + ano];
-    if (!c || !c.l || !temMando(sl)) return null;
+    if (!c || !c.l || !CORRIDOS.has(sl) || grupos.length !== 1) return null;
     const vivos = new Map(JOGOS.filter(j => j.slug === sl && tabAno(j) === ano).map(j => [j.id, j])),
       js = [...new Map(c.l.concat([...vivos.values()]).map(j => [j.id, vivos.get(j.id) || j])).values()]
         .filter(j => !MATA.test(faseNome(j.fase) || ""))
@@ -8553,7 +8553,7 @@ async function confirmaLink(auth) {
   function tabelaPor(grupos, sl, ano, mando) {
     return (mando !== "geral" && mandoTabela(grupos, sl, ano, mando)) || tabelaViva(grupos, sl);
   }
-  const mandoOk = (grupos, sl, ano) => !!mandoTabela(grupos, sl, ano, "geral"),
+  const mandoOk = (t, sl, ano) => !chaveDe(t, sl) && !!mandoTabela(t.grupos || [], sl, ano, "geral"),
     mandoIx = v => MANDO_TAB.findIndex(x => x[0] === v),
     mandoSeg = v => `<div class="seg3" role="tablist" style="--i:${mandoIx(v)}"><span class="k3" style="--i:${mandoIx(v)}"></span>${MANDO_TAB.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-md="${x[0]}" class="${x[0] === v ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
 
@@ -8750,7 +8750,7 @@ async function confirmaLink(auth) {
     };
     const tabHtml = () => {
       if (o.tab) {
-        const md = mandoOk(tabD.grupos || [], o.tab, ano) ? mando : "geral",
+        const md = mandoOk(tabD, o.tab, ano) ? mando : "geral",
           gr = tabelaPor(tabD.grupos || [], o.tab, ano, md);
         const ch = chaveDe(tabD, o.tab);
         const subs = [gr.grupos.length ? ["cl", "Classificação"] : null, ch ? ["ck", "Mata-mata"] : null].filter(Boolean);
@@ -8870,7 +8870,7 @@ async function confirmaLink(auth) {
       if (aba === "tab" && rows && tabPronto && !temTab()) aba = "prox";
       const abasH = !rows || !tabPronto ? "" : abasAgora().map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
       const abas = el.querySelector(".ljt");
-      const comGrupo = !!(rows && tabPronto && aba === "tab" && o.tab && tabSub !== "ck" && tabD && (tabD.grupos || []).length && mandoOk(tabD.grupos, o.tab, ano));
+      const comGrupo = !!(rows && tabPronto && aba === "tab" && o.tab && tabD && mandoOk(tabD, o.tab, ano));
       if (abas.ctrlAbas !== abasH) {
         MV.slide(abas, ".tf.on", () => {
           abas.innerHTML = abasH;
