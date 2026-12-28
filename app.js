@@ -7553,7 +7553,7 @@ async function confirmaLink(auth) {
           s = p ? (casa ? p.a : p.h) : 0;
         return { slug: x.slug, casa, ok: !!p, m, s, t: m + s, pri: !p || (m && s && !(g && g.length)) ? null : m && s ? ((g.reduce((a, b) => (minGol(b[1]) < minGol(a[1]) ? b : a))[0] === "h") === casa ? "m" : "s") : m ? "m" : s ? "s" : "", gm: (g || []).filter(y => (y[0] === "h") === casa).map(y => minuto(y[1])), gs: (g || []).filter(y => (y[0] === "h") !== casa).map(y => minuto(y[1])) };
       },
-      recorta = (l, r, casa, sl) => (r === "mando" ? l.filter(g => g.casa === casa) : r === "u10" ? l.slice(0, 10) : r === "u5" ? l.slice(0, 5) : l.filter(g => g.slug === sl)),
+      recorta = (l, r, casa, sl) => (r === "mando" ? l.filter(g => g.casa === casa && g.slug === sl) : r === "u10" ? l.slice(0, 10) : r === "u5" ? l.slice(0, 5) : l.filter(g => g.slug === sl)),
       freq = (l, f) => ({ n: l.filter(f).length, de: l.length }),
       nivel = (q, ruim) => {
         const n = ruim ? q.de - q.n : q.n;
