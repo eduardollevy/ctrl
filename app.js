@@ -2,7 +2,7 @@ function cfTela({ titulo, texto, marca = "ok", botoes = [["Entrar"]] }) {
   const ruim = marca === "bad";
   const tela = document.createElement("div");
   tela.className = ruim ? "cf cf-bad" : "cf";
-  tela.style.setProperty("--cf-acc", "#3b6fe0");
+  tela.style.setProperty("--cf-acc", "#0a56f5");
   tela.innerHTML = `<div class="cf-ic"><img src="icons/icon-rounded-192.png" alt="Ctrl"><span class="cf-ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${ruim ? '<path d="M7 7l10 10M17 7L7 17"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>'}</svg></span></div><h1>${titulo}</h1><p>${texto}</p>${botoes.map(([t], i) => `<button type="button" class="${i ? "cf-sec" : ""}" data-i="${i}">${t}</button>`).join("")}`;
   tela.addEventListener("click", e => {
     const b = e.target.closest("[data-i]");
@@ -568,6 +568,7 @@ async function confirmaLink(auth) {
     return s;
   }
 
+  const COR_TAG = { "#2457e6": "#0a56f5", "#1e3a8a": "#264d9e", "#4f46e5": "#4548dd", "#2f95d6": "#5da3ec", "#0891b2": "#2093b8", "#7c3aed": "#5d36e9", "#9333ea": "#7a3cf0", "#a78bfa": "#ac9df0", "#c026d3": "#b73dba", "#db2777": "#d83a96", "#d63b3b": "#e01f2b", "#9f1239": "#900d2c", "#f87171": "#f47b73", "#ea580c": "#fb7a0c", "#d97706": "#ec8f05", "#c8930c": "#eebb00" };
   function migrateV2(s) {
     ["tags", "comps", "teams", "methods"].forEach(k => {
       if (!Array.isArray(s[k])) s[k] = [];
@@ -576,9 +577,9 @@ async function confirmaLink(auth) {
     // (Só converte a "leitura" antiga de análises que já usavam essas tags.)
     if (!s.tagsInit) {
       const base = [
-        ["lt1", "Leitura pró favorito", "#2457e6"],
-        ["lt2", "Favorito sob risco", "#d63b3b"],
-        ["lt3", "Leitura dinâmica", "#c8930c"]
+        ["lt1", "Leitura pró favorito", "#0a56f5"],
+        ["lt2", "Favorito sob risco", "#e01f2b"],
+        ["lt3", "Leitura dinâmica", "#eebb00"]
       ];
       (s.analyses || []).forEach(r => {
         if (!r.tag && !(r.tags && r.tags.length) && r.leitura) {
@@ -590,6 +591,7 @@ async function confirmaLink(auth) {
       });
       s.tagsInit = true;
     }
+    s.tags.forEach(t => COR_TAG[t.color] && (t.color = COR_TAG[t.color]));
     s.teams = s.teams.filter(t => !isTbd(t.name));
     s.comps.forEach(c => Array.isArray(c.teams) && (c.teams = c.teams.filter(n => !isTbd(n))));
     (s.analyses || []).forEach(r => {
@@ -3808,7 +3810,7 @@ async function confirmaLink(auth) {
 
   function propBar(s) {
     if (!(s.wins + s.pushes + s.losses)) return "";
-    return `<span class="propbar" aria-hidden="true"><i style="flex:${s.wins};background:var(--pos)"></i><i style="flex:${s.pushes};background:var(--zero)"></i><i style="flex:${s.losses};background:var(--neg)"></i></span>`;
+    return `<span class="propbar" aria-hidden="true"><i style="flex:${s.wins};background:var(--posf)"></i><i style="flex:${s.pushes};background:var(--zero)"></i><i style="flex:${s.losses};background:var(--negf)"></i></span>`;
   }
 
   function renderDashboard() {
@@ -3894,7 +3896,7 @@ async function confirmaLink(auth) {
     const chart = months
       .map((x, i) => {
         const hp = Math.max(3, Math.round((Math.abs(x.p) / mx) * 78));
-        const col = `var(--${x.p >= 0 ? "pos" : "neg"})`;
+        const col = `var(--${x.p >= 0 ? "posf" : "negf"})`;
         const bar = pos => `<div class="bd" style="background:${col};height:${hp}%;${pos};--i:${i}"></div>`;
         const lb = pos => `<span class="num mut bl" style="${pos}">${fmtNum(x.p, 0)}</span>`;
         return `<div class="cbd${x.cur ? " cur" : ""}"><div class="h1">${x.p > 0 ? bar("bottom:0") + lb(`bottom:calc(${hp}% + 5px)`) : ""}</div><div class="ax"></div><div class="h2">${x.p < 0 ? bar("top:0") + lb(`top:calc(${hp}% + 5px)`) : ""}</div><span class="mut cm">${x.l}</span></div>`;
@@ -4086,7 +4088,7 @@ async function confirmaLink(auth) {
     });
     const ex = X(pts.length - 1),
       ey = Y(pts[pts.length - 1]);
-    const col = prof < 0 ? "var(--neg)" : "var(--pos)";
+    const col = prof < 0 ? "var(--negf)" : "var(--posf)";
     return `<svg viewBox="0 0 ${W} 64" aria-hidden="true"><line class="zero" x1="0" x2="${W}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}"/><path class="ln" pathLength="1" d="${p}" stroke="${col}"/><circle class="halo" cx="${ex}" cy="${ey}" r="4" fill="${col}"/><circle class="end" cx="${ex}" cy="${ey}" r="4" fill="${col}"/></svg>`;
   }
 
@@ -4936,22 +4938,22 @@ async function confirmaLink(auth) {
   }
 
   const TAG_COLORS = [
-    ["azul", "#2457e6"],
-    ["azul-escuro", "#1e3a8a"],
-    ["anil", "#4f46e5"],
-    ["celeste", "#2f95d6"],
-    ["ciano", "#0891b2"],
-    ["violeta", "#7c3aed"],
-    ["roxo", "#9333ea"],
-    ["lilás", "#a78bfa"],
-    ["magenta", "#c026d3"],
-    ["rosa", "#db2777"],
-    ["vermelho", "#d63b3b"],
-    ["vinho", "#9f1239"],
-    ["coral", "#f87171"],
-    ["laranja", "#ea580c"],
-    ["âmbar", "#d97706"],
-    ["amarelo", "#c8930c"],
+    ["azul", "#0a56f5"],
+    ["azul-escuro", "#264d9e"],
+    ["anil", "#4548dd"],
+    ["celeste", "#5da3ec"],
+    ["ciano", "#2093b8"],
+    ["violeta", "#5d36e9"],
+    ["roxo", "#7a3cf0"],
+    ["lilás", "#ac9df0"],
+    ["magenta", "#b73dba"],
+    ["rosa", "#d83a96"],
+    ["vermelho", "#e01f2b"],
+    ["vinho", "#900d2c"],
+    ["coral", "#f47b73"],
+    ["laranja", "#fb7a0c"],
+    ["âmbar", "#ec8f05"],
+    ["amarelo", "#eebb00"],
     ["areia", "#d6b98c"],
     ["marrom", "#8a5a3c"],
     ["café", "#5b3a29"],
@@ -7882,7 +7884,7 @@ async function confirmaLink(auth) {
         barra = (n, l, cor) => `<span class="${l}">${n ? `<i style="width:${(n / mx) * 100}%;background:${cor}"></i>` : ""}</span>`,
         num = (x, i, cor) => `<b class="num"${x.v[i] ? ` style="background:color-mix(in srgb,${cor} ${Math.round(10 + (x.v[i] / Math.max(...x.v)) * 38)}%,transparent)"` : ""}>${pct(x.v[i], x.t)}</b>`,
         [m, s] = Q[lado];
-      return `<div class="pxst pxs2"><div class="pxmo"><span class="fk">Momentos dos gols</span>${tem.length > 1 ? escudos(c.j, "lado", lado) : so(c.j, lado)}<div class="pxmb"><div class="pxmt"><span><b>Marcados</b></span><em>Minuto</em><span><b>Sofridos</b></span></div><div class="pxbr">${FAIXAS.map((f, i) => `<div>${num(m, i, "var(--acc)")}${barra(m.v[i], "e", "var(--acc)")}<em class="num">${f}</em>${barra(s.v[i], "d", "var(--neg)")}${num(s, i, "var(--neg)")}</div>`).join("")}</div></div></div></div>`;
+      return `<div class="pxst pxs2"><div class="pxmo"><span class="fk">Momentos dos gols</span>${tem.length > 1 ? escudos(c.j, "lado", lado) : so(c.j, lado)}<div class="pxmb"><div class="pxmt"><span><b>Marcados</b></span><em>Minuto</em><span><b>Sofridos</b></span></div><div class="pxbr">${FAIXAS.map((f, i) => `<div>${num(m, i, "var(--posf)")}${barra(m.v[i], "e", "var(--posf)")}<em class="num">${f}</em>${barra(s.v[i], "d", "var(--negf)")}${num(s, i, "var(--negf)")}</div>`).join("")}</div></div></div></div>`;
     }
     function ultimos(c) {
       const j = c.j,
@@ -8553,7 +8555,7 @@ async function confirmaLink(auth) {
   function tabelaPor(grupos, sl, ano, mando) {
     return (mando !== "geral" && mandoTabela(grupos, sl, ano, mando)) || tabelaViva(grupos, sl);
   }
-  const mandoOk = (t, sl, ano) => !chaveDe(t, sl) && !!mandoTabela(t.grupos || [], sl, ano, "geral"),
+  const mandoOk = (t, sl, ano) => !!mandoTabela(t.grupos || [], sl, ano, "geral"),
     mandoIx = v => MANDO_TAB.findIndex(x => x[0] === v),
     mandoSeg = v => `<div class="seg3" role="tablist" style="--i:${mandoIx(v)}"><span class="k3" style="--i:${mandoIx(v)}"></span>${MANDO_TAB.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-md="${x[0]}" class="${x[0] === v ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
 
@@ -8702,7 +8704,7 @@ async function confirmaLink(auth) {
   }
 
   function chaveDe(t, sl) {
-    if (!t || !t.mes) return null;
+    if (!t || !t.mes || CORRIDOS.has(sl)) return null;
     const evs = Object.values(t.mes).flat();
     return evs.length ? montaChave(evs, sl) : null;
   }
