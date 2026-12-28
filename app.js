@@ -6003,6 +6003,10 @@ async function confirmaLink(auth) {
   }
 
   // Junta à lista jogos vindos do banco (dias passados, tela da competição ou do time), trocando os que já estavam
+  function guardaJogos(rows) {
+    mergeJogos(rows.filter(x => aVista(x) && !JOGOS.some(y => y.id === x.id)));
+  }
+
   function mergeJogos(rows) {
     if (!rows || !rows.length) return;
     const m = new Map(JOGOS.map(j => [j.id, j]));
@@ -7220,6 +7224,7 @@ async function confirmaLink(auth) {
     const c = SUMM[j.id],
       esp = PX.prepara(j);
     if (tabJogoOk(j) && !TABG[j.slug + "|" + tabAno(j)]) esp.push(tabelaDe(j.slug, tabAno(j), temporadaDupla(j.slug)).depois);
+    esp.push(proximos(j));
     if (j.data <= todayIso() && (jst(j).state !== "pre" || PX.perto(j)) && !(c && c.ok)) esp.push(summaryOf(j));
     if (esp.length) {
       abrindoJogo = true;
@@ -7453,7 +7458,7 @@ async function confirmaLink(auth) {
 
   // ===== Card da partida: placar, gols, estádio e últimos jogos (ESPN) =====
   function tabJogoOk(j) {
-    return TAB_OPT.card && j && j.slug && !/final|semi|quarta|oitava|playoff|play-off|avos|repescagem|eliminat|decis|mata/i.test(faseNome(j.fase) || "");
+    return TAB_OPT.card && j && j.slug && !MATA.test(faseNome(j.fase) || "");
   }
 
   function tabJogoHtml(j) {
@@ -7464,6 +7469,95 @@ async function confirmaLink(auth) {
     const gr = tabelaViva([g], j.slug);
     const sel = ehSelecoes([j.mandante, j.visitante]);
     return `<div class="jdinfo"><div class="jdir jdtb"><div class="tbbar"><span>Tabela${g.nome ? " | " + escapeHtml(g.nome) : ""}</span></div>${tabelaHtml(gr.grupos, { vista: "s", sel, vivo: gr.vivo, dest: [String(j.mandante_id), String(j.visitante_id)], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(j.slug)}">Ver tabela completa${icon("right", 15)}</button></div></div>`;
+  }
+
+  function comHoje(l, id, ate) {
+    const meu = x => x.mandante_id === id || x.visitante_id === id,
+      ja = new Set(l.map(x => x.id)),
+      lim = Math.min(Date.now(), Date.parse(ate || "") || Date.now());
+    return JOGOS.filter(x => {
+      if (!meu(x) || ja.has(x.id) || !(Date.parse(x.inicio) < lim)) return false;
+      const L = jst(x);
+      return L.state === "post" && L.hs !== "" && L.hs !== undefined && !/POSTPONED|CANCEL|ABANDONED|SUSPENDED/i.test(L.nm || "");
+    })
+      .map(x => {
+        const L = jst(x),
+          m = marcasGol(x, L);
+        return Object.assign({}, x, { gols_m: L.hs, gols_v: L.as, status: L.nm || x.status, gols: m.h.length + m.a.length === Number(L.hs) + Number(L.as) ? ["h", "a"].flatMap(k => m[k].map(g => [k, g.t])) : null });
+      })
+      .concat(l.filter(meu))
+      .sort((a, b) => String(b.inicio).localeCompare(String(a.inicio)));
+  }
+
+  const abaixo = (on, h) => `<div class="hab${on ? " on" : ""}"${on ? "" : " inert"}><div>${h}</div></div>`;
+  function acompanha(el, alvo) {
+    const sc = el.querySelector(".body");
+    if (!sc || !alvo) return;
+    const de = sc.scrollTop,
+      para = de + Math.max(0, alvo.getBoundingClientRect().top - sc.getBoundingClientRect().top - 96),
+      t0 = performance.now(),
+      ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 520;
+    let vivo = para > de;
+    const pare = () => (vivo = false);
+    ["touchstart", "wheel", "pointerdown"].forEach(k => sc.addEventListener(k, pare, { once: true, passive: true }));
+    const passo = () => {
+      if (!vivo || !sc.isConnected) return;
+      const p = Math.min(1, (performance.now() - t0) / ms);
+      sc.scrollTop = de + (para - de) * (1 - Math.pow(1 - p, 3));
+      if (p < 1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+  }
+
+  function cincoHtml(l, id) {
+    return l
+      .map(x => {
+        const casa = x.mandante_id === id,
+          p = placar90(x, { hs: x.gols_m, as: x.gols_v, nm: x.status }) || { h: Number(x.gols_m), a: Number(x.gols_v) },
+          [m, s] = casa ? [p.h, p.a] : [p.a, p.h],
+          r = m > s ? "w" : m < s ? "l" : "d",
+          nm = casa ? x.visitante : x.mandante,
+          dia = x.data.slice(8, 10) + "/" + x.data.slice(5, 7),
+          tag = aVista(x) ? "button" : "span",
+          rot = `${{ w: "Vitória", d: "Empate", l: "Derrota" }[r]}, ${m} a ${s}, ${nm}, ${casa ? "em casa" : "fora de casa"}, ${dia}`;
+        return `<${tag}${tag === "button" ? ` type="button" data-jgo="${escapeHtml(x.id)}"` : ""} class="u5j lv${r}" aria-label="${escapeHtml(rot)}" title="${escapeHtml(nm)} | ${dia}">${jogoCrest(nm, jlogo(casa ? x.visitante_id : x.mandante_id, casa ? x.visitante_logo : x.mandante_logo))}<b class="num">${m}-${s}</b></${tag}>`;
+      })
+      .join("");
+  }
+
+  const PROX = {},
+    chaveProx = j => j.id + "|" + j.inicio;
+  function proximos(j) {
+    const c = PROX[chaveProx(j)];
+    if (!supabase || !j.mandante_id || !j.visitante_id || (c && (c.p || Date.now() - c.t < 600000))) return (c && c.p) || Promise.resolve();
+    const n = (PROX[chaveProx(j)] = { l: c ? c.l : null, t: Date.now(), p: null }),
+      um = id => supabase.from("jogos").select("*").or(`mandante_id.eq.${id},visitante_id.eq.${id}`).gt("inicio", j.inicio).order("inicio", { ascending: true }).range(0, 9);
+    return (n.p = withTimeout(Promise.all([um(j.mandante_id), um(j.visitante_id)]), 15000)
+      .then(rs => {
+        if (rs.some(r => r.error || !r.data)) throw 0;
+        n.l = rs.map(r => r.data.find(x => x.id !== j.id && !OCULTAS.has(x.slug) && !/POSTPONED|CANCEL/i.test((jst(x).nm || "") + " " + (x.status || ""))) || null);
+        guardaJogos(n.l.filter(Boolean));
+      })
+      .catch(() => (n.t = 0))
+      .finally(() => (n.p = null)));
+  }
+
+  function proximoHtml(j) {
+    const l = (PROX[chaveProx(j)] || {}).l;
+    if (!l || !l.some(Boolean)) return "";
+    const linha = (x, nome, id, lg) => {
+      const dono = jogoCrest(nome, jlogo(id, lg));
+      if (!x) return `<div class="nxl">${dono}<span class="nxn mut">Sem jogo marcado</span></div>`;
+      x = JOGOS.find(y => y.id === x.id) || x;
+      const L = jst(x),
+        casa = x.mandante_id === id,
+        nm = casa ? x.visitante : x.mandante,
+        foi = L.state !== "pre" && L.hs !== undefined && L.hs !== "",
+        dia = x.data === todayIso() ? "Hoje" : x.data.slice(8, 10) + "/" + x.data.slice(5, 7),
+        quando = L.state === "in" ? stLabel(L, "", false, x).t : foi ? dia : horaDe(x) || "A definir";
+      return `<button class="nxl${L.state === "in" ? " vv" : ""}" type="button" data-jgo="${escapeHtml(x.id)}" aria-label="Abrir ${escapeHtml(x.mandante)} e ${escapeHtml(x.visitante)}">${dono}<i>${icon("right", 14)}</i>${jogoCrest(nm, jlogo(casa ? x.visitante_id : x.mandante_id, casa ? x.visitante_logo : x.mandante_logo))}<span class="nxn"><b>${escapeHtml(nm)}</b><small>${casa ? "Em casa" : "Fora de casa"} | ${escapeHtml(ligaNome(x.slug))}</small></span><span class="nxd num"><b>${foi ? escapeHtml(casa ? L.hs : L.as) + " - " + escapeHtml(casa ? L.as : L.hs) : dia}</b><small>${escapeHtml(quando)}</small></span></button>`;
+    };
+    return `<div class="nxt"><span class="fk">Próximo jogo</span>${linha(l[0], j.mandante, j.mandante_id, j.mandante_logo)}${linha(l[1], j.visitante, j.visitante_id, j.visitante_logo)}</div>`;
   }
 
   const PX = (() => {
@@ -7658,8 +7752,17 @@ async function confirmaLink(auth) {
           um = q.shift();
         return escapeHtml(um) + (q.length ? "<br>" + escapeHtml(q.join(" ")) : "");
       },
-      bola = (p, m) => `<span class="pxjg"><b class="num">${escapeHtml(p.num)}</b>${marcas(m, p)}<em>${duas(p.n)}</em></span>`,
-      meio = (e, l, m, c) => `<div class="pxt ${l}" style="--tc:#${c[0]};--tn:#${c[1]}">${(l === "a" ? e.a.linhas.slice().reverse() : e.h.linhas).map(q => `<div class="pxl">${(l === "h" ? q.slice().reverse() : q).map(p => bola(p, m)).join("")}</div>`).join("")}</div>`,
+      nomeCampo = (n, por) => {
+        const cabem = Math.floor((innerWidth < 900 ? Math.min(innerWidth, 560) - 52 : 420) / por / 6.1),
+          [um, ...q] = String(n).trim().split(/\s+/),
+          resto = q.join(" ");
+        return q.length && (um.length > cabem || resto.length > cabem) ? escapeHtml(/^(jr\.?|júnior|junior|filho|neto|sobrinho)$/i.test(resto) ? um + " " + resto : resto) : duas(n);
+      },
+      bola = (p, m, por) => {
+        const k = marcas(m, p);
+        return `<span class="pxjg"><b class="num">${escapeHtml(p.num)}</b>${k.split("<i").length > 3 ? k.replace("pxm", "pxm t3") : k}<em>${nomeCampo(p.n, por)}</em></span>`;
+      },
+      meio = (e, l, m, c) => `<div class="pxt ${l}" style="--tc:#${c[0]};--tn:#${c[1]}">${(l === "a" ? e.a.linhas.slice().reverse() : e.h.linhas).map(q => `<div class="pxl">${(l === "h" ? q.slice().reverse() : q).map(p => bola(p, m, q.length)).join("")}</div>`).join("")}</div>`,
       escudos = (j, k, cur) => `<div class="seg3 seg2 pxsg" role="tablist" style="--i:${cur === "h" ? 0 : 1}"><span class="k3" style="--i:${cur === "h" ? 0 : 1}"></span>${ambos(l => `<button type="button" role="tab" aria-selected="${l === cur}" data-px="${k}:${l}" class="${l === cur ? "on" : ""}" aria-label="${escapeHtml(nomeT(j, l))}" title="${escapeHtml(nomeT(j, l))}">${cr(j, l)}</button>`).join("")}</div>`,
       seletor = (k, o, v, rot) => o.length < 2 ? `<span class="pxun">${escapeHtml(o[0][1])}</span>` : `<label class="ljab nsw"><span>${escapeHtml((o.find(x => x[0] === v) || o[0])[1])}</span>${icon("down", 16)}${nsel(k, [["", o]], v, rot)}</label>`;
     const tecnico = (j, l) => {
@@ -7673,11 +7776,12 @@ async function confirmaLink(auth) {
         tem = ["h", "a"].filter(l => e[l].banco.length || tecnico(j, l));
       if (!tem.length) return "";
       const q = tem.includes(c.res) ? c.res : tem[0],
+        alto = Math.max(...tem.map(x => e[x].banco.length * 32 + (tecnico(j, x) ? 38 : 0))),
         G = ELENCO[idT(j, q)],
         g = p => p.g || (G instanceof Set && G.has(p.id)),
         t = tecnico(j, q),
         l = e[q].banco.slice().sort((a, b) => !!g(b) - !!g(a));
-      return `<div class="pxbn" role="group" aria-label="Reservas">${tem.length > 1 ? escudos(j, "res", q) : so(j, q)}<div class="pxrv">${t ? `<p class="pxtc"><b>${escapeHtml(t)}</b><span>Técnico</span></p>` : ""}<ul class="pxu">${l.map(p => `<li><span class="num">${escapeHtml(p.num)}</span><em>${escapeHtml(p.n)}${g(p) ? " (G)" : ""}</em>${marcas(m, p, true)}</li>`).join("")}</ul></div></div>`;
+      return `<div class="pxbn" role="group" aria-label="Reservas">${tem.length > 1 ? escudos(j, "res", q) : so(j, q)}<div class="pxrv" style="min-height:${alto}px">${t ? `<p class="pxtc"><b>${escapeHtml(t)}</b><span>Técnico</span></p>` : ""}<ul class="pxu">${l.map(p => `<li><span class="num">${escapeHtml(p.num)}</span><em>${escapeHtml(p.n)}${g(p) ? " (G)" : ""}</em>${marcas(m, p, true)}</li>`).join("")}</ul></div></div>`;
     }
     function escalacao(c) {
       const e = c.e;
@@ -7733,12 +7837,12 @@ async function confirmaLink(auth) {
     const RECS = [["geral", "Competição"], ["mando", "Casa e fora"], ["u10", "Últimos 10"], ["u5", "Últimos 5"]],
       recAtual = c => (c.recs.some(r => r[0] === c.rec) ? c.rec : c.recs[0][0]),
       MANDOS = [["todos", "Todos os jogos"], ["casa", "Em casa"], ["fora", "Fora de casa"]],
-      deTime = (j, l) => ((HIST[chaveH(j)] || {}).l || []).filter(x => x.mandante_id === idT(j, l) || x.visitante_id === idT(j, l)),
+      deTime = (j, l) => comHoje((HIST[chaveH(j)] || {}).l || [], idT(j, l), j.inicio).filter(x => desde(x.slug, x.data) === desde(x.slug, j.data)),
       antes = (j, l) => deTime(j, l).filter(x => (j.data < "2027-01-01" ? x.data >= "2026-12-01" : aVista(x)));
     function medias(c) {
       const j = c.j,
         T = { h: deTime(j, "h"), a: deTime(j, "a") },
-        hist = ambos(l => antes(j, l).length).some(Boolean) ? memo(c, "hist", [c.hl, c.hm, c.hc, c.tudo, HIST[chaveH(j)].t], () => historia(c)) : "";
+        hist = T.h.length || T.a.length ? memo(c, "hist", [c.hl, c.hm, c.hc, c.tudo, c.hab, ambos(l => T[l].map(x => x.id + x.gols_m + x.gols_v))], () => ultimos(c)) : "";
       for (const l in T) T[l] = T[l].map(x => visto(x, idT(j, l)));
       const corte = r => ({ h: recorta(T.h, r, true, j.slug), a: recorta(T.a, r, false, j.slug) }),
         igual = (x, y) => ["h", "a"].every(l => x[l].length === y[l].length && x[l].every((g, i) => g === y[l][i])),
@@ -7780,6 +7884,15 @@ async function confirmaLink(auth) {
         [m, s] = Q[lado];
       return `<div class="pxst pxs2"><div class="pxmo"><span class="fk">Momentos dos gols</span>${tem.length > 1 ? escudos(c.j, "lado", lado) : so(c.j, lado)}<div class="pxmb"><div class="pxmt"><span><b>Marcados</b></span><em>Minuto</em><span><b>Sofridos</b></span></div><div class="pxbr">${FAIXAS.map((f, i) => `<div>${num(m, i, "var(--acc)")}${barra(m.v[i], "e", "var(--acc)")}<em class="num">${f}</em>${barra(s.v[i], "d", "var(--neg)")}${num(s, i, "var(--neg)")}</div>`).join("")}</div></div></div></div>`;
     }
+    function ultimos(c) {
+      const j = c.j,
+        lista = ambos(l => antes(j, l).length).some(Boolean) ? historia(c) : "";
+      return `<div class="pxhi"><div class="pxst u5"><span class="fk">Últimos 5 jogos</span>${ambos(l => {
+        const u = deTime(j, l).slice(0, 5);
+        guardaJogos(u);
+        return u.length ? `<div class="u5l">${cr(j, l)}<div class="u5g">${cincoHtml(u, idT(j, l))}</div></div>` : "";
+      }).join("")}</div>${lista ? `<button class="tbmais habt${c.hab ? " on" : ""}" type="button" aria-expanded="${c.hab}" data-px="hab:1"><span>${c.hab ? "Fechar histórico" : "Ver histórico"}</span>${icon("down", 16)}</button>${abaixo(c.hab, lista)}` : ""}</div>`;
+    }
     function historia(c) {
       const j = c.j,
         T = { h: antes(j, "h"), a: antes(j, "a") },
@@ -7793,15 +7906,16 @@ async function confirmaLink(auth) {
         hm = ms.some(m => m[0] === c.hm) ? c.hm : "todos",
         l = doMando(hm),
         filtros = (ms.length > 1 ? seletor("hm", ms, hm, "Mando") : "") + (cs.length > 1 ? seletor("hc", [["", "Todas as competições"], ...cs.map(x => [x, ligaNome(x)])], k, "Competição") : "");
-      mergeJogos(l.filter(x => !JOGOS.some(y => y.id === x.id)));
-      return `<div class="pxst pxhi"><span class="fk">Histórico</span>${tem.length > 1 ? escudos(j, "hl", q) : so(j, q)}${filtros ? `<div class="pxfl">${filtros}</div>` : ""}<div class="pxhl"><div class="pxhg">${(c.tudo ? l : l.slice(0, 5)).map(x => jogoRow(x, true, "", true).replace("data-jd=", "data-jgo=").replace('class="jglg"', `class="jglg" role="button" tabindex="0" data-cmp="${escapeHtml(x.slug)}" aria-label="Ver jogos de ${escapeHtml(ligaNome(x.slug))}"`).replace(/<button class="jgstar".*?<\/button>/s, "")).join("")}</div>${l.length > 5 ? `<button class="rkmore" type="button" data-px="tudo:1">${c.tudo ? "Ver menos" : "Ver mais"}</button>` : ""}</div></div>`;
+      guardaJogos(l);
+      const linha = x => jogoRow(x, true, "", true).replace("data-jd=", "data-jgo=").replace('class="jglg"', `class="jglg" role="button" tabindex="0" data-cmp="${escapeHtml(x.slug)}" aria-label="Ver jogos de ${escapeHtml(ligaNome(x.slug))}"`).replace(/<button class="jgstar".*?<\/button>/s, "");
+      return `<div class="pxst pxhi in">${tem.length > 1 ? escudos(j, "hl", q) : so(j, q)}${filtros ? `<div class="pxfl">${filtros}</div>` : ""}<div class="pxhl"><div class="pxhg">${l.slice(0, 5).map(linha).join("")}</div>${l.length > 5 ? `${abaixo(c.tudo, `<div class="pxhg">${l.slice(5).map(linha).join("")}</div>`)}<button class="rkmore" type="button" data-px="tudo:1">${c.tudo ? "Ver menos" : "Ver mais"}</button>` : ""}</div></div>`;
     }
     const abas = c => `<div class="pjd pxab">${[["jogo", "Jogo"], ["est", "Retrospecto"]].map(x => `<button class="tf${c.aba === x[0] ? " on" : ""}" type="button" data-px="aba:${x[0]}">${x[1]}</button>`).join("")}${c.aba === "est" && c.recs.length ? seletor("rec", c.recs, recAtual(c), "Período das médias e dos gols") : ""}</div>`;
     function monta(c, p) {
       const est = seguro(() => medias(c)) || null;
       if (est && c.aba === "est") return `<div class="jdcols pxum pxes"><div class="pxc1">${p.topo}${abas(c)}</div>${est[0] ? `<div class="pxc2">${est[0]}</div>` : ""}<div class="pxc3">${est[1]}${est[2]}</div></div>${p.fim}`;
       const esc = seguro(() => escalacao(c));
-      return `<div class="jdcols pxum${esc ? " pxd" : p.tabela ? " pxsl" : ""}"><div class="pxc1">${p.topo}${est ? abas(c) : ""}${seguro(() => grafico(c))}<div class="pxin">${p.local}</div>${p.tags}</div>${esc ? `<div class="pxc2">${esc}</div>` : ""}${p.tabela ? `<div class="jdc2">${p.tabela}</div>` : ""}</div>${p.fim}`;
+      return `<div class="jdcols pxum${esc ? " pxd" : p.tabela ? " pxsl" : ""}"><div class="pxc1">${p.topo}${est ? abas(c) : ""}${seguro(() => grafico(c))}<div class="pxin">${p.local}</div>${seguro(() => proximoHtml(c.j))}${p.tags}</div>${esc ? `<div class="pxc2">${esc}</div>` : ""}${p.tabela ? `<div class="jdc2">${p.tabela}</div>` : ""}</div>${p.fim}`;
     }
     function recebe(c, S) {
       if (!S) return;
@@ -7813,7 +7927,7 @@ async function confirmaLink(auth) {
       if (e) goleiros(c.j);
     }
     function abre(j, el, draw) {
-      const c = { j, el, draw, aba: "jogo", lado: "h", res: "h", hl: "h", rec: "geral", hm: "todos", hc: "", tudo: false, recs: RECS, memo: {}, e: null, lances: {}, verm: [], cor: { h: [], a: [] } },
+      const c = { j, el, draw, aba: "jogo", lado: "h", res: "h", hl: "h", rec: "geral", hm: "todos", hc: "", tudo: false, hab: false, recs: RECS, memo: {}, e: null, lances: {}, verm: [], cor: { h: [], a: [] } },
         anda = (q, de, para) => {
           const x = el.querySelector(q);
           if (!x || de === para) return;
@@ -7828,13 +7942,14 @@ async function confirmaLink(auth) {
         if (!b) return;
         const [k, v] = b.dataset.px.split(":"),
           de = c[k];
-        if (k === "tudo") c.tudo = !c.tudo;
+        if (k === "tudo" || k === "hab") c[k] = !c[k];
         else if (de === v) return;
         else c[k] = v;
         if (k === "hl") c.tudo = false;
         const bl = b.closest(".pxbn,.pxmo,.pxhi");
         draw();
-        if (!bl || k === "tudo") return;
+        if (k === "hab" && c.hab) acompanha(el, el.querySelector(".pxhi"));
+        if (!bl || k === "tudo" || k === "hab") return;
         const s = { res: ".pxrv", lado: ".pxmb", hl: ".pxhl" }[k];
         bl.querySelector(s).classList.remove("slL", "slR");
         void bl.offsetWidth;
@@ -7915,6 +8030,7 @@ async function confirmaLink(auth) {
     draw();
     const sub = () => (el.isConnected ? draw() : liveSubs.delete(sub));
     liveSubs.add(sub);
+    proximos(j).then(() => el.isConnected && draw());
     if (tabJogoOk(j)) {
       tabelaDe(j.slug, tabAno(j), temporadaDupla(j.slug)).depois.then(() => el.isConnected && draw());
       if (TAB_OPT.vivo) TAB_VIVAS.add(el);
@@ -8371,6 +8487,76 @@ async function confirmaLink(auth) {
     return { grupos: gs, vivo };
   }
 
+  const MANDO_TAB = [["geral", "Geral"], ["casa", "Mandante"], ["fora", "Visitante"]],
+    TABJ = {},
+    MATA = /final|semi|quarta|oitava|playoff|play-off|avos|repescagem|eliminat|decis|mata/i,
+    temMando = sl => !!sl && !PERIODICAS[sl] && !/^fifa\./.test(sl);
+  function jogosTabela(sl, ano) {
+    const k = sl + "|" + ano,
+      c = TABJ[k];
+    if (!supabase || !temMando(sl) || (c && (c.p || Date.now() - c.t < 600000))) return (c && c.p) || Promise.resolve();
+    const n = (TABJ[k] = { l: c ? c.l : null, t: Date.now(), p: null }),
+      dupla = temporadaDupla(sl);
+    return (n.p = withTimeout(supabase.from("jogos").select("id,slug,data,inicio,mandante_id,visitante_id,gols_m,gols_v,fase,status").eq("slug", sl).gte("data", ano + (dupla ? "-07-01" : "-01-01")).lte("data", (dupla ? ano + 1 : ano) + (dupla ? "-06-30" : "-12-31")).not("gols_m", "is", null).order("inicio", { ascending: true }).range(0, 999), 15000)
+      .then(r => {
+        if (r.error || !r.data) throw r.error;
+        n.l = r.data;
+      })
+      .catch(() => (n.t = 0))
+      .finally(() => (n.p = null)));
+  }
+
+  function mandoTabela(grupos, sl, ano, lado) {
+    const c = TABJ[sl + "|" + ano];
+    if (!c || !c.l || !temMando(sl)) return null;
+    const vivos = new Map(JOGOS.filter(j => j.slug === sl && tabAno(j) === ano).map(j => [j.id, j])),
+      js = [...new Map(c.l.concat([...vivos.values()]).map(j => [j.id, vivos.get(j.id) || j])).values()]
+        .filter(j => !MATA.test(faseNome(j.fase) || ""))
+        .map(j => ({ j, L: jst(j) }))
+        .filter(({ L }) => L.state !== "pre" && L.hs !== "" && L.hs !== undefined && !/POSTPONED|CANCEL|ABANDONED|SUSPENDED/i.test(L.nm || "")),
+      recente = addDays(todayIso(), -1),
+      n = {},
+      novo = {};
+    js.forEach(({ j, L }) => [j.mandante_id, j.visitante_id].forEach(id => {
+      if (L.state === "post") n[id] = (n[id] || 0) + 1;
+      if (j.data >= recente) novo[id] = 1;
+    }));
+    const base = grupos.flatMap(g => g.linhas);
+    if (!js.length || base.some(l => !novo[l.id] && (n[l.id] || 0) !== l.j)) return null;
+    if (lado === "geral") return { grupos };
+    const vivo = {},
+      crit = desempateDe(sl).map(x => ({ "Vitórias": l => l.v, "Saldo de gols": l => l.gp - l.gc, "Gols marcados": l => l.gp })[x]).filter(Boolean);
+    return {
+      vivo,
+      grupos: grupos.map(g => {
+        const linhas = g.linhas.map(l => {
+          const r = { id: l.id, n: l.n, ger: l.pos, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, pts: 0, z: 0, zt: "" };
+          js.forEach(({ j, L }) => {
+            if ((lado === "casa" ? j.mandante_id : j.visitante_id) !== l.id) return;
+            const [f, s] = (lado === "casa" ? [L.hs, L.as] : [L.as, L.hs]).map(x => Number(x) || 0);
+            r.j++;
+            r.gp += f;
+            r.gc += s;
+            r[f > s ? "v" : f === s ? "e" : "d"]++;
+            r.pts += f > s ? 3 : f === s ? 1 : 0;
+            if (L.state === "in") vivo[l.id] = { g: f + "-" + s, j: j.id, r: f > s ? "w" : f < s ? "l" : "d" };
+          });
+          return r;
+        });
+        linhas.sort((a, b) => b.pts - a.pts || crit.reduce((q, f) => q || f(b) - f(a), 0) || a.ger - b.ger);
+        linhas.forEach((l, i) => (l.pos = i + 1));
+        return { nome: g.nome, linhas };
+      })
+    };
+  }
+
+  function tabelaPor(grupos, sl, ano, mando) {
+    return (mando !== "geral" && mandoTabela(grupos, sl, ano, mando)) || tabelaViva(grupos, sl);
+  }
+  const mandoOk = (grupos, sl, ano) => !!mandoTabela(grupos, sl, ano, "geral"),
+    mandoIx = v => MANDO_TAB.findIndex(x => x[0] === v),
+    mandoSeg = v => `<div class="seg3" role="tablist" style="--i:${mandoIx(v)}"><span class="k3" style="--i:${mandoIx(v)}"></span>${MANDO_TAB.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-md="${x[0]}" class="${x[0] === v ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
+
   const sgTxt = n => (n > 0 ? "+" + n : String(n));
 
   function tabelaHtml(grupos, o) {
@@ -8403,7 +8589,7 @@ async function confirmaLink(auth) {
     const corpo = grupos.map(g => (grupos.length > 1 && !o.trecho ? `<div>${bloco(g)}</div>` : bloco(g))).join("");
     if (!corpo) return "";
     const leg = legenda.size && !o.trecho ? `<div class="tbleg">${[...legenda].sort((a, b) => a[1] - b[1]).map(([t, z]) => `<span><i class="z${z}"></i>${escapeHtml(t)}</span>`).join("")}</div>` : "";
-    const des = TAB_OPT.desempate && !o.trecho && o.sl ? `<div class="tbdes"><b>Critérios de desempate</b><div class="tbdl">${desempateDe(o.sl).map((c, i) => `<span><i class="num">${i + 1}</i>${escapeHtml(c)}</span>`).join("")}</div></div>` : "";
+    const des = TAB_OPT.desempate && !o.trecho && o.sl && !o.mando ? `<div class="tbdes"><b>Critérios de desempate</b><div class="tbdl">${desempateDe(o.sl).map((c, i) => `<span><i class="num">${i + 1}</i>${escapeHtml(c)}</span>`).join("")}</div></div>` : "";
     if (o.trecho) return corpo;
     const peq = grupos.length > 1 && grupos.every(g => g.linhas.length <= 6);
     return `<div class="tbw"><div class="tbm${peq ? " tbg2" : ""}">${corpo}</div>${leg || des ? `<div class="tba">${leg}${des}</div>` : ""}</div>`;
@@ -8524,7 +8710,9 @@ async function confirmaLink(auth) {
   const TAB_VIVAS = new Set();
 
   function openListaJogos(o) {
-    let vista = "s";
+    let vista = "s",
+      mando = "geral",
+      grupo = null;
     const Y = Number(todayIso().slice(0, 4)),
       M = Number(todayIso().slice(5, 7));
     const dupla = !!o.dupla;
@@ -8562,13 +8750,14 @@ async function confirmaLink(auth) {
     };
     const tabHtml = () => {
       if (o.tab) {
-        const gr = tabelaViva(tabD.grupos || [], o.tab);
+        const md = mandoOk(tabD.grupos || [], o.tab, ano) ? mando : "geral",
+          gr = tabelaPor(tabD.grupos || [], o.tab, ano, md);
         const ch = chaveDe(tabD, o.tab);
         const subs = [gr.grupos.length ? ["cl", "Classificação"] : null, ch ? ["ck", "Mata-mata"] : null].filter(Boolean);
         if (!subs.some(x => x[0] === tabSub)) tabSub = subs[0][0];
         const fav = (state.teams || []).filter(t => isFavTeam(t.name, t.eid)).map(t => String(t.eid));
         const chips = subs.length > 1 ? `<div class="tbbar"><div class="pjd tbsub">${subs.map(x => `<button class="tf${tabSub === x[0] ? " on" : ""}" type="button" data-tbs="${x[0]}">${x[1]}</button>`).join("")}</div></div>` : "";
-        return chips + (tabSub === "cl" ? tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, sl: o.tab, dest: fav }) : chaveHtml(ch, sel));
+        return chips + (tabSub === "cl" ? tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, sl: o.tab, dest: fav, mando: md !== "geral" }) : chaveHtml(ch, sel));
       }
       return `<div class="tbtm">` + tabDeTime()
         .map(({ sl, g }) => {
@@ -8581,7 +8770,8 @@ async function confirmaLink(auth) {
     };
     const pegaTab = y => {
       if (o.tab) {
-        const r = tabelaDe(o.tab, y, dupla);
+        const r = tabelaDe(o.tab, y, dupla),
+          jt = jogosTabela(o.tab, y);
         tabD = r.agora;
         r.depois.then(t => {
           if (t && y === ano) {
@@ -8589,7 +8779,7 @@ async function confirmaLink(auth) {
             draw();
           }
         });
-        return r.agora ? Promise.resolve() : r.depois;
+        return Promise.all([r.agora ? null : r.depois, jt]);
       }
       if (!o.tabTime || !TAB_OPT.time) return Promise.resolve();
       return (cache[y] ? Promise.resolve(cache[y]) : pega(y)).then(rs => {
@@ -8680,7 +8870,23 @@ async function confirmaLink(auth) {
       if (aba === "tab" && rows && tabPronto && !temTab()) aba = "prox";
       const abasH = !rows || !tabPronto ? "" : abasAgora().map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
       const abas = el.querySelector(".ljt");
-      if (abas.innerHTML !== abasH) MV.slide(abas, ".tf.on", () => (abas.innerHTML = abasH));
+      const comGrupo = !!(rows && tabPronto && aba === "tab" && o.tab && tabSub !== "ck" && tabD && (tabD.grupos || []).length && mandoOk(tabD.grupos, o.tab, ano));
+      if (abas.ctrlAbas !== abasH) {
+        MV.slide(abas, ".tf.on", () => {
+          abas.innerHTML = abasH;
+          if (grupo && comGrupo) abas.append(grupo);
+        });
+        abas.ctrlAbas = abasH;
+      }
+      if (comGrupo && !grupo) {
+        grupo = document.createElement("div");
+        grupo.className = "tbgrp";
+        abas.append(grupo);
+      } else if (!comGrupo && grupo) {
+        grupo.remove();
+        grupo = null;
+      }
+      if (grupo) remenda(grupo, mandoSeg(mando));
       const list = aba === "prox" ? fut : pas;
       const box = el.querySelector(".ljl");
       const vivaAntes = TAB_VIVAS.has(el);
@@ -8877,6 +9083,20 @@ async function confirmaLink(auth) {
         colFx = true;
         vista = tbv.dataset.tbv;
         return draw();
+      }
+      const md = e.target.closest("[data-md]");
+      if (md) {
+        const v = md.dataset.md,
+          s = mandoIx(v) > mandoIx(mando) ? "sin-r" : "sin-l";
+        if (v === mando) return;
+        mando = v;
+        draw();
+        const t = el.querySelector(".ljl .tbw");
+        if (!t) return;
+        t.classList.remove("sin-r", "sin-l");
+        void t.offsetWidth;
+        t.classList.add(s);
+        return;
       }
       const tbs = e.target.closest("[data-tbs]");
       if (tbs) {
