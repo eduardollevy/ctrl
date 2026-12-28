@@ -7556,7 +7556,7 @@ async function confirmaLink(auth) {
           p = placar90(x, { hs: x.gols_m, as: x.gols_v, nm: x.status }),
           m = p ? (casa ? p.h : p.a) : 0,
           s = p ? (casa ? p.a : p.h) : 0;
-        return { slug: x.slug, casa, ok: !!p, m, s, t: m + s, min: !!g, ht: g ? g.filter(y => minuto(y[1]) <= 45).length : 0, gm: (g || []).filter(y => (y[0] === "h") === casa).map(y => minuto(y[1])), gs: (g || []).filter(y => (y[0] === "h") !== casa).map(y => minuto(y[1])) };
+        return { slug: x.slug, casa, ok: !!p, m, s, t: m + s, pri: !p || (m && s && !(g && g.length)) ? null : m && s ? ((g.reduce((a, b) => (minGol(b[1]) < minGol(a[1]) ? b : a))[0] === "h") === casa ? "m" : "s") : m ? "m" : s ? "s" : "", gm: (g || []).filter(y => (y[0] === "h") === casa).map(y => minuto(y[1])), gs: (g || []).filter(y => (y[0] === "h") !== casa).map(y => minuto(y[1])) };
       },
       recorta = (l, r, casa, sl) => (r === "mando" ? l.filter(g => g.casa === casa) : r === "u10" ? l.slice(0, 10) : r === "u5" ? l.slice(0, 5) : l.filter(g => g.slug === sl)),
       freq = (l, f) => ({ n: l.filter(f).length, de: l.length }),
@@ -7722,8 +7722,8 @@ async function confirmaLink(auth) {
       c.recs = RECS.filter(r => cortes[r[0]]);
       if (!c.recs.length) return hist ? ["", "", hist] : null;
       const D = cortes[recAtual(c)],
-        R = (nome, f, ruim, cm) => {
-          const q = ["h", "a"].map(l => freq(D[l].filter(g => g.ok && (g.min || !cm)), f));
+        R = (nome, f, ruim, pri) => {
+          const q = ["h", "a"].map(l => freq(D[l].filter(g => g.ok && (g.pri !== null || !pri)), f));
           return q.every(x => x.de) ? `<div><span>${nome}</span>${q.map(x => `<b class="num q${nivel(x, ruim)}">${pct(x.n, x.de)}</b>`).join("")}</div>` : "";
         },
         G = (nome, k, ruim) => {
@@ -7736,7 +7736,7 @@ async function confirmaLink(auth) {
         },
         gols = momentos(c, D);
       return [
-        `<div class="pxst"><div class="pxme"><div class="pxtb"><div class="c"><span class="fk">Médias</span><b>${cr(j, "h")}</b><b>${cr(j, "a")}</b></div><div class="pxtl2"><div><span>Jogos</span><b class="num">${D.h.length}</b><b class="num">${D.a.length}</b></div>${R("Venceu", g => g.m > g.s)}${R("Marcou gol", g => g.m > 0)}${R("Sofreu gol", g => g.s > 0, true)}${R("Gol no 1º tempo", g => g.ht > 0, false, true)}${R("Mais de 1,5 gols", g => g.t > 1)}${R("Mais de 2,5 gols", g => g.t > 2)}${R("Ambas marcam", g => g.m > 0 && g.s > 0)}${G("Gols marcados por jogo", "m")}${G("Gols sofridos por jogo", "s", true)}</div></div></div></div>`,
+        `<div class="pxst"><div class="pxme"><div class="pxtb"><div class="c"><span class="fk">Médias</span><b>${cr(j, "h")}</b><b>${cr(j, "a")}</b></div><div class="pxtl2"><div><span>Jogos</span><b class="num">${D.h.length}</b><b class="num">${D.a.length}</b></div>${R("Venceu", g => g.m > g.s)}${R("Marcou gol", g => g.m > 0)}${R("Sofreu gol", g => g.s > 0, true)}${R("Marcou primeiro", g => g.pri === "m", false, true)}${R("Sofreu primeiro", g => g.pri === "s", true, true)}${R("Mais de 1,5 gols", g => g.t > 1)}${R("Mais de 2,5 gols", g => g.t > 2)}${R("Ambas marcam", g => g.m > 0 && g.s > 0)}${G("Gols marcados por jogo", "m")}${G("Gols sofridos por jogo", "s", true)}</div></div></div></div>`,
         gols,
         hist
       ];
