@@ -7182,6 +7182,7 @@ a.tmc:hover * {
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/23.png"],
 :root:not([data-theme="light"]) .crest img[src$="/unique-tournament/34/image"],
 :root:not([data-theme="light"]) .crest img[src$="/unique-tournament/182/image"],
+:root:not([data-theme="light"]) .crest img[src$="/unique-tournament/373/image"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/9.png"],
 :root:not([data-theme="light"]) .crest img[src*="soccer/500/96.png"],
 :root:not([data-theme="light"]) .crest img[src*="leaguelogos/soccer/500/45.png"]{filter:brightness(0) invert(1)}
