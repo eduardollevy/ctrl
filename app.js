@@ -1836,7 +1836,7 @@ async function confirmaLink(auth) {
 
   function fmtPct(n) {
     if (n === null || n === undefined || isNaN(n)) n = 0;
-    return (n * 100).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
+    return (n * 100).toFixed(1) + "%";
   }
 
   function fmtNum(n, d) {
@@ -4004,7 +4004,7 @@ async function confirmaLink(auth) {
     };
   }
 
-  const NUMF = { brl: n => fmtBRL(n), odd: n => fmtOdd(n), n2: n => fmtNum(n, 2), pct: n => fmtPct(n) };
+  const NUMF = { brl: n => fmtBRL(n), odd: n => fmtOdd(n), n2: n => (Number(n) || 0).toFixed(2), pct: n => fmtPct(n) };
   const lastNums = {};
   let odoLast = "";
 
@@ -4188,7 +4188,7 @@ async function confirmaLink(auth) {
         body = days
           .map(d => {
             const dp = groups[d].reduce((a, b) => a + betCalc(b).profit, 0);
-            return `<div class="aglh${d === todayIso() ? " hj" : ""}"><b>${dayLabel(d)}</b><span class="num ${dotCls(dp)}">${sBRL(dp)}</span></div><div class="aglist">${groups[d].map(betRow).join("")}</div>`;
+            return `<div class="aglh${d === todayIso() ? " dhoje" : ""}"><b>${dayLabel(d)}</b><span class="num ${dotCls(dp)}">${sBRL(dp)}</span></div><div class="aglist">${groups[d].map(betRow).join("")}</div>`;
           })
           .join("");
       const put = () => poeHtml(el, `
@@ -4876,7 +4876,7 @@ async function confirmaLink(auth) {
       const g = el.querySelector("#f-grid");
       g.innerHTML =
         scell("Placar na entrada", "placar", d.placar, "", [["", PLACAR_OPTIONS.map(x => [x, x])]], d.placar) +
-        scell("Mercado", "pick", d.pick ? apostaLabel(d.pick, d.home, d.away) : "", "Escolher", [["Jogo todo", false], ["1º tempo", true]].map(g => [g[0], methods().filter(m => isHT(m) === g[1]).map(m => [m, apostaLabel(m, d.home, d.away).replace(/\s*\(1º Tempo\)\s*$/, "")])]), d.pick) +
+        scell("Mercado", "pick", d.pick ? apostaLabel(d.pick, d.home, d.away).replace("AH ", "AH\u00a0") : "", "Escolher", [["Jogo todo", false], ["1º tempo", true]].map(g => [g[0], methods().filter(m => isHT(m) === g[1]).map(m => [m, apostaLabel(m, d.home, d.away).replace(/\s*\(1º Tempo\)\s*$/, "")])]), d.pick) +
         finp("Stake", "f-stake", stakeTxt, "R$ 0,00", "decimal") +
         finp("Retorno", "f-ret", retTxt, "R$ 0,00", "decimal") +
         `<div id="f-odd-w" style="display:contents">${oddCell()}</div><div id="f-res-w" style="display:contents">${resCell()}</div>`;
@@ -5002,10 +5002,8 @@ async function confirmaLink(auth) {
   const TAG_COLORS = [
     ["azul", "#0a56f5"],
     ["azul-escuro", "#264d9e"],
-    ["anil", "#4548dd"],
     ["celeste", "#5da3ec"],
     ["ciano", "#2093b8"],
-    ["violeta", "#5d36e9"],
     ["roxo", "#7a3cf0"],
     ["lilás", "#ac9df0"],
     ["magenta", "#b73dba"],
@@ -5144,6 +5142,19 @@ async function confirmaLink(auth) {
     return tagIds(r)
       .map(id => (state.tags || []).find(t => t.id === id))
       .filter(Boolean);
+  }
+
+  const TAG_MAX = 3;
+  function comTag(r, id) {
+    const l = tagsOf(r).map(t => t.id);
+    return l.includes(id) ? l.filter(x => x !== id) : l.length < TAG_MAX ? [...l, id] : l;
+  }
+
+  function tagBt(r, t, at) {
+    const l = tagsOf(r),
+      on = l.includes(t),
+      cheia = !on && l.length >= TAG_MAX;
+    return `<button class="jtp${on ? " on" : ""}" type="button" ${at}="${t.id}" aria-pressed="${on}"${cheia ? ' disabled title="Máximo de 3 tags por partida"' : ""}${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`;
   }
 
   function tagOf(r) {
@@ -5772,8 +5783,8 @@ async function confirmaLink(auth) {
     return { h, a, lv: L.state === "in", rh: redsHtml(L.hr), ra: redsHtml(L.ar) };
   }
 
-  function blockHtml(r, nomes) {
-    const p = nomes || agView !== "semana" ? agPlacar(r) : null,
+  function blockHtml(r, nomes, larg) {
+    const p = agView !== "semana" || larg >= 150 ? agPlacar(r) : null,
       lado = k => {
         const h = k === "home";
         const c = crestDe(r, k, 18),
@@ -5821,7 +5832,7 @@ async function confirmaLink(auth) {
           if (q.n > 1 && larg * q.min < (q.p.some(x => x.rs.length > 1) ? 72 : 64)) q = { p: [{ s: minOf(g[0].hora), e: Math.max(...g.map(endOf)), rs: g, x: 0, f: 1, lista: true }] };
         }
         return q.p
-          .map(x => `<div class="agp" style="top:${((x.s - minH * 60) / 60) * H}px;height:${((x.e - x.s) / 60) * H - 4}px;left:${x.x * 100}%;width:${x.f * 100}%">${x.rs.length > 1 ? groupHtml(x.rs, x.lista) : blockHtml(x.rs[0], larg * x.f >= 128)}</div>`)
+          .map(x => `<div class="agp" style="top:${((x.s - minH * 60) / 60) * H}px;height:${((x.e - x.s) / 60) * H - 4}px;left:${x.x * 100}%;width:${x.f * 100}%">${x.rs.length > 1 ? groupHtml(x.rs, x.lista) : blockHtml(x.rs[0], larg * x.f >= 128, larg * x.f)}</div>`)
           .join("");
       })
       .join("");
@@ -7592,7 +7603,7 @@ async function confirmaLink(auth) {
       v = js.find(j => j.perna === 2) || (p[0] === 1 && voltaOf(js[0])),
       a = v && (js.includes(v) || jst(v).state === "post") ? aggOf(v) : null,
       cr = (n, id, lg) => jogoCrest(n, jlogo(id, lg), id);
-    return `<div class="cffs"><span>${escapeHtml(f)}</span>${p.length ? `<span>${p.length > 1 ? "Ida e volta" : p[0] === 1 ? "Ida" : "Volta"}</span>` : ""}${a ? `<span class="cfag">Agregado ${cr(v.mandante, v.mandante_id, v.mandante_logo)}<b class="num nw">${escapeHtml(a.h)} - ${escapeHtml(a.a)}</b>${cr(v.visitante, v.visitante_id, v.visitante_logo)}</span>` : ""}</div>`;
+    return `<div class="cffs"><span>${escapeHtml(f)}</span><span>${p.length > 1 ? "Ida e volta" : p[0] === 1 ? "Ida" : p[0] === 2 ? "Volta" : "Jogo único"}</span>${a ? `<span class="cfag">Agregado ${cr(v.mandante, v.mandante_id, v.mandante_logo)}<b class="num nw">${escapeHtml(a.h)} - ${escapeHtml(a.a)}</b>${cr(v.visitante, v.visitante_id, v.visitante_logo)}</span>` : ""}</div>`;
   }
 
   function compBlocks(js, rowFn, mata) {
@@ -8084,15 +8095,15 @@ async function confirmaLink(auth) {
           if (!V[0].length || !V[1].length) return "";
           const [a, b] = V.map(v => v.reduce((s, g) => s + g[k], 0) / v.length),
             d = ruim ? b - a : a - b,
-            n = (v, x) => `<b class="num${x > 0.0001 ? " q5" : ""}">${v.toFixed(2).replace(".", ",")}</b>`;
+            n = (v, x) => `<b class="num${x > 0.0001 ? " q5" : ""}">${v.toFixed(2)}</b>`;
           return `<div><span>${nome}</span>${n(a, d)}${n(b, -d)}</div>`;
         },
         gols = momentos(c, D);
-      return [
-        `<div class="pxst"><div class="pxme"><div class="pxtb"><div class="c"><span class="fk">Médias</span><b>${cr(j, "h")}</b><b>${cr(j, "a")}</b></div><div class="pxtl2"><div><span>Jogos</span><b class="num">${D.h.length}</b><b class="num">${D.a.length}</b></div>${R("Venceu", g => g.m > g.s)}${R("Marcou gol", g => g.m > 0)}${R("Sofreu gol", g => g.s > 0, true)}${R("Marcou primeiro", g => g.pri === "m", false, true)}${R("Sofreu primeiro", g => g.pri === "s", true, true)}${R("Mais de 1,5 gols", g => g.t > 1)}${R("Mais de 2,5 gols", g => g.t > 2)}${R("Ambas marcam", g => g.m > 0 && g.s > 0)}${G("Gols marcados por jogo", "m")}${G("Gols sofridos por jogo", "s", true)}</div></div></div></div>`,
+      return Object.assign([
+        `<div class="pxst"><div class="pxme"><div class="pxtb"><div class="c"><span class="fk">Médias</span><b>${cr(j, "h")}</b><b>${cr(j, "a")}</b></div><div class="pxtl2"><div><span>Jogos</span><b class="num">${D.h.length}</b><b class="num">${D.a.length}</b></div>${R("Venceu", g => g.m > g.s)}${R("Marcou gol", g => g.m > 0)}${R("Sofreu gol", g => g.s > 0, true)}${R("Marcou primeiro", g => g.pri === "m", false, true)}${R("Sofreu primeiro", g => g.pri === "s", true, true)}${R("Mais de 1.5 gols", g => g.t > 1)}${R("Mais de 2.5 gols", g => g.t > 2)}${R("Ambas marcam", g => g.m > 0 && g.s > 0)}${G("Gols marcados por jogo", "m")}${G("Gols sofridos por jogo", "s", true)}</div></div></div></div>`,
         gols,
         hist
-      ];
+      ], { D });
     }
     function momentos(c, D) {
       const Q = { h: [faixas(D.h, "gm"), faixas(D.h, "gs")], a: [faixas(D.a, "gm"), faixas(D.a, "gs")] },
@@ -8133,9 +8144,39 @@ async function confirmaLink(auth) {
       const linha = x => jogoRow(x, true, "", true).replace("data-jd=", "data-jgo=").replace('class="jglg"', `class="jglg" role="button" tabindex="0" data-cmp="${escapeHtml(x.slug)}" aria-label="Ver jogos de ${escapeHtml(ligaNome(x.slug))}"`).replace(/<button class="jgstar".*?<\/button>/s, "");
       return `<div class="pxst pxhi in">${tem.length > 1 ? escudos(j, "hl", q) : so(j, q)}${filtros ? `<div class="pxfl">${filtros}</div>` : ""}<div class="pxhl"><div class="pxhg">${l.slice(0, 5).map(linha).join("")}</div>${l.length > 5 ? `${abaixo(c.tudo, `<div class="pxhg">${l.slice(5).map(linha).join("")}</div>`)}<button class="rkmore" type="button" data-px="tudo:1">${c.tudo ? "Ver menos" : "Ver mais"}</button>` : ""}</div></div>`;
     }
-    const abas = c => `<div class="pjd pxab">${[["jogo", "Jogo"], ["est", "Retrospecto"]].map(x => `<button class="tf${c.aba === x[0] ? " on" : ""}" type="button" data-px="aba:${x[0]}">${x[1]}</button>`).join("")}${c.aba === "est" && c.recs.length ? seletor("rec", c.recs, recAtual(c), "Período das médias e dos gols") : ""}</div>`;
+    const TELAS = [["jogo", "Partida"], ["est", "Retrospecto"]],
+      par = (k, l, v, cls) => `<div class="seg3 seg2 ${cls}" role="tablist" style="--i:${Math.max(0, l.findIndex(x => x[0] === v))}"><span class="k3" style="--i:${Math.max(0, l.findIndex(x => x[0] === v))}"></span>${l.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-px="${k}:${x[0]}" class="${x[0] === v ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
+    function paginas(c, est) {
+      const j = c.j,
+        L = [...est[0].matchAll(/<div><span>([^<]*)<\/span><b class="([^"]*)">(.*?)<\/b><b class="([^"]*)">(.*?)<\/b><\/div>/g)],
+        cab = t => `<div class="rpl rpcb"><b>${cr(j, "h")}</b><span>${t}</span><b>${cr(j, "a")}</b></div>`,
+        F = k => ["h", "a"].map(l => faixas(est.D[l], k)),
+        temGol = ["gm", "gs"].some(k => F(k).some(x => x.t)),
+        pg = temGol ? c.pg : "med",
+        gols = (k, t) => {
+          const Q = F(k),
+            mx = Math.max(1, ...Q.flatMap(x => x.v)),
+            pico = Q.map(x => Math.max(...x.v)),
+            on = (x, i) => (Q[x].v[i] && Q[x].v[i] === pico[x] ? " on" : ""),
+            num = (x, i) => `<b class="num${on(x, i)}">${pct(Q[x].v[i], Q[x].t)}</b>`,
+            bar = (x, i) => `<i class="${x ? "d" : "e"}${on(x, i)}"><u style="width:${(Q[x].v[i] / mx) * 100}%"></u></i>`;
+          return `<div class="rpgo ${k}">${cab(t)}${FAIXAS.map((f, i) => `<div class="rpl rpmi">${num(0, i)}<span>${bar(0, i)}<em class="num">${f}</em>${bar(1, i)}</span>${num(1, i)}</div>`).join("")}</div>`;
+        };
+      return `<div class="rpcab">${temGol ? par("pg", [["med", "Médias"], ["gol", "Momento dos gols"]], pg, "rpsg") : `<span class="fk">Médias</span>`}${seletor("rec", c.recs, recAtual(c), "Período das médias e dos gols")}</div><div class="rppg" data-pg="${pg}">${pg === "med" ? cab("") + L.map(x => `<div class="rpl"><b class="${x[2]}">${x[3]}</b><span>${x[1]}</span><b class="${x[4]}">${x[5]}</b></div>`).join("") : gols("gm", "Marcados") + gols("gs", "Sofridos")}</div>`;
+    }
+    const abas = c => `<div class="pjd pxab">${TELAS.map(x => `<button class="tf${c.aba === x[0] ? " on" : ""}" type="button" data-px="aba:${x[0]}">${x[1]}</button>`).join("")}${c.aba === "est" && c.recs.length ? seletor("rec", c.recs, recAtual(c), "Período das médias e dos gols") : ""}</div>`;
     function monta(c, p) {
       const est = seguro(() => medias(c)) || null;
+      const tt = c.el.querySelector(".ftop .ttl"),
+        largo = est && deskMQ.matches;
+      if (tt) (tt.classList.toggle("rptt", !!largo), remenda(tt, largo ? par("aba", TELAS, c.aba, "rpab") : ""));
+      if (largo) {
+        const re = c.aba === "est",
+          es = re ? "" : seguro(() => escalacao(c)),
+          tb = p.tabela ? `<div class="jdc2">${p.tabela}</div>` : "",
+          esq = re ? (est.D ? [est[2]] : []) : [seguro(() => grafico(c)), seguro(() => proximoHtml(c.j)), es && tb];
+        return `<div class="jdcols pxum rp"><div class="pxc1">${p.topo}<div class="pxin">${p.local}</div>${p.tags}<div class="rpv" data-a="${c.aba}">${esq.map(x => x && `<div>${x}</div>`).join("")}</div></div><div class="rpd" data-a="${c.aba}">${re ? `<div>${est.D ? paginas(c, est) : est[2]}</div>` : es ? `<div class="pxc2">${es}</div>` : tb}</div></div>${p.fim}`;
+      }
       if (est && c.aba === "est") return `<div class="jdcols pxum pxes"><div class="pxc1">${p.topo}${abas(c)}</div>${est[0] ? `<div class="pxc2">${est[0]}</div>` : ""}<div class="pxc3">${est[1]}${est[2]}</div></div>${p.fim}`;
       const esc = seguro(() => escalacao(c));
       return `<div class="jdcols pxum${esc ? " pxd" : p.tabela ? " pxsl" : ""}"><div class="pxc1">${p.topo}${est ? abas(c) : ""}${seguro(() => grafico(c))}<div class="pxin">${p.local}</div>${seguro(() => proximoHtml(c.j))}${p.tags}</div>${esc ? `<div class="pxc2">${esc}</div>` : ""}${p.tabela ? `<div class="jdc2">${p.tabela}</div>` : ""}</div>${p.fim}`;
@@ -8150,7 +8191,7 @@ async function confirmaLink(auth) {
       if (e) goleiros(c.j);
     }
     function abre(j, el, draw) {
-      const c = { j, el, draw, aba: "jogo", lado: "h", res: "h", hl: "h", rec: "geral", hm: "todos", hc: "", tudo: false, hab: false, recs: RECS, memo: {}, e: null, lances: {}, verm: [], cor: { h: [], a: [] } },
+      const c = { j, el, draw, aba: "jogo", pg: "med", lado: "h", res: "h", hl: "h", rec: "geral", hm: "todos", hc: "", tudo: false, hab: false, recs: RECS, memo: {}, e: null, lances: {}, verm: [], cor: { h: [], a: [] } },
         anda = (q, de, para) => {
           const x = el.querySelector(q);
           if (!x || de === para) return;
@@ -8168,7 +8209,7 @@ async function confirmaLink(auth) {
         if (k === "tudo" || k === "hab") c[k] = !c[k];
         else if (de === v) return;
         else if (k === "aba")
-          return MV.run(el.querySelector("#jd"), { k: ".pxpres, .pxin, .nxt, .pxc1 > .jtg, .pxc2, .jdc2, .pxc3, .pxab .ljab", id: x => c.aba + x.className, ms: 420, enter: "translateY(10px)", leave: "none" }, () => {
+          return MV.run(el.querySelector("#jd"), { k: deskMQ.matches ? ".rpv > *, .rpd > *" : ".pxpres, .pxin, .nxt, .pxc1 > .jtg, .pxc2, .jdc2, .pxc3, .pxab .ljab", id: x => c.aba + x.className + x.parentNode.className, ms: 420, enter: "translateY(10px)", leave: "none" }, () => {
             c.aba = v;
             draw();
           });
@@ -8176,6 +8217,7 @@ async function confirmaLink(auth) {
         if (k === "hl") c.tudo = false;
         const bl = b.closest(".pxbn,.pxmo,.pxhi");
         draw();
+        if (k === "pg") return anda(".rppg", v === "gol" ? 0 : 1, v === "gol" ? 1 : 0);
         if (k === "hab" && c.hab) acompanha(el, el.querySelector(".pxhi"));
         if (!bl || k === "tudo" || k === "hab") return;
         const s = { res: ".pxrv", lado: ".pxmb", hl: ".pxhl" }[k];
@@ -8193,18 +8235,17 @@ async function confirmaLink(auth) {
         c[k] = s.value;
         if (k !== "rec") c.tudo = false;
         draw();
-        (k === "rec" ? [".pxtl2", ".pxmb", ".u5b"] : [".pxhl"]).forEach(q => anda(q, de, para));
+        (k === "rec" ? [".pxtl2", ".pxmb", ".u5b", ".rppg"] : [".pxhl"]).forEach(q => anda(q, de, para));
       });
       return { monta: p => monta(c, p), recebe: S => recebe(c, S) };
     }
     return { abre, prepara, perto };
   })();
   function tagsHtml(st, tgOpen, tgAnim) {
-    return `<div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div>`;
+    return `<div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => tagBt(st, t, "data-tg")).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div>`;
   }
   function trocaTag(r, id) {
-    const l = tagIds(r);
-    r.tags = l.includes(id) ? l.filter(x => x !== id) : [...l, id];
+    r.tags = comTag(r, id);
     delete r.tag;
     persist();
     renderTabs();
@@ -9015,7 +9056,6 @@ async function confirmaLink(auth) {
     let sel = !!o.sel;
     const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", sel ? "Seleções" : "Times"]] : []);
     const ehMata = j => MATA.test(faseNome(j.fase) || "");
-    const ehCopa = j => ehMata(j) || (!!tabT[j.slug] && !(tabT[j.slug].grupos || []).length && !!faseNome(j.fase) && !/rodada|grupo|liga/i.test(faseNome(j.fase)));
     const noMata = sl => (rows || []).some(j => j.slug === sl && o.filtro(j) && ehMata(j));
     const confrontos = () => {
       if (!o.tabTime || !TAB_OPT.time) return [];
@@ -9249,13 +9289,13 @@ async function confirmaLink(auth) {
         const l = mando === "geral" ? list : list.filter(j => !PERIODICAS[j.slug] && !/^Final$/.test(faseNome(j.fase) || "") && (j.mandante_id === o.tabTime) === (mando === "casa"));
         if (aba === "res") l.slice(0, 6).forEach(j => preSummary(j.id));
         box.ctrlHtml = null;
-        remenda(box, l.length ? compBlocks(l, j => jogoRow(j, false, "", true), ehCopa) : `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"} ${mando === "casa" ? "em casa" : "fora de casa"}${emAno()}.</div>`);
+        remenda(box, l.length ? compBlocks(l, j => jogoRow(j, false, "", true)) : `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"} ${mando === "casa" ? "em casa" : "fora de casa"}${emAno()}.</div>`);
       }
       else if (!list.length) poe(`<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"}${emAno()}.</div>`);
       else {
         if (aba === "res") list.slice(0, 6).forEach(j => preSummary(j.id));
         const rw = j => jogoRow(j, false, "", true);
-        const dias = l => (o.liga ? compBlocks(l, rw, o.tabTime && ehCopa) : `<div class="aglist jgl">${l.map(rw).join("")}</div>`);
+        const dias = l => (o.liga ? compBlocks(l, rw) : `<div class="aglist jgl">${l.map(rw).join("")}</div>`);
         if (o.liga) poe(dias(list));
         else {
           const fx = j => faseNome(j.fase).split(" | ").pop() || "Outros jogos";
@@ -10071,7 +10111,7 @@ async function confirmaLink(auth) {
       if (agView === "lista") {
         const ds = days.filter(d => all.some(r => r.date === d));
         body = ds.length
-          ? ds.map(d => `<div class="aglh agdia${d === todayIso() ? " hj" : ""}" data-dia="${d}"><b>${dayLabel(d)}</b></div>${agCompBlocks(dayRows(all, d))}`).join("")
+          ? ds.map(d => `<div class="aglh agdia${d === todayIso() ? " dhoje" : ""}" data-dia="${d}"><b>${dayLabel(d)}</b></div>${agCompBlocks(dayRows(all, d))}`).join("")
           : `<div class="empty">Nenhuma partida nesta semana.</div>`;
       } else if (agView === "semana") body = gridHtml(days, all, 76, larg / 7 - 4, 46);
       else body = today.length ? gridHtml([agDay], all, 76, larg, D ? 128 : 72) : `<div class="empty">Nenhuma partida neste dia.</div>`;
@@ -10595,7 +10635,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const grid = () => {
       const g = el.querySelector("#f-grid");
       g.innerHTML =
-        `<div class="jtg fw"><span class="fk">Tags</span><div class="jtgl pxtl">${(state.tags || []).length ? state.tags.map(t => `<button class="jtp${tagIds(d).includes(t.id) ? " on" : ""}" type="button" data-tga="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("") : `<span class="mut">Nenhuma tag. Crie em Ajustes.</span>`}</div></div>`;
+        `<div class="jtg fw"><span class="fk">Tags</span><div class="jtgl pxtl">${(state.tags || []).length ? state.tags.map(t => tagBt(d, t, "data-tga")).join("") : `<span class="mut">Nenhuma tag. Crie em Ajustes.</span>`}</div></div>`;
       fixGrid(g);
       const hd = el.querySelector("#an-h");
       MV.run(hd, { n: ".ang", nms: 450, up: true }, () => remenda(hd, anHeader(d, r, LV), GL));
@@ -10649,7 +10689,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
       const x = e.target.closest("[data-tga]");
       if (!x) return;
       const id = x.dataset.tga;
-      d.tags = d.tags.includes(id) ? d.tags.filter(y => y !== id) : [...d.tags, id];
+      d.tags = comTag(d, id);
       grid();
     });
     el.addEventListener("click", e => {
@@ -12175,12 +12215,11 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     const srow = (id, ic, t, sub, val, red) =>
       `<button class="row" type="button" id="${id}"${red ? ' style="color:var(--neg)"' : ""}><span class="sic">${icon(ic, 22)}</span><span class="grow"><span class="rt">${t}</span>${sub ? `<span class="rs" style="margin-top:3px">${sub}</span>` : ""}</span>${val !== "" && val !== undefined ? `<span class="mut" style="font-weight:500">${val}</span>` : ""}${red ? "" : `<span class="chev">${icon("right", 20)}</span>`}</button>`;
     const put = () => (el.innerHTML = `
- <div class="top cftop"><h1 class="ttl">Ajustes</h1></div>
  ${precisaEntrar ? `<div class="card grp cfin">${srow("cfg-in", "in", "Entrar de novo", "Para voltar a salvar na nuvem", "")}</div>` : ""}
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
  <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
  <div class="row cfrow"><span class="sic">${icon("chart", 22)}</span><span class="grow"><span class="rt">Modo punter/trader</span></span><button class="tgsw${apostOn() ? " on" : ""}" type="button" role="switch" id="cfg-pt" aria-checked="${apostOn()}" aria-label="Modo punter/trader"><i></i></button></div>
- ${apostOn() ? `<div class="row cfrow bkrow"><span class="sic">${icon("wallet", 22)}</span><span class="grow"><span class="rt">Investimento e stake</span><span class="rs" id="cfg-bk-sub" style="margin-top:3px">${bankLine()}</span></span><div class="bkin"><label><span>Investimento inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>` : ""}
+ ${apostOn() ? `<div class="row cfrow bkrow" id="cfg-bk"><span class="sic">${icon("wallet", 22)}</span><div class="bkin"><label><span>Investimento inicial</span><input class="num" id="cfg-bi" inputmode="decimal" value="${escapeHtml(moneyTxt(state.bankrollInicial))}" placeholder="R$ 0,00"><small class="rs" id="cfg-bk-sub">${bankLine()}</small></label><label><span>Stake</span><input class="num" id="cfg-st" inputmode="decimal" value="${escapeHtml(moneyTxt(state.stakeUnit))}" placeholder="R$ 0,00"></label></div></div>` : ""}
  ${srow("cfg-tags", "tag", "Tags", (state.tags || []).length ? `<span class="tgrow">${state.tags.map(t => tagIco(t, 16)).join("")}</span>` : "", "")}
  ${apostOn() ? srow("cfg-met", "list", "Mercados", `${marketList().length} mercados`, "") : ""}
  ${srow("cfg-fav", "star", "Favoritos", `${(state.favComps || []).length} ${(state.favComps || []).length === 1 ? "competição" : "competições"} | ${(state.favTeams || []).length} ${(state.favTeams || []).length === 1 ? "equipe" : "equipes"}`, "")}
@@ -12254,9 +12293,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   }
 
   function bankLine() {
-    const st = computeStats();
-    const pct = st.atual > 0 && state.stakeUnit > 0 ? ((state.stakeUnit / st.atual) * 100).toFixed(1).replace(".", ",") + "%" : "";
-    return `<span class="nw">Atual <b class="num">${fmtBRL(st.atual)}</b></span>${pct ? ` <span class="nw">| 1 unidade = ${pct}</span>` : ""}`;
+    return `Atual <b class="num">${fmtBRL(computeStats().atual)}</b>`;
   }
 
   function bankSummary() {
@@ -12264,7 +12301,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     const pct = st.atual > 0 && state.stakeUnit > 0 ? (state.stakeUnit / st.atual) * 100 : 0;
     const cell = (k, v, cls) => `<div class="bkc"><span>${k}</span><b class="num ${cls || ""}">${v}</b></div>`;
     return `<div class="bkhero"><span>Investimento atual</span><b class="num">${fmtBRL(st.atual)}</b><small class="num ${st.lucroReais > 0 ? "up" : st.lucroReais < 0 ? "dn" : ""}">${sBRL(st.lucroReais)} desde o início</small></div>
-  <div class="bkgrid">${cell("Lucro em unidades", (st.lucroUnidades > 0 ? "+" : "") + st.lucroUnidades.toFixed(2).replace(".", ",") + " u", st.lucroUnidades > 0 ? "up" : st.lucroUnidades < 0 ? "dn" : "")}${cell("ROI", (st.roi * 100).toFixed(1).replace(".", ",") + "%", st.roi > 0 ? "up" : st.roi < 0 ? "dn" : "")}${cell("Taxa de acerto", (st.taxaAcerto * 100).toFixed(0) + "%")}${cell("Odd média", st.oddMedia ? fmtOdd(st.oddMedia) : "-")}${cell("Total investido", fmtBRL(st.apostado))}${cell("Em jogo agora", fmtBRL(st.emJogo))}${cell("Entradas", String(st.wins + st.losses + st.pushes))}${cell("Stake atual", pct ? pct.toFixed(1).replace(".", ",") + "% do investimento" : "-")}</div>`;
+  <div class="bkgrid">${cell("Lucro em unidades", (st.lucroUnidades > 0 ? "+" : "") + st.lucroUnidades.toFixed(2) + " u", st.lucroUnidades > 0 ? "up" : st.lucroUnidades < 0 ? "dn" : "")}${cell("ROI", (st.roi * 100).toFixed(1) + "%", st.roi > 0 ? "up" : st.roi < 0 ? "dn" : "")}${cell("Taxa de acerto", (st.taxaAcerto * 100).toFixed(0) + "%")}${cell("Odd média", st.oddMedia ? fmtOdd(st.oddMedia) : "-")}${cell("Total investido", fmtBRL(st.apostado))}${cell("Em jogo agora", fmtBRL(st.emJogo))}${cell("Entradas", String(st.wins + st.losses + st.pushes))}${cell("Stake atual", pct ? pct.toFixed(1) + "% do investimento" : "-")}</div>`;
   }
 
   function openBank() {
@@ -12350,7 +12387,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     const pctTxt = () => {
       const st = computeStats(),
         stk = parseBRL(el.querySelector("#b-stk").value);
-      el.querySelector("#b-pct").textContent = st.atual > 0 && stk > 0 ? `1 unidade equivale a ${((stk / st.atual) * 100).toFixed(1).replace(".", ",")}% do investimento atual.` : "";
+      el.querySelector("#b-pct").textContent = st.atual > 0 && stk > 0 ? `1 unidade equivale a ${((stk / st.atual) * 100).toFixed(1)}% do investimento atual.` : "";
     };
     pctTxt();
     el.querySelector("#b-stk").addEventListener("input", pctTxt);
