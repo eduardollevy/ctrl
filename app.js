@@ -13212,5 +13212,305 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     irAba: goTab
   });
 
+  const NOME_CURTO = {
+    "US Marseille Endoume Catalans": "Endoume",
+    "Independente São Joseense": "São Joseense",
+    "US Boulogne Côte-d'Opale": "Boulogne",
+    "Royale Union Saint-Gilloise": "Union SG",
+    "Americano Futebol Clube": "Americano",
+    "Jeonbuk Hyundai Motors": "Jeonbuk",
+    "New England Revolution": "New England",
+    "Eintracht Braunschweig": "Braunschweig",
+    "Olympique de Marseille": "Marseille",
+    "Grêmio Esportivo Brasil": "Brasil-RS",
+    "Brighton & Hove Albion": "Brighton",
+    "Deportivo de A Coruña": "La Coruña",
+    "APS Atromitos Athinon": "Atromitos",
+    "West Bromwich Albion": "West Brom",
+    "Racing Club de France": "Racing",
+    "San Jose Earthquakes": "San Jose",
+    "Vancouver Whitecaps": "Vancouver",
+    "Burgos Club de Fútbol": "Burgos",
+    "Oud-Heverlee Leuven": "OH Leuven",
+    "SpVgg Greuther Fürth": "Fürth",
+    "ABECAT Ouvidorense": "Abecat",
+    "Queens Park Rangers": "QPR",
+    "Yokohama F. Marinos": "Yokohama",
+    "Urawa Red Diamonds": "Urawa Reds",
+    "Daejeon Hana Citizen": "Daejeon",
+    "Shabab Al-Ahli Dubai": "Shabab Al-Ahli",
+    "Bayer 04 Leverkusen": "Leverkusen",
+    "St Pryvé St Hilaire FC": "St Pryvé",
+    "Sporting Kansas City": "Kansas City",
+    "Borussia M'gladbach": "M'gladbach",
+    "Sanfrecce Hiroshima": "Hiroshima",
+    "SG Dynamo Dresden": "Dresden",
+    "Académico Viseu FC": "Viseu",
+    "Aviron Bayonnais FC": "Bayonnais",
+    "ŠK Slovan Bratislava": "Slovan",
+    "Jagiellonia Białystok": "Jagiellonia",
+    "GNK Dinamo Zagreb": "Din. Zagreb",
+    "Seattle Sounders FC": "Seattle",
+    "Olympique Lyonnais": "Lyon",
+    "FC Bayern München": "Bayern",
+    "Académica Coimbra": "Académica",
+    "Paris Saint-Germain": "PSG",
+    "Pays de Saint-Omer": "Saint-Omer",
+    "Milton Keynes Dons": "MK Dons",
+    "1. FC Kaiserslautern": "K'lautern",
+    "Pakhtakor Tashkent": "Pakhtakor",
+    "CF Estrela Amadora": "E. Amadora",
+    "Sampaio Corrêa-RJ": "Sampaio-RJ",
+    "Saint-Pierre Milizac": "Milizac",
+    "Fúria Novorizontino": "Novorizontino",
+    "Red Bull Bragantino": "Bragantino",
+    "Hapoel Be'er Sheva": "Be'er Sheva",
+    "New York Red Bulls": "NY Red Bulls",
+    "Borussia Dortmund": "Dortmund",
+    "Al-Quwa Al-Jawiya": "Al-Quwa",
+    "Tottenham Hotspur": "Tottenham",
+    "Heart of Midlothian": "Hearts",
+    "Rayo Majadahonda": "Majadahonda",
+    "Manchester United": "Man. United",
+    "Manchester City": "Man. City",
+    "SV Werder Bremen": "Bremen",
+    "St-Ouen L'Aumone": "St-Ouen",
+    "Johor Darul Ta'zim": "Johor",
+    "FC Ararat-Armenia": "Ararat",
+    "Eintracht Frankfurt": "Frankfurt",
+    "Albacete Balompié": "Albacete",
+    "SV Zulte Waregem": "Waregem",
+    "Philadelphia Union": "Philadelphia",
+    "Nottingham Forest": "Nottingham",
+    "Sporting Charleroi": "Charleroi",
+    "Kawasaki Frontale": "Kawasaki",
+    "Sint-Truidense VV": "St. Truiden",
+    "Preston North End": "Preston",
+    "Shrewsbury Town": "Shrewsbury",
+    "Rotherham United": "Rotherham",
+    "V-Varen Nagasaki": "Nagasaki",
+    "Bolton Wanderers": "Bolton",
+    "Atlético Piauiense": "Atlético-PI",
+    "Shakhtar Donetsk": "Shakhtar",
+    "Royal Antwerp FC": "Antwerp",
+    "Fagiano Okayama": "Okayama",
+    "VfL Bochum 1848": "Bochum",
+    "RAAL La Louvière": "La Louvière",
+    "Nîmes Olympique": "Nîmes",
+    "Newcastle United": "Newcastle",
+    "Minnesota United": "Minnesota",
+    "Sparta Rotterdam": "Sparta",
+    "Red Bull Salzburg": "Salzburg",
+    "Blackburn Rovers": "Blackburn",
+    "1. FC Union Berlin": "Union Berlin",
+    "New York City FC": "NYCFC",
+    "West Ham United": "West Ham",
+    "Racing Besançon": "Besançon",
+    "Portland Timbers": "Portland",
+    "Panathinaikos FC": "Panathinaikos",
+    "Nagoya Grampus": "Nagoya",
+    "Houston Dynamo": "Houston",
+    "Grenoble Foot 38": "Grenoble",
+    "FC Chambly Oise": "Chambly",
+    "Aris Thessaloniki": "Aris",
+    "1. FC Heidenheim": "Heidenheim",
+    "SV 07 Elversberg": "Elversberg",
+    "JEF United Chiba": "JEF United",
+    "Guarany de Bagé": "Guarany",
+    "FC Viktoria Plzeň": "Plzeň",
+    "Deportivo Alavés": "Alavés",
+    "Crewe Alexandra": "Crewe",
+    "SC Paderborn 07": "Paderborn",
+    "Go Ahead Eagles": "Go Ahead",
+    "Arminia Bielefeld": "Bielefeld",
+    "Real Racing Club": "Racing",
+    "Charlton Athletic": "Charlton",
+    "Pouso Alegre FC": "Pouso Alegre",
+    "Porto Sport Club": "Porto SC",
+    "Capitão Poço EC": "Capitão Poço",
+    "Birmingham City": "Birmingham",
+    "Çaykur Rizespor": "Rizespor",
+    "TSG Hoffenheim": "Hoffenheim",
+    "Newport County": "Newport",
+    "Kashima Antlers": "Kashima",
+    "Fleetwood Town": "Fleetwood",
+    "Colorado Rapids": "Colorado",
+    "CN Marcílio Dias": "Marcílio Dias",
+    "América Mineiro": "América-MG",
+    "AC Sparta Praha": "Sparta Praha",
+    "Shimizu S-Pulse": "Shimizu",
+    "Pohang Steelers": "Pohang",
+    "GFS Panetolikos": "Panetolikos",
+    "APO Levadiakos": "Levadiakos",
+    "Willem II Tilburg": "Willem II",
+    "US Avellino 1912": "Avellino",
+    "Erzurumspor FK": "Erzurumspor",
+    "Real Sociedad B": "Sociedad B",
+    "Orlando City SC": "Orlando City",
+    "FC Versailles 78": "Versailles",
+    "Energie Cottbus": "Cottbus",
+    "Wolverhampton": "Wolves",
+    "RSC Anderlecht": "Anderlecht",
+    "Neftchi Fergana": "Neftchi",
+    "Mansfield Town": "Mansfield",
+    "Kyoto Sanga FC": "Kyoto Sanga",
+    "Columbus Crew": "Columbus",
+    "Club Brugge KV": "Club Brugge",
+    "1. FSV Mainz 05": "Mainz",
+    "Union Cosnoise": "Cosnoise",
+    "US Concarneau": "Concarneau",
+    "Omonia Nicosia": "Omonia",
+    "Kashiwa Reysol": "Kashiwa",
+    "Ferencváros TC": "Ferencváros",
+    "Công An Hà Nội": "CA Hà Nội",
+    "Avispa Fukuoka": "Fukuoka",
+    "Atlético Mineiro": "Atlético-MG",
+    "SK Slavia Praha": "Slavia Praha",
+    "Reus FC Reddis": "Reus",
+    "Los Angeles FC": "LAFC",
+    "Vasco da Gama": "Vasco",
+    "USL Dunkerque": "Dunkerque",
+    "Stade de Reims": "Reims",
+    "SC Heerenveen": "Heerenveen",
+    "Rayo Vallecano": "Rayo",
+    "Newcastle Jets": "Newcastle J.",
+    "Atlético Madrid": "Atl. Madrid",
+    "PSV Eindhoven": "PSV",
+    "Olympiacos FC": "Olympiacos",
+    "Machida Zelvia": "Machida",
+    "Standard Liège": "Standard",
+    "Stade Lavallois": "Laval",
+    "Mito Hollyhock": "Mito",
+    "VfL Osnabrück": "Osnabrück",
+    "Sporting Braga": "Braga",
+    "Dundee United": "Dundee Utd",
+    "ADO Den Haag": "Den Haag",
+    "1. FC Nürnberg": "Nürnberg",
+    "UD Las Palmas": "Las Palmas",
+    "Fortuna Sittard": "Sittard",
+    "Wigan Athletic": "Wigan",
+    "SK Sturm Graz": "Sturm Graz",
+    "Real Valladolid": "Valladolid",
+    "Hamburger SV": "Hamburgo",
+    "Volta Redonda": "V. Redonda",
+    "Stade Brestois": "Brest",
+    "RC Strasbourg": "Strasbourg",
+    "Inter Miami CF": "Inter Miami",
+    "FC Schalke 04": "Schalke",
+    "Athletic Bilbao": "Athletic",
+    "VfL Wolfsburg": "Wolfsburg",
+    "NEC Nijmegen": "NEC",
+    "Grimsby Town": "Grimsby",
+    "Crystal Palace": "C. Palace",
+    "Stade Rennais": "Rennes",
+    "Sporting Gijón": "Gijón",
+    "Real Zaragoza": "Zaragoza",
+    "Real Sociedad": "R. Sociedad",
+    "Genêts Anglet": "Anglet",
+    "Clermont Foot": "Clermont",
+    "Atlanta United": "Atlanta",
+    "Karlsruher SC": "Karlsruher",
+    "KVC Westerlo": "Westerlo",
+    "Gamba Osaka": "G. Osaka",
+    "Cerezo Osaka": "C. Osaka",
+    "Derby County": "Derby",
+    "Leicester City": "Leicester",
+    "Hellas Verona": "Verona",
+    "Coventry City": "Coventry",
+    "Beijing Guoan": "Beijing",
+    "Swansea City": "Swansea",
+    "Ipswich Town": "Ipswich",
+    "Darmstadt 98": "Darmstadt",
+    "Betim Futebol": "Betim",
+    "Asteras Aktor": "Asteras",
+    "Leyton Orient": "L. Orient",
+    "Celta Fortuna": "C. Fortuna",
+    "Paraná Clube": "Paraná",
+    "Virtus Entella": "Entella",
+    "Bradford City": "Bradford",
+    "Huddersfield Town": "Huddersfield",
+    "Accrington Stanley": "Accrington",
+    "Peterborough United": "Peterborough",
+    "Northampton Town": "Northampton",
+    "Doncaster Rovers": "Doncaster",
+    "Wycombe Wanderers": "Wycombe",
+    "Plymouth Argyle": "Plymouth",
+    "Cambridge United": "Cambridge",
+    "Colchester United": "Colchester",
+    "Cheltenham Town": "Cheltenham",
+    "Stockport County": "Stockport",
+    "Tranmere Rovers": "Tranmere",
+    "Sheffield Wednesday": "Sheff. Wed.",
+    "Sheffield United": "Sheff. Utd",
+    "Coreia do Norte": "Cor. do Norte",
+    "Coreia do Sul": "Cor. do Sul",
+    "Estados Unidos": "EUA",
+    "Nova Zelândia": "N. Zelândia"
+  };
+  const SIGLA_INI = /^(?:1\. )?(?:FC|SC|SV|AC|AA|US|UD|CF|CD|RC|KV|SK|EC|CN|VfL|VfB|ACD|AFC)\s+(?=\S{4})/,
+    SIGLA_FIM = /(\S{4})\s+(?:FC|SC|CF|KV|VV|TC|FK|EC|AC|SK)$/;
+  function nomeCurto(n) {
+    const f = / \(F\)$/.test(n) ? " (F)" : "",
+      b = f ? n.slice(0, -4) : n;
+    return (Object.hasOwn(NOME_CURTO, b) ? NOME_CURTO[b] : b.replace(SIGLA_INI, "").replace(SIGLA_FIM, "$1")) + f;
+  }
+  const nomesTela = new Map(),
+    nomesRO = window.ResizeObserver ? new ResizeObserver(l => {
+          const s = new Set(l.map(x => x.target));
+          encurtaNomes([...nomesTela.keys()].filter(n => n.parentElement && s.has(n.parentElement.parentElement)));
+        }) : null;
+  function nomeNaoCabe(n) {
+    const e = n.parentElement,
+      r = document.createRange();
+    r.selectNodeContents(n);
+    const l = [...r.getClientRects()].filter(x => x.width);
+    if (!l.length) return false;
+    if (l.some(x => x.top - l[0].top > l[0].height / 2)) return true;
+    if (e.clientWidth && e.scrollWidth > e.clientWidth + 1) return true;
+    const d = Math.max(...l.map(x => x.right));
+    return [e, e.parentElement].some(x => x && getComputedStyle(x).display !== "inline" && d > x.getBoundingClientRect().right + 1);
+  }
+  function encurtaNomes(ns) {
+    ns = ns.filter(n => n.isConnected || !nomesTela.delete(n));
+    if (!ns.length) return;
+    ns.forEach(n => n.data !== nomesTela.get(n) && (n.data = nomesTela.get(n)));
+    const nao = ns.filter(nomeNaoCabe);
+    nao.forEach(n => (n.data = nomeCurto(nomesTela.get(n))));
+    nomesMO.takeRecords();
+  }
+  function achaNomes(raiz, ns) {
+    const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+    for (let n = raiz.nodeType === 3 ? raiz : w.nextNode(); n; n = w.nextNode()) {
+      const t = n.data,
+        e = n.parentElement;
+      if (nomesTela.has(n) && (t === nomesTela.get(n) || t === nomeCurto(nomesTela.get(n)))) {
+        ns.add(n);
+        continue;
+      }
+      nomesTela.delete(n);
+      if (t.length < 5 || t.length > 40 || !e || !/^(EM|B|SPAN|H1|H2|SMALL)$/.test(e.tagName) || nomeCurto(t) === t) continue;
+      nomesTela.set(n, t);
+      ns.add(n);
+      if (nomesRO && e.parentElement) nomesRO.observe(e.parentElement);
+    }
+  }
+  const nomesMO = new MutationObserver(l => {
+    const ns = new Set();
+    l.forEach(m => {
+      if (m.type === "characterData") return achaNomes(m.target, ns);
+      m.addedNodes.forEach(x => (x.nodeType === 1 || x.nodeType === 3) && achaNomes(x, ns));
+      nomesTela.size && m.target.childNodes.forEach(x => x.nodeType === 3 && nomesTela.has(x) && ns.add(x));
+    });
+    if (nomesTela.size > 400) [...nomesTela.keys()].forEach(n => n.isConnected || nomesTela.delete(n));
+    encurtaNomes([...ns]);
+  });
+  nomesMO.observe(document.body, { childList: true, subtree: true, characterData: true });
+  const todosNomes = () => encurtaNomes([...nomesTela.keys()]);
+  window.addEventListener("resize", todosNomes);
+  if (document.fonts) {
+    document.fonts.ready.then(todosNomes);
+    document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", todosNomes);
+  }
+
   boot().finally(abreComLogos);
 })();
