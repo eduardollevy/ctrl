@@ -2903,10 +2903,9 @@ async function confirmaLink(auth) {
       if (x.dataset.jd || x.dataset.id) return "j" + (x.dataset.jd || x.dataset.id);
       const c = x.querySelector("[data-cmp]"),
         b = x.closest(".agbody"),
-        f = b && b.querySelector(".jgfh"),
-        d = f && b.querySelector(".jgdiv");
-      const fav = c && f && (!d || x.compareDocumentPosition(d) & 4);
-      return x.className.split(" ")[0] + (fav ? "f" : "") + (c ? c.dataset.cmp : x.matches(".jgfh,.agbar,.agweek,.top-srch,.empty") ? "" : x.textContent);
+        d = c && b && b.querySelector(".jgdiv");
+      const fav = d && x.compareDocumentPosition(d) & 4;
+      return x.className.split(" ")[0] + (fav ? "f" : "") + (c ? c.dataset.cmp : x.matches(".agbar,.agweek,.top-srch,.empty") ? "" : x.textContent);
     },
     max: 160
   };
@@ -3738,7 +3737,7 @@ async function confirmaLink(auth) {
     };
     for (let k = 0; k < i; k++) troca(V[k], A[k], N[k]);
     for (let k = 1; k <= f; k++) troca(V[V.length - k], A[A.length - k], N[N.length - k]);
-    const fim = V[V.length - f] || null;
+    const fim = vivo.childNodes[V.length - f] || null;
     V.slice(i, V.length - f).forEach(x => x.remove());
     N.slice(i, N.length - f).forEach(x => vivo.insertBefore(document.importNode(x, true), fim));
   }
@@ -4189,7 +4188,7 @@ async function confirmaLink(auth) {
         body = days
           .map(d => {
             const dp = groups[d].reduce((a, b) => a + betCalc(b).profit, 0);
-            return `<div class="aglh"><b>${dayLabel(d)}</b><span class="num ${dotCls(dp)}">${sBRL(dp)}</span></div><div class="aglist">${groups[d].map(betRow).join("")}</div>`;
+            return `<div class="aglh${d === todayIso() ? " hj" : ""}"><b>${dayLabel(d)}</b><span class="num ${dotCls(dp)}">${sBRL(dp)}</span></div><div class="aglist">${groups[d].map(betRow).join("")}</div>`;
           })
           .join("");
       const put = () => poeHtml(el, `
@@ -4307,16 +4306,26 @@ async function confirmaLink(auth) {
     },
     true
   );
+  function emJanela() {
+    if (!deskMQ.matches || currentTab !== "analises") return false;
+    const l = [...byId("layer").children].filter(x => x.matches(".full:not(.out)"));
+    return !l.length || l[l.length - 1].matches(".jpop");
+  }
+
   function openFull(html) {
     abriuEm = performance.now();
     const el = document.createElement("div");
     el.className = "full";
+    if (emJanela()) el.classList.add("jpop");
     el.innerHTML = `<div class="fbox">${html}</div><i class="borda" aria-hidden="true"></i>`;
     byId("layer").appendChild(el);
     el.querySelectorAll(".body").forEach(x => (x.scrollTop = 0));
-    document.documentElement.classList.add("ov-open", "fopen");
+    document.documentElement.classList.add("ov-open");
+    if (!el.matches(".jpop")) document.documentElement.classList.add("fopen");
     el.addEventListener("click", e => {
-      if (e.target === el && isDesk()) closeFull(el);
+      if (e.target !== el || !isDesk()) return;
+      const x = el.querySelector("[data-close]");
+      x ? x.click() : closeFull(el);
     });
     return el;
   }
@@ -4785,6 +4794,19 @@ async function confirmaLink(auth) {
     el.querySelector(".ftop").insertAdjacentHTML("afterend", `<div id="an-h"></div>`);
     inBlock(el);
     el.querySelector("#an-f").closest(".anh").remove();
+    el.classList.add("ent");
+    const lado = document.createElement("div");
+    lado.className = "enl";
+    el.querySelector(".blk").prepend(lado);
+    lado.append(el.querySelector("#an-h"));
+    lado.insertAdjacentHTML("beforeend", `<div class="pxin" id="en-v"></div><div id="en-t"></div>`);
+    peAoLado(el);
+    let tgOpen = false;
+    const info = anim => {
+      const jv = jogoOfRow(d);
+      remenda(el.querySelector("#en-v"), jv ? seguro(() => venueHtml(venueDb(jv) || VENUES[jv.id], jv)) + seguro(() => tvHtml(jv.id)) : "");
+      remenda(el.querySelector("#en-t"), an ? tagsHtml(an, tgOpen, anim) : "");
+    };
     const an = edit ? state.analyses.find(r => r.linkedBetId === b.id) : src || null;
     let LV = null,
       GL = null;
@@ -4809,10 +4831,21 @@ async function confirmaLink(auth) {
       hd.classList.toggle("jdlive", !!(LV && LV.live));
     };
     head();
+    info();
     liveInto(el, d, (lv, gl) => {
       LV = lv;
       GL = gl;
       head();
+    });
+    lado.addEventListener("click", ev => {
+      const t = ev.target.closest("[data-tg]"),
+        abre = ev.target.closest("[data-tgopen]");
+      if (t) return trocaTag(an, t.dataset.tg), info();
+      if (abre || (tgOpen && !ev.target.closest(".jtpop"))) {
+        tgOpen = !!abre && !tgOpen;
+        info(tgOpen);
+      }
+      if (ev.target.closest("[data-tgnew]")) editTag(null, () => info());
     });
     el.querySelector("#an-h").addEventListener("click", ev => {
       const k = ev.target.closest("[data-rs]");
@@ -5740,12 +5773,12 @@ async function confirmaLink(auth) {
   }
 
   function blockHtml(r, nomes) {
-    const p = agPlacar(r),
+    const p = nomes || agView !== "semana" ? agPlacar(r) : null,
       lado = k => {
         const h = k === "home";
         const c = crestDe(r, k, 18),
           g = p ? `<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(h ? p.h : p.a)}</b>` : "";
-        return `<span class="agtm">${c}${nomes ? `<span>${escapeHtml(r[k])}</span>` : ""}${p ? (h ? p.rh : p.ra) + g : ""}</span>`;
+        return `<span class="agtm">${c}${nomes ? `<span>${escapeHtml(r[k])}</span>` : ""}${p ? (nomes ? (h ? p.rh : p.ra) : "") + g : ""}</span>`;
       },
       tg = tagIcos(r, 13);
     return `<button class="agk ${nomes ? "cn" : "ce"}" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(minOf(r.hora)))}</span>${lado("home")}${lado("away")}${nomes && r.champ ? `<span class="agc">${escapeHtml(r.champ)}</span>` : ""}${tg ? `<span class="agtg">${tg}</span>` : ""}</button>`;
@@ -5753,7 +5786,7 @@ async function confirmaLink(auth) {
 
   function groupHtml(g, lista) {
     const pares = g.map(r => {
-      const p = agPlacar(r);
+      const p = agView === "semana" ? null : agPlacar(r);
       return `<span class="cgp" data-id="${r.id}"${kbar(r)}>${lista ? `<b class="num">${horaRow(r, hhmm(minOf(r.hora)))}</b>` : ""}${crestDe(r, "home", 18)}${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>` : ""}${crestDe(r, "away", 18)}</span>`;
     });
     return `<button class="agk cg${lista ? " cl" : ""}" type="button" data-g="${g.map(r => r.id).join(",")}">${lista ? "" : `<span class="agt num">${horaRow(g[0], hhmm(minOf(g[0].hora)))}<em>${g.length} jogos</em></span>`}<span class="cgs">${pares.join("")}<i class="cgm num"></i></span></button>`;
@@ -5770,7 +5803,11 @@ async function confirmaLink(auth) {
     p.forEach(x => {
       while (x.k + x.w < fim.length && !p.some(y => y.k === x.k + x.w && y.s < x.e && y.e > x.s)) x.w++;
     });
-    return { p, n: fim.length };
+    const L = fim.map((_, k) => Math.max(...p.filter(x => x.k === k).map(x => 0.4 + 0.6 * Math.ceil(x.rs.length / 2)))),
+      t = L.reduce((a, b) => a + b, 0),
+      soma = (a, b) => L.slice(a, b).reduce((x, y) => x + y, 0) / t;
+    p.forEach(x => ((x.x = soma(0, x.k)), (x.f = soma(x.k, x.k + x.w))));
+    return { p, n: fim.length, min: Math.min(...L) / t };
   }
 
   function placeCol(list, H, minH, larg, min) {
@@ -5781,36 +5818,46 @@ async function confirmaLink(auth) {
           const m = new Map();
           g.forEach(r => m.set(minOf(r.hora), (m.get(minOf(r.hora)) || []).concat(r)));
           q = pistas([...m].map(([s, rs]) => ({ s, rs, e: Math.max(...rs.map(endOf)) })));
-          if (q.n > 1 && larg / q.n < (q.p.some(x => x.rs.length > 1) ? 90 : 64)) q = { n: 1, p: [{ s: minOf(g[0].hora), e: Math.max(...g.map(endOf)), rs: g, k: 0, w: 1, lista: true }] };
+          if (q.n > 1 && larg * q.min < (q.p.some(x => x.rs.length > 1) ? 72 : 64)) q = { p: [{ s: minOf(g[0].hora), e: Math.max(...g.map(endOf)), rs: g, x: 0, f: 1, lista: true }] };
         }
         return q.p
-          .map(x => `<div class="agp" style="top:${((x.s - minH * 60) / 60) * H}px;height:${((x.e - x.s) / 60) * H - 4}px;left:${(x.k * 100) / q.n}%;width:${(x.w * 100) / q.n}%">${x.rs.length > 1 ? groupHtml(x.rs, x.lista) : blockHtml(x.rs[0], (larg * x.w) / q.n >= 128)}</div>`)
+          .map(x => `<div class="agp" style="top:${((x.s - minH * 60) / 60) * H}px;height:${((x.e - x.s) / 60) * H - 4}px;left:${x.x * 100}%;width:${x.f * 100}%">${x.rs.length > 1 ? groupHtml(x.rs, x.lista) : blockHtml(x.rs[0], larg * x.f >= 128)}</div>`)
           .join("");
       })
       .join("");
   }
 
+  const AG_ESC = 26;
   function encaixaAgenda(el) {
     el.querySelectorAll(".agk.cn .agc").forEach(x => (x.hidden = false));
     [...el.querySelectorAll(".agk.cn")].filter(b => b.scrollHeight > b.clientHeight + 1).forEach(b => b.querySelector(".agc") && (b.querySelector(".agc").hidden = true));
     const l = [...el.querySelectorAll(".agk.ce, .agk.cg")].map(b => ({ b, w: b.clientWidth, h: b.clientHeight, g: b.classList.contains("cg"), n: b.querySelectorAll(".cgp").length, pl: b.querySelectorAll(".agsm, .agsc").length, tg: !!b.querySelector(".agtg") }));
     l.forEach(({ b, w, h, g, n, pl, tg }) => {
-      if (!g) return b.style.setProperty("--z", Math.max(14, Math.min(40, w - (pl ? 26 : 10), Math.floor((h - 34 - (tg ? 17 : 0)) / 2))) + "px");
+      if (!g) return b.style.setProperty("--z", Math.max(14, Math.min(AG_ESC, w - (pl ? 26 : 10), Math.floor((h - 34 - (tg ? 17 : 0)) / 2))) + "px");
       if (b.classList.contains("cl")) {
-        const cabem = Math.floor((h - 12) / 25),
+        const cabem = Math.floor((h - 10) / 25),
           fica = n > cabem ? cabem - 1 : n;
-        b.style.setProperty("--z", Math.max(14, Math.min(19, Math.floor((w - 52 - (pl ? 24 : 0)) / 2))) + "px");
+        b.style.setProperty("--z", Math.max(14, Math.min(19, Math.floor((w - 56 - (pl ? 24 : 0)) / 2))) + "px");
+        b.style.setProperty("--l", Math.min(36, Math.floor((h - 10) / Math.min(n, cabem))) + "px");
         b.querySelectorAll(".cgp").forEach((x, i) => (x.hidden = i >= fica));
         b.querySelector(".cgm").textContent = fica < n ? "+" + (n - fica) : "";
         return;
       }
-      const W = w - 14,
-        A = h - 16 - (w < 104 ? 31 : 17),
-        cabe = z => Math.max(1, Math.floor((W + 10) / (z * 2 + 13 + (pl ? 30 : 0)))) * Math.max(1, Math.floor((A + 6) / (z + 10)));
-      let z = 30;
-      while (z > 14 && cabe(z) < n) z -= 2;
-      const max = cabe(z) < n ? Math.max(1, cabe(z) - 1) : n;
+      const W = w - 16,
+        A = h - 18 - (w < 104 ? 31 : 17),
+        cabePl = !!pl && W >= 70,
+        par = z => z * 2 + 4 + (cabePl ? 30 : 0),
+        cols = (z, v) => Math.max(1, Math.floor((W + v) / (par(z) + v))),
+        lins = z => Math.max(1, Math.floor((A + 8) / (z + 18)));
+      b.classList.toggle("sp", !!pl && !cabePl);
+      let z = AG_ESC,
+        v = 14;
+      while (z > 14 && cols(z, v) * lins(z) < n) v > 8 ? (v -= 2) : (z -= 2);
+      const tot = cols(z, v) * lins(z),
+        max = tot < n ? Math.max(1, tot - 1) : n,
+        q = max < n ? max + 1 : n;
       b.style.setProperty("--z", z + "px");
+      b.style.setProperty("--q", Math.ceil(q / Math.ceil(q / cols(z, v))));
       b.querySelectorAll(".cgp").forEach((x, i) => (x.hidden = i >= max));
       b.querySelector(".cgm").textContent = max < n ? "+" + (n - max) : "";
     });
@@ -5826,7 +5873,9 @@ async function confirmaLink(auth) {
 
   function gridHtml(days, all, H, larg, min) {
     const lists = days.map(d => dayRows(all, d)),
-      flat = lists.flat();
+      flat = lists.flat(),
+      cheio = lists.some(l => l.some(r => l.filter(x => minOf(x.hora) < endOf(r) && endOf(x) > minOf(r.hora)).length > 4));
+    if (cheio) H += 14;
     let minH = 12,
       maxH = 21;
     if (flat.length) {
@@ -5840,7 +5889,7 @@ async function confirmaLink(auth) {
       lines += `<i style="top:${(h - minH) * H}px"></i>`;
     }
     const total = (maxH - minH) * H;
-    return `<div class="agg" style="--cols:${days.length}"><div class="aghr" style="height:${total}px">${hrs}</div><div class="agcols" style="height:${total}px">${lines}${days
+    return `<div class="agg${cheio ? " den" : ""}" style="--cols:${days.length}"><div class="aghr" style="height:${total}px">${hrs}</div><div class="agcols" style="height:${total}px">${lines}${days
       .map((d, i) => `<div class="agcol" data-col="${d}">${placeCol(lists[i], H, minH, larg, min)}${nowLine(d, H, minH, maxH)}</div>`)
       .join("")}</div></div>`;
   }
@@ -7156,14 +7205,13 @@ async function confirmaLink(auth) {
     });
   }
 
-  const FAVH = `<div class="jgh jgfh"><span class="jgfav">${STAR(true)}</span><b>Favoritos</b></div>`;
   function favNoTopo(hs, blocos, corpo, corte) {
     const isFavT = favTeamCheck(),
       ft = hs.filter(j => isFavT(j) || !!starredOf(j.id)),
       rest = hs.filter(j => !ft.includes(j));
     if (!ft.length) return corpo(hs);
     const k = corte ? Math.max(0, corte(ft)) : 0;
-    return FAVH + blocos(ft.slice(k).concat(ft.slice(0, k))) + (rest.length ? `<div class="jgdiv" role="separator"><span>Outros jogos</span></div>${corpo(rest)}` : "");
+    return blocos(ft.slice(k).concat(ft.slice(0, k))) + (rest.length ? `<div class="jgdiv" role="separator"><span>Outros jogos</span></div>${corpo(rest)}` : "");
   }
 
   function liveTxt() {
@@ -7234,11 +7282,11 @@ async function confirmaLink(auth) {
     let h = "";
     if (ft.length) {
       const fs = [...new Set(ft.map(j => j.slug))].sort((a, b) => (favC.includes(b) ? 1 : 0) - (favC.includes(a) ? 1 : 0) || compCmp(a, b));
-      h += FAVH + fs.map(sl => grp(sl, nome(sl), ft.filter(j => j.slug === sl))).join("");
+      h += fs.map(sl => grp(sl, nome(sl), ft.filter(j => j.slug === sl))).join("");
       if (favS.length) h += `<div class="jgdiv" role="separator"><span>Competições favoritas</span></div>`;
     }
     h += favS.map(sl => grp(sl, nome(sl), list.filter(j => j.slug === sl))).join("");
-    if ((ft.length || favS.length) && rest.length) h += `<div class="jgdiv" role="separator"><span>Outras competições</span></div>`;
+    if ((ft.length || favS.length) && rest.length) h += `<div class="jgdiv" role="separator"><span>${favS.length ? "Outras competições" : "Outros jogos"}</span></div>`;
     h += rest.map(sl => grp(sl, nome(sl), list.filter(j => j.slug === sl))).join("");
     return h;
   }
@@ -7537,17 +7585,28 @@ async function confirmaLink(auth) {
       .join(" | ");
   }
 
-  function compBlocks(js, rowFn) {
-    const bl = [];
+  function faseLinha(js) {
+    const f = faseNome(js[0].fase).split(" | ").pop();
+    if (!f) return "";
+    const p = [1, 2].filter(n => js.some(j => j.perna === n)),
+      v = js.find(j => j.perna === 2) || (p[0] === 1 && voltaOf(js[0])),
+      a = v && (js.includes(v) || jst(v).state === "post") ? aggOf(v) : null,
+      cr = (n, id, lg) => jogoCrest(n, jlogo(id, lg), id);
+    return `<div class="cffs"><span>${escapeHtml(f)}</span>${p.length ? `<span>${p.length > 1 ? "Ida e volta" : p[0] === 1 ? "Ida" : "Volta"}</span>` : ""}${a ? `<span class="cfag">Agregado ${cr(v.mandante, v.mandante_id, v.mandante_logo)}<b class="num nw">${escapeHtml(a.h)} - ${escapeHtml(a.a)}</b>${cr(v.visitante, v.visitante_id, v.visitante_logo)}</span>` : ""}</div>`;
+  }
+
+  function compBlocks(js, rowFn, mata) {
+    const bl = [],
+      par = j => (mata && mata(j) ? faseNome(j.fase) + "|" + (j.perna ? [j.mandante_id, j.visitante_id].sort().join() : "") : "");
     js.forEach(j => {
       const u = bl[bl.length - 1];
-      if (u && u.sl === j.slug) u.js.push(j);
-      else bl.push({ sl: j.slug, js: [j] });
+      if (u && u.sl === j.slug && u.k === par(j)) u.js.push(j);
+      else bl.push({ sl: j.slug, k: par(j), js: [j] });
     });
     return bl
       .map(b => {
         const nm = ligaNome(b.sl);
-        return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(b.sl)}" aria-label="Ver jogos de ${escapeHtml(nm)}">${compLogo(compRowOf(b.sl), 22)}<b>${escapeHtml(nm)}</b></button></div><div class="aglist jgl">${b.js.map(x => (rowFn || jogoRow)(x, false)).join("")}</div>`;
+        return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(b.sl)}" aria-label="Ver jogos de ${escapeHtml(nm)}">${compLogo(compRowOf(b.sl), 22)}<b>${escapeHtml(nm)}</b></button></div>${b.k ? faseLinha(b.js) : ""}<div class="aglist jgl">${b.js.map(x => (rowFn || jogoRow)(x, false)).join("")}</div>`;
       })
       .join("");
   }
@@ -8108,6 +8167,11 @@ async function confirmaLink(auth) {
           de = c[k];
         if (k === "tudo" || k === "hab") c[k] = !c[k];
         else if (de === v) return;
+        else if (k === "aba")
+          return MV.run(el.querySelector("#jd"), { k: ".pxpres, .pxin, .nxt, .pxc1 > .jtg, .pxc2, .jdc2, .pxc3, .pxab .ljab", id: x => c.aba + x.className, ms: 420, enter: "translateY(10px)", leave: "none" }, () => {
+            c.aba = v;
+            draw();
+          });
         else c[k] = v;
         if (k === "hl") c.tudo = false;
         const bl = b.closest(".pxbn,.pxmo,.pxhi");
@@ -8135,6 +8199,16 @@ async function confirmaLink(auth) {
     }
     return { abre, prepara, perto };
   })();
+  function tagsHtml(st, tgOpen, tgAnim) {
+    return `<div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div>`;
+  }
+  function trocaTag(r, id) {
+    const l = tagIds(r);
+    r.tags = l.includes(id) ? l.filter(x => x !== id) : [...l, id];
+    delete r.tag;
+    persist();
+    renderTabs();
+  }
   function openJogo(id) {
     const j = JOGOS.find(x => x.id === id),
       t = telaTopo();
@@ -8170,7 +8244,7 @@ async function confirmaLink(auth) {
       const html = px.monta({
         topo: `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>`,
         local: seguro(() => venueHtml(v, j)) + seguro(() => tvHtml(j.id)),
-        tags: `<div class="jtg"><span class="fk">Tags</span><div class="jts">${(st ? tagsOf(st) : []).map(t => `<span class="jtp on"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></span>`).join("")}<button class="jtb${tgOpen ? " on" : ""}" type="button" data-tgopen>${st && tagIds(st).length ? "Editar" : "+ Adicionar tag"}</button></div>${tgOpen ? `<div class="jtpop${tgAnim ? " in" : ""}"><div class="jtgl">${(state.tags || []).map(t => `<button class="jtp${st && tagIds(st).includes(t.id) ? " on" : ""}" type="button" data-tg="${t.id}"${kst(t)}>${TAG_SVG(14)}<span>${escapeHtml(t.name)}</span></button>`).join("")}<button class="jtp add" type="button" data-tgnew aria-label="Nova tag">${icon("plus", 14)}${(state.tags || []).length ? "" : "<span>Nova tag</span>"}</button></div></div>` : ""}</div>`,
+        tags: tagsHtml(st, tgOpen, tgAnim),
         tabela: tbj,
         fim: `${sofa || st ? `<div class="anh anfx"><div class="ans anf">${sofa || "<span></span>"}${st && apostOn() ? `<button class="sendb${st.linkedBetId ? " on" : ""}" type="button" data-fzan>${st.linkedBetId ? "Abrir entrada" : "Lançar entrada"}${icon("right", 16)}</button>` : ""}</div></div>` : ""}`
       });
@@ -8278,12 +8352,7 @@ async function confirmaLink(auth) {
         const novo = !starredOf(j.id);
         const r = starredOf(j.id) || toggleJogo(j.id);
         if (!r) return;
-        const id = tg.dataset.tg,
-          l = tagIds(r);
-        r.tags = l.includes(id) ? l.filter(x => x !== id) : [...l, id];
-        delete r.tag;
-        persist();
-        renderTabs();
+        trocaTag(r, tg.dataset.tg);
         draw(true);
         if (novo) starPop(el.querySelector(".jdtop"), true);
         return;
@@ -8946,6 +9015,7 @@ async function confirmaLink(auth) {
     let sel = !!o.sel;
     const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", sel ? "Seleções" : "Times"]] : []);
     const ehMata = j => MATA.test(faseNome(j.fase) || "");
+    const ehCopa = j => ehMata(j) || (!!tabT[j.slug] && !(tabT[j.slug].grupos || []).length && !!faseNome(j.fase) && !/rodada|grupo|liga/i.test(faseNome(j.fase)));
     const noMata = sl => (rows || []).some(j => j.slug === sl && o.filtro(j) && ehMata(j));
     const confrontos = () => {
       if (!o.tabTime || !TAB_OPT.time) return [];
@@ -8959,14 +9029,9 @@ async function confirmaLink(auth) {
               .sort((a, b) => ord(a).localeCompare(ord(b)));
           if (!l.length) return null;
           const ref = l.find(j => jst(j).state !== "post") || l[l.length - 1];
-          return { sl, fase: faseNome(ref.fase).split(" | ").pop(), js: l.filter(j => j.fase === ref.fase) };
+          return l.filter(j => j.fase === ref.fase);
         })
         .filter(Boolean);
-    };
-    const pernaTxt = j => {
-      if (j.perna !== 1 && j.perna !== 2) return "";
-      const a = j.perna === 2 ? aggOf(j) : null;
-      return `<span class="tvln idv">${j.perna === 1 ? "Ida" : "Volta"}${a ? ` | Agregado ${a.h}-${a.a}` : ""}</span>`;
     };
     const tabDeTime = () => {
       if (!o.tabTime || !TAB_OPT.time) return [];
@@ -9012,7 +9077,7 @@ async function confirmaLink(auth) {
           const nm = ligaNome(sl);
           return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver ${escapeHtml(nm)}">${compLogo(compRowOf(sl), 22)}<b>${escapeHtml(nm)}${g.nome ? ` <span class="mut">| ${escapeHtml(g.nome)}</span>` : ""}${pode && !ok && mando !== "geral" ? ' <span class="mut">| Geral</span>' : ""}</b></button></div>${tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, dest: [o.tabTime], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(sl)}">Ver tabela completa${icon("right", 15)}</button>`;
         })
-        .concat(confrontos().map(({ sl, fase, js }) => `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver ${escapeHtml(ligaNome(sl))}">${compLogo(compRowOf(sl), 22)}<b>${escapeHtml(ligaNome(sl))}</b></button></div><div class="cffs">${escapeHtml(fase)}</div><div class="aglist jgl">${js.map(j => jogoRow(j, false, pernaTxt(j), true)).join("")}</div>`))
+        .concat(confrontos().map(js => compBlocks(js, j => jogoRow(j, false, "", true), () => true)))
         .map(x => `<div>${x}</div>`)
         .join("") + "</div>";
     };
@@ -9184,13 +9249,13 @@ async function confirmaLink(auth) {
         const l = mando === "geral" ? list : list.filter(j => !PERIODICAS[j.slug] && !/^Final$/.test(faseNome(j.fase) || "") && (j.mandante_id === o.tabTime) === (mando === "casa"));
         if (aba === "res") l.slice(0, 6).forEach(j => preSummary(j.id));
         box.ctrlHtml = null;
-        remenda(box, l.length ? compBlocks(l, j => jogoRow(j, false, "", true)) : `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"} ${mando === "casa" ? "em casa" : "fora de casa"}${emAno()}.</div>`);
+        remenda(box, l.length ? compBlocks(l, j => jogoRow(j, false, "", true), ehCopa) : `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"} ${mando === "casa" ? "em casa" : "fora de casa"}${emAno()}.</div>`);
       }
       else if (!list.length) poe(`<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"}${emAno()}.</div>`);
       else {
         if (aba === "res") list.slice(0, 6).forEach(j => preSummary(j.id));
         const rw = j => jogoRow(j, false, "", true);
-        const dias = l => (o.liga ? compBlocks(l, rw) : `<div class="aglist jgl">${l.map(rw).join("")}</div>`);
+        const dias = l => (o.liga ? compBlocks(l, rw, o.tabTime && ehCopa) : `<div class="aglist jgl">${l.map(rw).join("")}</div>`);
         if (o.liga) poe(dias(list));
         else {
           const fx = j => faseNome(j.fase).split(" | ").pop() || "Outros jogos";
@@ -10006,7 +10071,7 @@ async function confirmaLink(auth) {
       if (agView === "lista") {
         const ds = days.filter(d => all.some(r => r.date === d));
         body = ds.length
-          ? ds.map(d => `<div class="jgdiv agdiv" role="separator" data-dia="${d}"><span>${dayLabel(d)}</span></div>${agCompBlocks(dayRows(all, d))}`).join("")
+          ? ds.map(d => `<div class="aglh agdia${d === todayIso() ? " hj" : ""}" data-dia="${d}"><b>${dayLabel(d)}</b></div>${agCompBlocks(dayRows(all, d))}`).join("")
           : `<div class="empty">Nenhuma partida nesta semana.</div>`;
       } else if (agView === "semana") body = gridHtml(days, all, 76, larg / 7 - 4, 46);
       else body = today.length ? gridHtml([agDay], all, 76, larg, D ? 128 : 72) : `<div class="empty">Nenhuma partida neste dia.</div>`;
@@ -10128,9 +10193,17 @@ async function confirmaLink(auth) {
     const rows = ids.map(i => state.analyses.find(r => r.id === i)).filter(Boolean);
     if (!rows.length) return;
     const hs = [...new Set(rows.map(r => horaRow(r, hhmm(minOf(r.hora)))))];
-    const sh = openSheet([hs.length > 1 ? `${hs[0]} a ${hs[hs.length - 1]}` : hs[0], `${rows.length} jogos`].filter(Boolean).join(" | "), `<div class="aglist insheet">${rows.map(r => listRow(r)).join("")}</div>`);
+    const linhas = () => rows.map(r => state.analyses.find(x => x.id === r.id)).filter(Boolean).map(r => listRow(r, true)).join("");
+    const sh = openSheet([hs.length > 1 ? `${hs[0]} a ${hs[hs.length - 1]}` : hs[0], `${rows.length} jogos`].filter(Boolean).join(" | "), `<div class="aglist insheet">${linhas()}</div>`);
     sh.classList.add("pop", "ios");
     puxaFecha(sh);
+    const volta = new MutationObserver(() => {
+      if (!sh.isConnected) return volta.disconnect();
+      if (telaTopo() !== sh) return;
+      const h = linhas();
+      h ? remenda(sh.querySelector(".aglist"), h) : closeSheet(sh);
+    });
+    volta.observe(byId("layer"), { childList: true });
     sh.querySelector(".aglist").addEventListener("click", e => {
       if (e.target.closest("a.sofa")) return;
       const sd = e.target.closest("[data-send]");
@@ -10138,6 +10211,7 @@ async function confirmaLink(auth) {
       const o = e.target.closest("[data-id]");
       if (o) {
         const r = state.analyses.find(x => x.id === o.dataset.id);
+        if (r && deskMQ.matches) return openAn(r);
         closeSheet(sh);
         if (r) setTimeout(() => openAn(r), 120);
       }
@@ -10424,6 +10498,16 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
   }
 
   // Análise e entrada: cabeçalho, campos e ações num bloco só, ocupando a tela
+  function peAoLado(el) {
+    const pe = el.querySelector(".foot"),
+      poe = () => {
+        if (!el.isConnected) return deskMQ.removeEventListener("change", poe);
+        el.querySelector(deskMQ.matches ? ".blk" : ".fbox").append(pe);
+      };
+    deskMQ.addEventListener("change", poe);
+    poe();
+  }
+
   function inBlock(el) {
     el.classList.add("inb");
     const h = el.querySelector("#an-h"),
@@ -12091,6 +12175,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     const srow = (id, ic, t, sub, val, red) =>
       `<button class="row" type="button" id="${id}"${red ? ' style="color:var(--neg)"' : ""}><span class="sic">${icon(ic, 22)}</span><span class="grow"><span class="rt">${t}</span>${sub ? `<span class="rs" style="margin-top:3px">${sub}</span>` : ""}</span>${val !== "" && val !== undefined ? `<span class="mut" style="font-weight:500">${val}</span>` : ""}${red ? "" : `<span class="chev">${icon("right", 20)}</span>`}</button>`;
     const put = () => (el.innerHTML = `
+ <div class="top cftop"><h1 class="ttl">Ajustes</h1></div>
  ${precisaEntrar ? `<div class="card grp cfin">${srow("cfg-in", "in", "Entrar de novo", "Para voltar a salvar na nuvem", "")}</div>` : ""}
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
  <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
