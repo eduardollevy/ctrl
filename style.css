@@ -6813,21 +6813,22 @@ a.tmc:hover * {
 .jgr .jgx{font-size:15px;font-weight:600;color:var(--muted)}
 /* ajustes: margens iguais em todos os blocos */
 #view-config .bkrow .bkin{flex:1;min-width:0;align-items:flex-start}
-#view-config .bkrow .bkin label{flex:1;min-width:0}
+#view-config .bkrow .bkin label{flex:1;min-width:0;gap:8px}
+#view-config .bkrow .bkin label>span{font-size:15.5px;font-weight:600;line-height:1.25;color:var(--text);white-space:nowrap}
 #view-config .bkrow .bkin input{width:100%}
-#view-config .bkrow .bkin .rs{margin:0 !important;font-size:12.5px;line-height:18px;min-height:0;text-align:left;white-space:nowrap !important}
+#view-config .bkrow .bkin .rs{margin:4px 0 0 !important;font-size:13px;line-height:18px;min-height:0;text-align:left;white-space:nowrap !important}
 #view-config > .phead{padding-top:30px;padding-bottom:20px}
 #view-config .grp .row{min-height:72px;padding-top:16px;padding-bottom:16px;align-items:center}
 #view-config .grp .row .rs{line-height:20px;min-height:20px}
 #view-config .grp .row .rs .tgrow{display:flex;align-items:center;height:20px;margin:0}
 #view-config .grp.cfout{margin-top:8px}
 @media (max-width:899px){
-#view-config{--n:7;--bk:0px;--ar:clamp(0px,calc((100dvh - 580px) * .18),46px);--lin:clamp(37px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 186px - var(--ar)*2 - var(--bk)) / var(--n)),62px);padding-top:var(--ar) !important;padding-bottom:calc(76px + var(--ar) + env(safe-area-inset-bottom)) !important}
+#view-config{--n:7;--bk:0px;--ar:clamp(0px,calc((100dvh - 580px) * .18),46px);--lin:clamp(37px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 180px - var(--ar)*2 - var(--bk)) / var(--n)),62px);padding-top:var(--ar) !important;padding-bottom:calc(76px + var(--ar) + env(safe-area-inset-bottom)) !important}
 #view-config.on{display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - env(safe-area-inset-top))}
 
-#view-config:has(.bkrow){--n:8;--bk:100px}
+#view-config:has(.bkrow){--n:8;--bk:clamp(104px,calc(100dvh * .158),134px)}
 #view-config:has(.cfin){--bk:64px}
-#view-config:has(.cfin):has(.bkrow){--bk:164px}
+#view-config:has(.cfin):has(.bkrow){--bk:calc(64px + clamp(104px,calc(100dvh * .158),134px))}
 #view-config > .phead{padding-top:8px;padding-bottom:clamp(6px,calc((100dvh - 560px) * .08),20px)}
 #view-config .pme{padding-top:0;padding-bottom:0}
 #view-config .pme .pav{width:60px;height:60px}
@@ -6837,13 +6838,15 @@ a.tmc:hover * {
 #view-config .cfrow .thseg button{padding:0 clamp(7px,2.6vw,12px);font-size:13px}
 #view-config .row .grow:has(.rs){display:flex;align-items:center;justify-content:space-between;gap:10px}
 #view-config .row .rs{margin:0 !important;font-size:13px;white-space:nowrap}
-#view-config .row.bkrow{height:100px;align-items:flex-start;padding-top:9px}
-#view-config .bkrow .sic{margin-top:24px}
+#view-config .row.bkrow{height:clamp(104px,calc(100dvh * .158),134px);align-items:center;padding-top:0;padding-bottom:0}
+#view-config .bkrow .bkin label{gap:clamp(4px,calc(100dvh * .009),8px)}
+#view-config .bkrow .bkin .rs{margin-top:clamp(0px,calc((100dvh - 600px) * .03),6px) !important}
 #view-config .bkrow .bkin{margin:0;width:auto}
+#view-config .bkrow .bkin label:first-child{flex:1.22}
 #view-config .bkrow .bkin input{height:36px}
 #view-config .grp.cfout{margin-top:0}
 }
-@media (max-width:350px){#view-config .row .rt{font-size:14.5px}#view-config .row .rs{font-size:11.5px;line-height:1.15;min-height:0;white-space:normal;text-align:right}#view-config .row .grow>.rt{flex:none}#view-config .grp .row{padding-top:2px;padding-bottom:2px}#view-config .row .grow:has(.rs){gap:6px}#view-config .cfrow .thseg button{padding:0 6px;font-size:12px}#view-config > .phead{padding-top:6px;padding-bottom:2px}}
+@media (max-width:350px){#view-config .bkrow .bkin label>span{font-size:13.5px}#view-config .row .rt{font-size:14.5px}#view-config .row .rs{font-size:11.5px;line-height:1.15;min-height:0;white-space:normal;text-align:right}#view-config .row .grow>.rt{flex:none}#view-config .grp .row{padding-top:2px;padding-bottom:2px}#view-config .row .grow:has(.rs){gap:6px}#view-config .cfrow .thseg button{padding:0 6px;font-size:12px}#view-config > .phead{padding-top:6px;padding-bottom:2px}}
 /* tag no jogo da agenda: só a barra fica colorida, também ao passar o mouse */
 .agk:not(.mini){background-size:3px 100%;background-repeat:no-repeat}
 @media (hover:hover){.agk:not(.mini):hover{background-size:3px 100%}}
@@ -7610,7 +7613,7 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 :root #layer .full.ljf .ljes{margin-right:0 !important;right:auto}
 :root #layer .ovl:not(.pop) .sheet{--px:var(--mg)}
 :root #layer .ovl:not(.pop) .sheet>*{max-width:calc(var(--mx) + 2*var(--mg))}
-#view-config>.card.grp:not(.cfout):not(.cfin){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(32px,4vw,72px)}
+#view-config>.card.grp:not(.cfout):not(.cfin){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(36px,6vw,104px)}
 .full.jdf .pxum .jdc2 .jdir{margin-top:0}
 .pxin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}
 }
@@ -7862,29 +7865,30 @@ button.u5j:active,button.nxl:active{opacity:.6}
 .ovl.ios .sheet .hd{padding:16px 22px 10px}
 .ovl.ios .aglist.insheet{padding:0 22px 16px}
 .ovl.ios.out .sheet{transform:scale(.94) !important;opacity:0;transition:transform .28s var(--out),opacity .22s ease}
-:root #layer .full.jpop.jpop.jpop{left:0;display:grid;place-items:center;background:var(--ov);animation:fade .3s ease}
-:root #layer .full.jpop.jpop.jpop .fbox{width:min(1180px,92vw);height:min(880px,90vh);border-radius:22px;overflow:hidden;background:var(--bg);box-shadow:0 24px 80px rgba(0,0,0,.5),0 0 0 1px var(--line);animation:iosIn .38s cubic-bezier(.2,1.1,.3,1)}
-:root #layer .full.jpop.jpop.jpop.out .fbox{transform:scale(.94);opacity:0;transition:transform .22s var(--out),opacity .2s ease}
-:root #layer :is(.ovl.ios,.full.jpop)~.full.jpop.jpop.jpop{background:transparent}
 }
+.ovl.ios:has(~.full:not(.out)){visibility:hidden}
 @keyframes iosIn{from{opacity:0;transform:scale(.9)}}
-@media (prefers-reduced-motion:reduce){.ovl.ios .sheet,.full.jpop .fbox{animation:none !important;transition:none !important}}
+@media (prefers-reduced-motion:reduce){.ovl.ios .sheet{animation:none;transition:none}}
 .agdt .agri b,.agdt .agsc b:not(.lo){color:var(--text)}
 .agdt .agsc.lv b.lo,.agdt .agsc.lv b:not(.lo){color:var(--neg)}
+.agr .agri>.agmk{font-size:13.5px;font-weight:500;color:var(--text)}
 .agdia{margin-top:30px}
 .agbody>.agdia:first-child{margin-top:4px}
 .aglh.dhoje b{color:var(--ic)}
 .agdia+.jgh{margin-top:10px}
 @media (min-width:900px){
-#view-config.on{display:flex;flex-direction:column;justify-content:center;gap:clamp(10px,3.4dvh,40px);min-height:100dvh;padding-top:clamp(12px,3dvh,40px);padding-bottom:clamp(12px,3dvh,40px)}
+#view-config.on{display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,3.6dvh,44px);min-height:100dvh;padding-top:clamp(8px,2.4dvh,36px);padding-bottom:clamp(8px,2.4dvh,36px)}
 #view-config>*{width:100%;max-width:1200px;margin-left:auto !important;margin-right:auto !important}
 #view-config>.phead{padding:0}
 #view-config .pme{gap:22px;padding:0}
 #view-config .pme .pav{width:clamp(68px,10.5dvh,96px);height:clamp(68px,10.5dvh,96px);font-size:clamp(25px,3.8dvh,35px)}
 #view-config .pme .pname{font-size:25px}
-#view-config .grp .row{min-height:clamp(62px,11.6dvh,108px);padding-top:10px;padding-bottom:10px;gap:18px}
+#view-config .grp .row{min-height:clamp(62px,12dvh,116px);padding-top:10px;padding-bottom:10px;gap:20px}
+#view-config .grp .row.bkrow{padding-top:clamp(10px,2.4dvh,24px);padding-bottom:clamp(10px,2.4dvh,24px)}
+#view-config .bkrow .bkin label>span{font-size:16.5px}
+#view-config .bkrow .bkin label{gap:clamp(8px,1.3dvh,12px)}
 #view-config .grp .row .rt{font-size:16.5px}
-#view-config .bkrow .bkin{gap:16px}
+#view-config .bkrow .bkin{gap:20px}
 #view-config>.cfout{margin-top:0}
 }
 @media (min-width:900px) and (max-width:1180px){#view-config>.card.grp:not(.cfout):not(.cfin){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:28px}}
@@ -7900,17 +7904,17 @@ button.u5j:active,button.nxl:active{opacity:.6}
 .ent #en-t .jtg{margin-top:16px}
 .full.two.inb.ent #f-grid.fg{grid-column:2;grid-row:1/3;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 24px;border-top:0}
 .full.two.inb.ent #f-grid .fc{grid-column:span 2;min-height:112px;padding:22px 0;gap:12px;justify-content:flex-start}
-.full.two.inb.ent #f-grid>.fc:first-child{padding-top:0;min-height:84px}
-.full.two.inb.ent #f-grid>.fc:nth-child(2){grid-column:span 4;padding-top:0;min-height:84px}
+.full.two.inb.ent #f-grid>.fc:first-child{grid-column:1/-1;padding-top:0;min-height:92px}
 #layer .full.two.inb.ent.ent #f-grid .fc :is(.fv,.fv span){font-size:20px;font-weight:600}
-.full.two.inb.ent #f-grid #f-res-w .fc{grid-column:1/-1;min-height:96px}
+.full.two.inb.ent #f-grid #f-res-w .fc{grid-column:span 4}
 .full.two.inb.ent #f-res-w .dot{display:none}
 #layer .full.two.inb.ent #f-grid .fc:not([data-k]) .fv{white-space:nowrap}
 #layer .full.two.inb.ent #f-grid [data-k=pick] .fv{overflow:visible;white-space:normal;text-wrap:balance;line-height:1.25}
 }
 @media (min-width:900px){
-.ftop .ttl.rptt{flex:1;display:flex;justify-content:center;margin:0}
-.rpab{width:300px !important;max-width:none !important;margin:0 !important}
+.ftop .ttl.rptt{flex:1;display:flex;justify-content:flex-end;margin:0 12px 0 0}
+.rpab{width:124px !important;max-width:none !important;margin:0 !important}
+.rpab button{display:grid;place-items:center;padding:0}
 .rp.rp{display:grid !important;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);column-gap:clamp(28px,4.4vw,72px);align-items:start}
 .rp>*{min-width:0}
 .rp .pxin{margin-top:6px}
@@ -7942,6 +7946,6 @@ button.u5j:active,button.nxl:active{opacity:.6}
 }
 @media (min-width:900px) and (max-width:1100px){
 .rp.rp{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);column-gap:26px}
-.rpl{grid-template-columns:76px minmax(0,1fr) 76px;gap:8px}.rpsg{width:272px !important}.rpsg button{padding:0 2px}.rpab{width:250px !important}
+.rpl{grid-template-columns:76px minmax(0,1fr) 76px;gap:8px}.rpsg{width:272px !important}.rpsg button{padding:0 2px}
 .rp .u5j{gap:3px}.rp .u5j b{font-size:12px}.rp .u5j .crest{--s:15px !important}
 }

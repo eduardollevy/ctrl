@@ -2394,6 +2394,8 @@ async function confirmaLink(auth) {
   }
 
   const ICN = {
+    campo: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 5v14M2.5 9.5h3v5h-3M21.5 9.5h-3v5h3"/><circle cx="12" cy="12" r="2.4"/>',
+    hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7.5V12l3.2 2"/>',
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
     swap: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/>',
     bola: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.6 2.6-1.4 4.3H9.8l-1.4-4.3z"/><path d="M12 3v4.6M15.6 10.2l4.8-1.5M14.2 14.5l2.9 4M9.8 14.5l-2.9 4M8.4 10.2 3.6 8.7"/>',
@@ -4306,22 +4308,14 @@ async function confirmaLink(auth) {
     },
     true
   );
-  function emJanela() {
-    if (!deskMQ.matches || currentTab !== "analises") return false;
-    const l = [...byId("layer").children].filter(x => x.matches(".full:not(.out)"));
-    return !l.length || l[l.length - 1].matches(".jpop");
-  }
-
   function openFull(html) {
     abriuEm = performance.now();
     const el = document.createElement("div");
     el.className = "full";
-    if (emJanela()) el.classList.add("jpop");
     el.innerHTML = `<div class="fbox">${html}</div><i class="borda" aria-hidden="true"></i>`;
     byId("layer").appendChild(el);
     el.querySelectorAll(".body").forEach(x => (x.scrollTop = 0));
-    document.documentElement.classList.add("ov-open");
-    if (!el.matches(".jpop")) document.documentElement.classList.add("fopen");
+    document.documentElement.classList.add("ov-open", "fopen");
     el.addEventListener("click", e => {
       if (e.target !== el || !isDesk()) return;
       const x = el.querySelector("[data-close]");
@@ -4874,9 +4868,10 @@ async function confirmaLink(auth) {
     };
     const grid = () => {
       const g = el.querySelector("#f-grid");
+      const placar = scell("Placar na entrada", "placar", d.placar, "", [["", PLACAR_OPTIONS.map(x => [x, x])]], d.placar),
+        mercado = scell("Mercado", "pick", d.pick ? apostaLabel(d.pick, d.home, d.away).replace("AH ", "AH\u00a0") : "", "Escolher", [["Jogo todo", false], ["1º tempo", true]].map(g => [g[0], methods().filter(m => isHT(m) === g[1]).map(m => [m, apostaLabel(m, d.home, d.away).replace(/\s*\(1º Tempo\)\s*$/, "")])]), d.pick);
       g.innerHTML =
-        scell("Placar na entrada", "placar", d.placar, "", [["", PLACAR_OPTIONS.map(x => [x, x])]], d.placar) +
-        scell("Mercado", "pick", d.pick ? apostaLabel(d.pick, d.home, d.away).replace("AH ", "AH\u00a0") : "", "Escolher", [["Jogo todo", false], ["1º tempo", true]].map(g => [g[0], methods().filter(m => isHT(m) === g[1]).map(m => [m, apostaLabel(m, d.home, d.away).replace(/\s*\(1º Tempo\)\s*$/, "")])]), d.pick) +
+        (deskMQ.matches ? mercado + placar : placar + mercado) +
         finp("Stake", "f-stake", stakeTxt, "R$ 0,00", "decimal") +
         finp("Retorno", "f-ret", retTxt, "R$ 0,00", "decimal") +
         `<div id="f-odd-w" style="display:contents">${oddCell()}</div><div id="f-res-w" style="display:contents">${resCell()}</div>`;
@@ -4934,6 +4929,8 @@ async function confirmaLink(auth) {
         };
     };
     grid();
+    const muda = () => (el.isConnected ? grid() : deskMQ.removeEventListener("change", muda));
+    deskMQ.addEventListener("change", muda);
     el.addEventListener("change", e => {
       const s = e.target.closest("#f-grid .nsel");
       if (!s) return;
@@ -5547,8 +5544,8 @@ async function confirmaLink(auth) {
 
   function betRow(b) {
     const c = betCalc(b);
-    const sub = [b.champ, b.pick ? apostaLabel(b.pick, b.home, b.away) : "Sem mercado", b.placar].filter(Boolean).map(escapeHtml).join(" | ");
-    return `<div class="agr er nt${c.open ? " op" : ""}" role="button" tabindex="0" data-id="${b.id}"><span class="agrc">${crestDe(b, "home", 24)}${crestDe(b, "away", 24)}</span><span class="agri">${stackTeams(b)}<b>${escapeHtml(b.home || "")} <i>x</i> ${escapeHtml(b.away || "")}</b><span>${sub}${pendIco(b.id)}</span></span><span class="agrg">${c.odd !== null ? `<span class="agb num">odd ${fmtOdd(c.odd)}</span>` : ""}${c.open ? `<span class="opn">em aberto</span><span class="agb num">stake ${fmtBRL(Number(b.stake) || 0)}</span>` : `<span class="rv num ${dotCls(c.profit)}">${sBRL(c.profit)}</span>`}</span></div>`;
+    const sub = [b.champ, b.placar].filter(Boolean).map(escapeHtml).join(" | ");
+    return `<div class="agr er nt${c.open ? " op" : ""}" role="button" tabindex="0" data-id="${b.id}"><span class="agrc">${crestDe(b, "home", 24)}${crestDe(b, "away", 24)}</span><span class="agri">${stackTeams(b)}<b>${escapeHtml(b.home || "")} <i>x</i> ${escapeHtml(b.away || "")}</b><span class="agmk">${escapeHtml(b.pick ? apostaLabel(b.pick, b.home, b.away) : "Sem mercado")}</span><span>${sub}${pendIco(b.id)}</span></span><span class="agrg">${c.odd !== null ? `<span class="agb num">odd ${fmtOdd(c.odd)}</span>` : ""}${c.open ? `<span class="opn">em aberto</span><span class="agb num">stake ${fmtBRL(Number(b.stake) || 0)}</span>` : `<span class="rv num ${dotCls(c.profit)}">${sBRL(c.profit)}</span>`}</span></div>`;
   }
 
   function sofaUrl(p) {
@@ -8144,8 +8141,8 @@ async function confirmaLink(auth) {
       const linha = x => jogoRow(x, true, "", true).replace("data-jd=", "data-jgo=").replace('class="jglg"', `class="jglg" role="button" tabindex="0" data-cmp="${escapeHtml(x.slug)}" aria-label="Ver jogos de ${escapeHtml(ligaNome(x.slug))}"`).replace(/<button class="jgstar".*?<\/button>/s, "");
       return `<div class="pxst pxhi in">${tem.length > 1 ? escudos(j, "hl", q) : so(j, q)}${filtros ? `<div class="pxfl">${filtros}</div>` : ""}<div class="pxhl"><div class="pxhg">${l.slice(0, 5).map(linha).join("")}</div>${l.length > 5 ? `${abaixo(c.tudo, `<div class="pxhg">${l.slice(5).map(linha).join("")}</div>`)}<button class="rkmore" type="button" data-px="tudo:1">${c.tudo ? "Ver menos" : "Ver mais"}</button>` : ""}</div></div>`;
     }
-    const TELAS = [["jogo", "Partida"], ["est", "Retrospecto"]],
-      par = (k, l, v, cls) => `<div class="seg3 seg2 ${cls}" role="tablist" style="--i:${Math.max(0, l.findIndex(x => x[0] === v))}"><span class="k3" style="--i:${Math.max(0, l.findIndex(x => x[0] === v))}"></span>${l.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-px="${k}:${x[0]}" class="${x[0] === v ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
+    const TELAS = [["jogo", "Partida", "campo"], ["est", "Retrospecto", "hist"]],
+      par = (k, l, v, cls) => `<div class="seg3 seg2 ${cls}" role="tablist" style="--i:${Math.max(0, l.findIndex(x => x[0] === v))}"><span class="k3" style="--i:${Math.max(0, l.findIndex(x => x[0] === v))}"></span>${l.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-px="${k}:${x[0]}" class="${x[0] === v ? "on" : ""}"${x[2] ? ` title="${x[1]}" aria-label="${x[1]}">${icon(x[2], 20)}` : `>${x[1]}`}</button>`).join("")}</div>`;
     function paginas(c, est) {
       const j = c.j,
         L = [...est[0].matchAll(/<div><span>([^<]*)<\/span><b class="([^"]*)">(.*?)<\/b><b class="([^"]*)">(.*?)<\/b><\/div>/g)],
