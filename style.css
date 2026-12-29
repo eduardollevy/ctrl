@@ -7949,3 +7949,4 @@ button.u5j:active,button.nxl:active{opacity:.6}
 .rpl{grid-template-columns:76px minmax(0,1fr) 76px;gap:8px}.rpsg{width:272px !important}.rpsg button{padding:0 2px}
 .rp .u5j{gap:3px}.rp .u5j b{font-size:12px}.rp .u5j .crest{--s:15px !important}
 }
+@media (min-width:900px){.jdtb .tbbar .tbgrp{flex:0 1 300px;min-width:0}.jdtb .tbgrp .seg3{width:100%;min-width:0}}
