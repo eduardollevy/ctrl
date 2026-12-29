@@ -5259,11 +5259,14 @@ async function confirmaLink(auth) {
   function naVaga(j, eid) {
     return [j.mandante, j.visitante].some(n => vagaTimes(n).some(x => String(x[0]) === eid));
   }
+  function imgLogo(src, fb, alt, cls) {
+    return `<img${cls ? ` class="${cls}"` : ""} src="${escapeHtml(src)}" alt="" decoding="sync" referrerpolicy="no-referrer"${alt ? ` data-alt="${escapeHtml(alt)}"` : ""} data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">`;
+  }
   function crestVaga(name, s) {
     if (!isTbd(name)) return "";
     const p = String(name).split(" ou ").map(bandeira);
     if (p.length !== 2 || !p[0] || !p[1]) return `<span class="crest ckv" style="--s:${s}px"></span>`;
-    return `<span class="crest flg meio" style="--s:${s}px">${p.map(f => `<img src="${f}" alt="" decoding="sync" referrerpolicy="no-referrer" data-fb="" onerror="ctrlImgErr(this)">`).join("")}</span>`;
+    return `<span class="crest flg meio" style="--s:${s}px">${p.map(f => imgLogo(f, "")).join("")}</span>`;
   }
   function crestFlag(name, s) {
     const vg = crestVaga(name, s);
@@ -5271,7 +5274,7 @@ async function confirmaLink(auth) {
     const f = bandeira(name);
     if (!f) return "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
-    return `<span class="crest flg" style="--s:${s}px"><img src="${f}" alt="" decoding="sync" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)"></span>`;
+    return `<span class="crest flg" style="--s:${s}px">${imgLogo(f, fb)}</span>`;
   }
 
   let LOGO_IDX = null,
@@ -5303,19 +5306,23 @@ async function confirmaLink(auth) {
         add(j.mandante, jlogo(j.mandante_id, j.mandante_logo));
         add(j.visitante, jlogo(j.visitante_id, j.visitante_logo));
       });
+      JOGOS.forEach(j => {
+        if (j.mandante_id && j.mandante_logo) LOGO_IDX.set("#" + j.mandante_id, j.mandante_logo);
+        if (j.visitante_id && j.visitante_logo) LOGO_IDX.set("#" + j.visitante_id, j.visitante_logo);
+      });
       ts.forEach(x => add(x.name, x.logo));
     }
-    return LOGO_IDX.get(normTeam(name)) || "";
+    return (eid && LOGO_IDX.get("#" + eid)) || LOGO_IDX.get(normTeam(name)) || "";
   }
 
-  function crest(name, s, exact, eid) {
+  function crest(name, s, exact, eid, logo) {
     s = exact ? s : (s || 0) > 30 ? CREST_L : CREST_S;
     const fl = crestFlag(name, s);
     if (fl) return fl;
-    const lg = logoDe(name, eid);
+    const lg = logo || logoDe(name, eid);
     const src = lg ? lsrc(lg) : "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
-    return `<span class="crest${dkc(name)}" style="--s:${s}px">${src ? `<img src="${escapeHtml(src)}" alt="" decoding="sync" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
+    return `<span class="crest${dkc(name)}" style="--s:${s}px">${src ? imgLogo(src, fb) : fb}</span>`;
   }
 
   function lsrc(l) {
@@ -5329,10 +5336,10 @@ async function confirmaLink(auth) {
     return alt && alt !== src ? alt : "";
   }
 
-  // Se a imagem não carregar: tenta a reserva (data-alt); sem reserva, mostra o desenho padrão (data-fb)
   window.ctrlImgErr = function (img) {
     const box = img.parentNode;
-    if (box && !box.ctrlLogo) box.ctrlLogo = { u: img.src, h: box.innerHTML };
+    if (!box) return;
+    if (!box.ctrlLogo) box.ctrlLogo = { u: img.src, h: box.innerHTML };
     try {
       const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
       if (sw && img.src) sw.postMessage({ tipo: "imgErro", url: img.src });
@@ -5348,22 +5355,79 @@ async function confirmaLink(auth) {
       img.src = alt;
       return;
     }
-    if (!box) return;
-    const { u, h } = box.ctrlLogo;
-    box.innerHTML = decodeURIComponent(img.getAttribute("data-fb") || "");
-    voltaLogo(box, u, h, 0);
+    semLogo(img, box);
   };
-  function voltaLogo(box, u, h, n) {
-    const t = [2000, 6000, 20000, 60000][n];
-    if (!t) return;
-    setTimeout(() => {
-      if (!box.isConnected) return;
-      carregaLogo(u).then(ok => {
-        if (!ok) return voltaLogo(box, u, h, n + 1);
-        box.ctrlLogo = null;
-        box.innerHTML = h;
-      });
-    }, t);
+  function semLogo(img, box) {
+    if (!box.ctrlLogo) box.ctrlLogo = { u: img.src, h: box.innerHTML };
+    box.innerHTML = decodeURIComponent(img.getAttribute("data-fb") || "");
+    img.onerror = null;
+    img.removeAttribute("src");
+    esperaLogo(box.ctrlLogo.u, box);
+  }
+  const FALTA = new Map(),
+    LOGO_ESPERA = [2000, 6000, 15000, 30000, 60000];
+  function esperaLogo(u, box) {
+    if (!FALTA.has(u)) FALTA.set(u, { l: new Set(), n: 0, t: 0 });
+    const f = FALTA.get(u);
+    f.l.add(box);
+    if (!f.t) agendaLogo(u, f);
+  }
+  function agendaLogo(u, f) {
+    f.t = setTimeout(() => tentaLogo(u), LOGO_ESPERA[Math.min(f.n++, LOGO_ESPERA.length - 1)]);
+  }
+  function tentaLogo(u) {
+    const f = FALTA.get(u);
+    if (!f) return;
+    clearTimeout(f.t);
+    f.t = -1;
+    f.l.forEach(b => b.isConnected || f.l.delete(b));
+    if (!f.l.size) return void FALTA.delete(u);
+    carregaLogo(u).then(ok => {
+      if (ok) voltaLogo(u);
+      else if (FALTA.get(u) === f) agendaLogo(u, f);
+    });
+  }
+  function voltaLogo(u) {
+    const f = FALTA.get(u);
+    if (!f) return;
+    clearTimeout(f.t);
+    FALTA.delete(u);
+    f.l.forEach(b => {
+      if (!b.ctrlLogo) return;
+      b.innerHTML = b.ctrlLogo.h;
+      b.ctrlLogo = null;
+    });
+  }
+  function voltaLogos() {
+    [...FALTA].forEach(([u, f]) => {
+      f.n = 0;
+      if (f.t !== -1) tentaLogo(u);
+    });
+  }
+  window.addEventListener("online", voltaLogos);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && voltaLogos());
+  document.addEventListener("load", e => e.target.nodeName === "IMG" && FALTA.has(e.target.src) && voltaLogo(e.target.src), true);
+  const LOGO_PRAZO = 18000,
+    LOGO_PARADA = 7000,
+    parada = new WeakMap();
+  setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    document.querySelectorAll(".crest img").forEach(i => {
+      if (i.complete) return;
+      const p = parada.get(i);
+      if (!p || p.u !== i.src) return void parada.set(i, { u: i.src, t: Date.now() });
+      if (Date.now() - p.t < LOGO_PARADA) return;
+      if (i.classList.contains("lgl")) i.onerror();
+      else if (i.parentNode) semLogo(i, i.parentNode);
+    });
+  }, 3000);
+  function casaEscudos(vivo, novo) {
+    const V = vivo.querySelectorAll(".crest"),
+      N = novo.querySelectorAll(".crest");
+    if (V.length !== N.length) return;
+    V.forEach((v, i) => {
+      if ((v.ctrlLogo ? v.ctrlLogo.h : v.innerHTML) !== N[i].innerHTML) v.replaceWith(N[i].cloneNode(true));
+    });
   }
 
   // Competições com uma logo para cada modo (do próprio Sofascore): no escuro a versão "dark", com as partes pretas
@@ -5372,6 +5436,8 @@ async function confirmaLink(auth) {
 
   // Logo com versão própria para o modo claro: se ela não abrir, fica a do modo escuro
   window.ctrlLgErr = function (img) {
+    const box = img.parentNode;
+    if (box && !box.ctrlLogo) box.ctrlLogo = { u: box.querySelector("img").src, h: box.innerHTML };
     const orig = /\/public\/logos\/(unique-tournament\/\d+\/image)$/.exec(img.src || "");
     if (orig) {
       img.src = "https://img.sofascore.com/api/v1/" + orig[1];
@@ -5380,6 +5446,7 @@ async function confirmaLink(auth) {
     const d = img.parentNode && img.parentNode.querySelector(".lgd");
     if (d) d.classList.remove("lgd");
     img.remove();
+    if (box) esperaLogo(img.src, box);
   };
 
   function compLogo(c, s, exact) {
@@ -5391,17 +5458,24 @@ async function confirmaLink(auth) {
     const tm = /^(https:\/\/[^?]+\/unique-tournament\/(\d+)\/image)(\/dark)?$/.exec(first);
     const claro = tm && LOGO_TEMA.has(tm[2]) ? tm[1] : "";
     if (claro) first = claro + "/dark";
-    return `<span class="crest cl" style="--s:${s}px">${first ? `<img${claro ? ` class="lgd"` : ""} src="${escapeHtml(first)}" alt="" referrerpolicy="no-referrer"${src && alt ? ` data-alt="${escapeHtml(alt)}"` : ""} data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">${claro ? `<img class="lgl" src="${escapeHtml(claro)}" alt="" referrerpolicy="no-referrer" onerror="ctrlLgErr(this)">` : ""}` : fb}</span>`;
+    return `<span class="crest cl" style="--s:${s}px">${first ? imgLogo(first, fb, src && alt, claro && "lgd") + (claro ? `<img class="lgl" src="${escapeHtml(claro)}" alt="" decoding="sync" referrerpolicy="no-referrer" onerror="ctrlLgErr(this)">` : "") : fb}</span>`;
   }
 
-  function stackTeams(h, a, rh, ra) {
-    return `<span class="agst"><span>${crest(h, 24)}<em>${escapeHtml(h || "")}</em>${redsHtml(rh)}</span><span>${crest(a, 24)}<em>${escapeHtml(a || "")}</em>${redsHtml(ra)}</span></span>`;
+  let DE = {};
+  function crestDe(r, k, s) {
+    if (DE.r !== r || DE.l !== JOGOS) DE = { r, l: JOGOS, i: linkInfo(r) };
+    const i = DE.i;
+    return crest(r[k], s, false, k === "home" ? i.hid : i.aid);
+  }
+
+  function stackTeams(r, rh, ra) {
+    return `<span class="agst"><span>${crestDe(r, "home", 24)}<em>${escapeHtml(r.home || "")}</em>${redsHtml(rh)}</span><span>${crestDe(r, "away", 24)}<em>${escapeHtml(r.away || "")}</em>${redsHtml(ra)}</span></span>`;
   }
 
   function betRow(b) {
     const c = betCalc(b);
     const sub = [b.champ, b.pick ? apostaLabel(b.pick, b.home, b.away) : "Sem mercado", b.placar].filter(Boolean).map(escapeHtml).join(" | ");
-    return `<div class="agr er nt${c.open ? " op" : ""}" role="button" tabindex="0" data-id="${b.id}"><span class="agrc">${crest(b.home, 24)}${crest(b.away, 24)}</span><span class="agri">${stackTeams(b.home, b.away)}<b>${escapeHtml(b.home || "")} <i>x</i> ${escapeHtml(b.away || "")}</b><span>${sub}${pendIco(b.id)}</span></span><span class="agrg">${c.odd !== null ? `<span class="agb num">odd ${fmtOdd(c.odd)}</span>` : ""}${c.open ? `<span class="opn">em aberto</span><span class="agb num">stake ${fmtBRL(Number(b.stake) || 0)}</span>` : `<span class="rv num ${dotCls(c.profit)}">${sBRL(c.profit)}</span>`}</span></div>`;
+    return `<div class="agr er nt${c.open ? " op" : ""}" role="button" tabindex="0" data-id="${b.id}"><span class="agrc">${crestDe(b, "home", 24)}${crestDe(b, "away", 24)}</span><span class="agri">${stackTeams(b)}<b>${escapeHtml(b.home || "")} <i>x</i> ${escapeHtml(b.away || "")}</b><span>${sub}${pendIco(b.id)}</span></span><span class="agrg">${c.odd !== null ? `<span class="agb num">odd ${fmtOdd(c.odd)}</span>` : ""}${c.open ? `<span class="opn">em aberto</span><span class="agb num">stake ${fmtBRL(Number(b.stake) || 0)}</span>` : `<span class="rv num ${dotCls(c.profit)}">${sBRL(c.profit)}</span>`}</span></div>`;
   }
 
   function sofaUrl(p) {
@@ -5641,8 +5715,8 @@ async function confirmaLink(auth) {
     const p = agPlacar(r);
     const sc = v => (p ? `<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(v)}</b>` : "");
     if (mode === "mini")
-      return `<button class="agk mini" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${tagIcos(r, 12)}</span><span class="agm">${crest(r.home, 18)}${crest(r.away, 18)}</span>${p ? `<span class="agrs">${p.rh}<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>${p.ra}</span>` : ""}</button>`;
-    return `<button class="agk" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${mode === "full" && !horaAberta(jogoOfRow(r)) ? ` – ${hhmm(endOf(r))}` : ""}${tagIcos(r, 14)}</span><span class="agtm">${crest(r.home, 18)}<span>${escapeHtml(r.home)}</span>${p ? p.rh : ""}${sc(p && p.h)}</span><span class="agtm">${crest(r.away, 18)}<span>${escapeHtml(r.away)}</span>${p ? p.ra : ""}${sc(p && p.a)}</span><span class="agc">${escapeHtml(r.champ || "")}</span></button>`;
+      return `<button class="agk mini" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${tagIcos(r, 12)}</span><span class="agm">${crestDe(r, "home", 18)}${crestDe(r, "away", 18)}</span>${p ? `<span class="agrs">${p.rh}<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>${p.ra}</span>` : ""}</button>`;
+    return `<button class="agk" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${mode === "full" && !horaAberta(jogoOfRow(r)) ? ` – ${hhmm(endOf(r))}` : ""}${tagIcos(r, 14)}</span><span class="agtm">${crestDe(r, "home", 18)}<span>${escapeHtml(r.home)}</span>${p ? p.rh : ""}${sc(p && p.h)}</span><span class="agtm">${crestDe(r, "away", 18)}<span>${escapeHtml(r.away)}</span>${p ? p.ra : ""}${sc(p && p.a)}</span><span class="agc">${escapeHtml(r.champ || "")}</span></button>`;
   }
 
   function groupHtml(g, compact, big, small) {
@@ -5653,11 +5727,11 @@ async function confirmaLink(auth) {
     const pairs = big
       ? g.map(r => {
           const p = agPlacar(r);
-          return `<span class="pr prr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}<span>${escapeHtml(r.home)}</span>${p ? `<span class="agrs">${p.rh}<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(p.h)} x ${escapeHtml(p.a)}</b>${p.ra}</span>` : "<i>x</i>"}${crest(r.away, z)}<span>${escapeHtml(r.away)}</span>${tagIcos(r, 14)}</span>`;
+          return `<span class="pr prr" data-id="${r.id}"${kbar(r)}>${crestDe(r, "home", z)}<span>${escapeHtml(r.home)}</span>${p ? `<span class="agrs">${p.rh}<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(p.h)} x ${escapeHtml(p.a)}</b>${p.ra}</span>` : "<i>x</i>"}${crestDe(r, "away", z)}<span>${escapeHtml(r.away)}</span>${tagIcos(r, 14)}</span>`;
         }).join("")
       : g.map(r => {
           const p = agPlacar(r);
-          return `<span class="pr" data-id="${r.id}"${kbar(r)}>${crest(r.home, z)}${crest(r.away, z)}${p ? `<span class="agrs">${p.rh}<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>${p.ra}</span>` : ""}</span>`;
+          return `<span class="pr" data-id="${r.id}"${kbar(r)}>${crestDe(r, "home", z)}${crestDe(r, "away", z)}${p ? `<span class="agrs">${p.rh}<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>${p.ra}</span>` : ""}</span>`;
         }).join("");
     if (compact) return `<button class="agk grpk mini" type="button" data-g="${ids}"><span class="agt num">${horaRow(g[0], hhmm(s))}</span><span class="agn">${g.length} jogos</span><span class="agps col">${pairs}</span></button>`;
     return `<button class="agk grpk${big ? " big" : ""}" type="button" data-g="${ids}"><span class="agt num">${horaRow(g[0], hhmm(s))}<em>${g.length} jogos</em></span><span class="agps">${pairs}</span><span class="agc">${escapeHtml(champs.length === 1 ? champs[0] : "Vários campeonatos")}</span></button>`;
@@ -5736,7 +5810,7 @@ async function confirmaLink(auth) {
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const tm = j ? jogoTime(j, true) : `<span class="jghr">${escapeHtml(dt && r.date && r.date !== todayIso() ? r.date.slice(8, 10) + "/" + r.date.slice(5, 7) : horaRow(r, r.hora || ""))}</span>`;
     const pl = sc ? `<span class="jgsc agsc num${L.state === "in" ? " lv" : ""}"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : "";
-    return `<div class="agr${dt ? " agdt" : ""}" data-id="${r.id}"><span class="agrt num">${dt ? tm : escapeHtml(horaRow(r, r.hora || ""))}</span><span class="agrc">${crest(r.home, 24)}${crest(r.away, 24)}</span><span class="agri">${stackTeams(r.home, r.away, sc && L.hr, sc && L.ar)}<b>${escapeHtml(r.home)}${sc ? redsHtml(L.hr) : ""} <i>x</i> ${escapeHtml(r.away)}${sc ? redsHtml(L.ar) : ""}</b></span><span class="agrg">${dt ? pl : ""}${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
+    return `<div class="agr${dt ? " agdt" : ""}" data-id="${r.id}"><span class="agrt num">${dt ? tm : escapeHtml(horaRow(r, r.hora || ""))}</span><span class="agrc">${crestDe(r, "home", 24)}${crestDe(r, "away", 24)}</span><span class="agri">${stackTeams(r, sc && L.hr, sc && L.ar)}<b>${escapeHtml(r.home)}${sc ? redsHtml(L.hr) : ""} <i>x</i> ${escapeHtml(r.away)}${sc ? redsHtml(L.ar) : ""}</b></span><span class="agrg">${dt ? pl : ""}${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
   }
 
   // ===== Jogos (tabela jogos no Supabase, atualizada todo dia às 4h) =====
@@ -5791,10 +5865,20 @@ async function confirmaLink(auth) {
     im.referrerPolicy = "no-referrer";
     im.decoding = "async";
     const p = new Promise(ok => {
-      im.onload = () => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => ok(true));
-      im.onerror = () => {
+      const falha = () => {
+        im.onload = im.onerror = null;
+        im.removeAttribute("src");
         LOGO_MEM.delete(u);
         ok(false);
+      };
+      const t = setTimeout(falha, LOGO_PRAZO);
+      im.onload = () => {
+        clearTimeout(t);
+        (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => ok(true));
+      };
+      im.onerror = () => {
+        clearTimeout(t);
+        falha();
       };
     });
     im.src = u;
@@ -6097,7 +6181,7 @@ async function confirmaLink(auth) {
       setTimeout(aquecerTabelas, 4000);
       // A busca de times no Sofascore pelo celular foi desligada: o Sofascore recusa os pedidos vindos do app.
       // O vínculo fica na tabela jogos_times, feito fora do app.
-      jogosAt = Date.now();
+      jogosAt = tm && !tm.error && tm.data ? Date.now() : Date.now() - 14 * 60000;
       const nm = sofaNames();
       const lp = limparCompsRemovidas();
       if (syncTeamsSofa() || nm || lp) persist();
@@ -6373,11 +6457,7 @@ async function confirmaLink(auth) {
   }
 
   function jogoCrest(name, logo, eid) {
-    const fl = crestFlag(name, CREST_S);
-    if (fl) return fl;
-    logo = logo || logoDe(name, eid);
-    const fb = `<b>${escapeHtml(initialsOf(name))}</b>`;
-    return `<span class="crest${dkc(name)}" style="--s:${CREST_S}px">${logo ? `<img src="${escapeHtml(logo)}" alt="" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
+    return crest(name, CREST_S, true, eid, logo);
   }
 
   // ===== Placar ao vivo e resultados (scoreboard da ESPN, direto do aparelho) =====
@@ -6892,7 +6972,7 @@ async function confirmaLink(auth) {
     const win = sc ? winnerOf(j, L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const lg = liga ? `<span class="jglg">${compLogo(compRowOf(j.slug), 14)}<span>${escapeHtml(ligaNome(j.slug))}</span></span>` : "";
-    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo))}<em${isTbd(j.mandante) ? ' class="mut"' : ""}>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo))}<em${isTbd(j.visitante) ? ' class="mut"' : ""}>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
+    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo), j.mandante_id)}<em${isTbd(j.mandante) ? ' class="mut"' : ""}>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo), j.visitante_id)}<em${isTbd(j.visitante) ? ' class="mut"' : ""}>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
   }
 
   // Troca só o que mudou em cada linha (minuto, placar), sem redesenhar a tela
@@ -6901,6 +6981,7 @@ async function confirmaLink(auth) {
     tmp.innerHTML = jogoRow(j, row.dataset.lg === "1", "", row.dataset.dt === "1");
     const n = tmp.firstElementChild;
     if (row.className !== n.className) row.className = n.className;
+    casaEscudos(row, n);
     const t0 = row.querySelector(".agrt"),
       t1 = n.querySelector(".agrt");
     if (t0 && t1 && t0.innerHTML !== t1.innerHTML) MV.run(row, { k: ".agrt > *", id: x => x.className, t: ".agrt > *", tid: x => x.className, ms: 200 }, () => (t0.innerHTML = t1.innerHTML));
@@ -6956,6 +7037,7 @@ async function confirmaLink(auth) {
       MV.run(el, MVJ, () => (body.innerHTML = tmp.innerHTML));
       return;
     }
+    casaEscudos(body, tmp);
     body.querySelectorAll(".jgr[data-jd]").forEach(r => {
       const j = JOGOS.find(x => x.id === r.dataset.jd);
       if (j) patchJogoRow(r, j);
@@ -7039,7 +7121,7 @@ async function confirmaLink(auth) {
       const eqs = [...tms.values()].sort((a, b) => a.n.localeCompare(b.n, "pt")).slice(0, 12);
       const topo =
         (cps.length ? `<div class="aglh jgdh"><b>Competições</b></div><div class="aglist jgl">${cps.map(sl => `<div class="jgr jgsr" role="button" tabindex="0" data-cmp="${escapeHtml(sl)}"><span class="agst jgst"><span>${compLogo(compRowOf(sl), 24)}<em>${escapeHtml(ligaNome(sl))}</em></span></span><span class="jgsa">${icon("right", 18)}</span></div>`).join("")}</div>` : "") +
-        (eqs.length ? `<div class="aglh jgdh"><b>Equipes</b></div><div class="aglist jgl">${eqs.map(t => `<div class="jgr jgsr" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><span class="jgsa">${icon("right", 18)}</span></div>`).join("")}</div>` : "");
+        (eqs.length ? `<div class="aglh jgdh"><b>Equipes</b></div><div class="aglist jgl">${eqs.map(t => `<div class="jgr jgsr" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg), t.id)}<em>${escapeHtml(t.n)}</em></span></span><span class="jgsa">${icon("right", 18)}</span></div>`).join("")}</div>` : "");
       if (!hit.length) return topo + (topo && !jogosLoading ? "" : `<div class="empty">${jogosLoading ? "Carregando jogos..." : "Nenhum resultado encontrado."}</div>`);
       const ds = [...new Set(hit.map(j => j.data))];
       return topo + (topo ? `<div class="aglh jgdh"><b>Próximos jogos</b></div>` : "") + ds.map(d => `<div class="aglh jgdh"><b>${dayLabel(d)}</b></div>${compBlocks(hit.filter(j => j.data === d), rowFn)}`).join("");
@@ -7405,7 +7487,7 @@ async function confirmaLink(auth) {
     if (!j || j.perna !== 2) return "";
     const g = aggOf(j, S),
       i = idaOf(j);
-    const cr = (n, id, lg) => jogoCrest(n, jlogo(id, lg));
+    const cr = (n, id, lg) => jogoCrest(n, jlogo(id, lg), id);
     const tem = i && i.gols_m !== null && i.gols_m !== undefined && i.gols_m !== "" && i.gols_v !== null && i.gols_v !== undefined && i.gols_v !== "";
     const ida = tem ? `<button class="lgb lk" type="button" data-jgo="${escapeHtml(i.id)}" aria-label="Ver jogo de ida"><span class="lgt">Jogo de Ida</span><span class="lgs">${cr(i.mandante, i.mandante_id, i.mandante_logo)}<b class="num nw">${escapeHtml(i.gols_m)} - ${escapeHtml(i.gols_v)}</b>${cr(i.visitante, i.visitante_id, i.visitante_logo)}</span></button>` : "";
     const agr = g ? `<div class="lgb"><span class="lgt">Agregado</span><span class="lgs">${cr(j.mandante, j.mandante_id, j.mandante_logo)}<b class="num nw">${escapeHtml(g.h)} - ${escapeHtml(g.a)}</b>${cr(j.visitante, j.visitante_id, j.visitante_logo)}</span></div>` : "";
@@ -7421,7 +7503,7 @@ async function confirmaLink(auth) {
     const n = x => (x === null || x === undefined || x === "" ? NaN : Number(x));
     const h = n(I.hs !== undefined && I.hs !== "" ? I.hs : j.gols_m) + n(L.as),
       a = n(I.as !== undefined && I.as !== "" ? I.as : j.gols_v) + n(L.hs);
-    const cr = (nm, id, lg) => jogoCrest(nm, jlogo(id, lg));
+    const cr = (nm, id, lg) => jogoCrest(nm, jlogo(id, lg), id);
     const volta = `<button class="lgb lk" type="button" data-jgo="${escapeHtml(v.id)}" aria-label="Ver jogo de volta"><span class="lgt">Jogo de Volta</span><span class="lgs">${cr(v.mandante, v.mandante_id, v.mandante_logo)}<b class="num nw">${escapeHtml(L.hs)} - ${escapeHtml(L.as)}</b>${cr(v.visitante, v.visitante_id, v.visitante_logo)}</span></button>`;
     const agr = isNaN(h) || isNaN(a) ? "" : `<div class="lgb"><span class="lgt">Agregado</span><span class="lgs">${cr(j.mandante, j.mandante_id, j.mandante_logo)}<b class="num nw">${h} - ${a}</b>${cr(j.visitante, j.visitante_id, j.visitante_logo)}</span></div>`;
     return `<div class="lgw">${volta}${agr}</div>`;
@@ -7522,7 +7604,7 @@ async function confirmaLink(auth) {
           dia = x.data.slice(8, 10) + "/" + x.data.slice(5, 7),
           tag = aVista(x) ? "button" : "span",
           rot = `${{ w: "Vitória", d: "Empate", l: "Derrota" }[r]}, ${m} a ${s}, ${nm}, ${casa ? "em casa" : "fora de casa"}, ${dia}`;
-        return `<${tag}${tag === "button" ? ` type="button" data-jgo="${escapeHtml(x.id)}"` : ""} class="u5j lv${r}" aria-label="${escapeHtml(rot)}" title="${escapeHtml(nm)} | ${dia}">${jogoCrest(nm, jlogo(casa ? x.visitante_id : x.mandante_id, casa ? x.visitante_logo : x.mandante_logo))}<b class="num">${m}-${s}</b></${tag}>`;
+        return `<${tag}${tag === "button" ? ` type="button" data-jgo="${escapeHtml(x.id)}"` : ""} class="u5j lv${r}" aria-label="${escapeHtml(rot)}" title="${escapeHtml(nm)} | ${dia}">${jogoCrest(nm, jlogo(casa ? x.visitante_id : x.mandante_id, casa ? x.visitante_logo : x.mandante_logo), casa ? x.visitante_id : x.mandante_id)}<b class="num">${m}-${s}</b></${tag}>`;
       })
       .join("");
   }
@@ -7548,7 +7630,7 @@ async function confirmaLink(auth) {
     const l = (PROX[chaveProx(j)] || {}).l;
     if (!l || !l.some(Boolean)) return "";
     const linha = (x, nome, id, lg) => {
-      const dono = jogoCrest(nome, jlogo(id, lg));
+      const dono = jogoCrest(nome, jlogo(id, lg), id);
       if (!x) return `<div class="nxl">${dono}<span class="nxn mut">Sem jogo marcado</span></div>`;
       x = JOGOS.find(y => y.id === x.id) || x;
       const L = jst(x),
@@ -7557,7 +7639,7 @@ async function confirmaLink(auth) {
         foi = L.state !== "pre" && L.hs !== undefined && L.hs !== "",
         dia = x.data === todayIso() ? "Hoje" : x.data.slice(8, 10) + "/" + x.data.slice(5, 7),
         quando = L.state === "in" ? stLabel(L, "", false, x).t : foi ? dia : horaDe(x) || "A definir";
-      return `<button class="nxl${L.state === "in" ? " vv" : ""}" type="button" data-jgo="${escapeHtml(x.id)}" aria-label="Abrir ${escapeHtml(x.mandante)} e ${escapeHtml(x.visitante)}">${dono}<i>${icon("right", 14)}</i>${jogoCrest(nm, jlogo(casa ? x.visitante_id : x.mandante_id, casa ? x.visitante_logo : x.mandante_logo))}<span class="nxn"><b>${escapeHtml(nm)}</b><small>${casa ? "Em casa" : "Fora de casa"} | ${escapeHtml(ligaNome(x.slug))}</small></span><span class="nxd num"><b>${foi ? escapeHtml(casa ? L.hs : L.as) + " - " + escapeHtml(casa ? L.as : L.hs) : dia}</b><small>${escapeHtml(quando)}</small></span></button>`;
+      return `<button class="nxl${L.state === "in" ? " vv" : ""}" type="button" data-jgo="${escapeHtml(x.id)}" aria-label="Abrir ${escapeHtml(x.mandante)} e ${escapeHtml(x.visitante)}">${dono}<i>${icon("right", 14)}</i>${jogoCrest(nm, jlogo(casa ? x.visitante_id : x.mandante_id, casa ? x.visitante_logo : x.mandante_logo), casa ? x.visitante_id : x.mandante_id)}<span class="nxn"><b>${escapeHtml(nm)}</b><small>${casa ? "Em casa" : "Fora de casa"} | ${escapeHtml(ligaNome(x.slug))}</small></span><span class="nxd num"><b>${foi ? escapeHtml(casa ? L.hs : L.as) + " - " + escapeHtml(casa ? L.as : L.hs) : dia}</b><small>${escapeHtml(quando)}</small></span></button>`;
     };
     return `<div class="nxt"><span class="fk">Próximo jogo</span>${linha(l[0], j.mandante, j.mandante_id, j.mandante_logo)}${linha(l[1], j.visitante, j.visitante_id, j.visitante_logo)}</div>`;
   }
@@ -7648,7 +7730,7 @@ async function confirmaLink(auth) {
       },
       idT = (j, l) => (l === "h" ? j.mandante_id : j.visitante_id),
       nomeT = (j, l) => (l === "h" ? j.mandante : j.visitante),
-      cr = (j, l) => jogoCrest(nomeT(j, l), jlogo(idT(j, l))),
+      cr = (j, l) => jogoCrest(nomeT(j, l), jlogo(idT(j, l), l === "h" ? j.mandante_logo : j.visitante_logo), idT(j, l)),
       ambos = f => ["h", "a"].map(f),
       redesenha = id => CARDS.forEach(c => (c.el.isConnected ? (!id || c.j.id === id) && c.draw() : CARDS.delete(c)));
     new MutationObserver(() => redesenha()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -8931,7 +9013,7 @@ async function confirmaLink(auth) {
         const ts = [...tm.values()].sort((a, b) => a.n.localeCompare(b.n, "pt"));
         poe(ts.length ? `<div class="aglist jgl">${ts.map(t => {
           const on = timeFav(t.n, t.id);
-          return `<div class="jgr${on ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg))}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
+          return `<div class="jgr${on ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg), t.id)}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
         }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"}${emAno()}.</div>`);
       }
       else if (!list.length) poe(`<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"}${emAno()}.</div>`);
@@ -11231,10 +11313,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     const lg = l => ({ slug: l[0], logo: (compOverride(l[0], l[1]) || {}).logo || ((LIGAS.find(x => x.slug === l[0]) || {}).logo || "").replace(/^(?!https?:).*$/, "") || leagueLogo(l[3]) });
     const row = l => `<button class="si" type="button" data-r="${l[0]}"${has(l) ? " disabled" : ""}>${compLogo(lg(l), 28)}<span class="grow">${escapeHtml((compOverride(l[0], l[1]) || {}).name || l[1])}<small>${escapeHtml(l[2])}</small></span>${has(l) ? `<span class="agb">já no Ctrl</span>` : icon("right", 18)}</button>`;
     const crestRaw = t => {
-      const fl = crestFlag(t.name, CREST_L);
-      if (fl) return fl;
-      const fb = `<b>${escapeHtml(initialsOf(t.name))}</b>`;
-      return `<span class="crest${dkc(t.name)}" style="--s:${CREST_L}px">${t.logo ? `<img src="${escapeHtml(t.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">` : fb}</span>`;
+      return crest(t.name, CREST_L, true, t.eid || t.id, t.logo);
     };
     const draw = () => {
       if (pick) {
