@@ -6823,7 +6823,7 @@ a.tmc:hover * {
 #view-config .grp .row .rs .tgrow{display:flex;align-items:center;height:20px;margin:0}
 #view-config .grp.cfout{margin-top:8px}
 @media (max-width:899px){
-#view-config{--n:7;--bk:0px;--ar:clamp(0px,calc((100dvh - 580px) * .18),46px);--lin:clamp(37px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 180px - var(--ar)*2 - var(--bk)) / var(--n)),62px);padding-top:var(--ar) !important;padding-bottom:calc(76px + var(--ar) + env(safe-area-inset-bottom)) !important}
+#view-config{--n:7;--bk:0px;--ar:clamp(0px,calc((100dvh - 580px) * .07),20px);--lin:clamp(37px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 180px - var(--ar)*2 - var(--bk)) / var(--n)),84px);padding-top:var(--ar) !important;padding-bottom:calc(76px + var(--ar) + env(safe-area-inset-bottom)) !important}
 #view-config.on{display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - env(safe-area-inset-top))}
 
 #view-config:has(.bkrow){--n:8;--bk:clamp(104px,calc(100dvh * .158),134px)}
