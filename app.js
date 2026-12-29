@@ -7308,6 +7308,7 @@ async function confirmaLink(auth) {
     const c = SUMM[j.id],
       esp = PX.prepara(j);
     if (tabJogoOk(j) && !TABG[j.slug + "|" + tabAno(j)]) esp.push(tabelaDe(j.slug, tabAno(j), temporadaDupla(j.slug)).depois);
+    if (tabJogoOk(j) && deskMQ.matches) esp.push(jogosTabela(j.slug, tabAno(j)));
     esp.push(proximos(j));
     if (j.data <= todayIso() && (jst(j).state !== "pre" || PX.perto(j)) && !(c && c.ok)) esp.push(summaryOf(j));
     if (esp.length) {
@@ -7545,14 +7546,15 @@ async function confirmaLink(auth) {
     return TAB_OPT.card && j && j.slug && !MATA.test(faseNome(j.fase) || "");
   }
 
-  function tabJogoHtml(j) {
+  function tabJogoHtml(j, mando) {
     if (!tabJogoOk(j)) return "";
     const t = TABG[j.slug + "|" + tabAno(j)];
     const g = t && (t.grupos || []).find(x => x.linhas.some(l => l.id === String(j.mandante_id)) && x.linhas.some(l => l.id === String(j.visitante_id)));
     if (!g) return "";
-    const gr = tabelaViva([g], j.slug);
+    const pode = deskMQ.matches && mandoOk(t, j.slug, tabAno(j)),
+      gr = tabelaDoTime(t, g, j.slug, tabAno(j), pode ? mando : "geral", String(j.mandante_id));
     const sel = ehSelecoes([j.mandante, j.visitante]);
-    return `<div class="jdinfo"><div class="jdir jdtb"><div class="tbbar"><span>Tabela${g.nome ? " | " + escapeHtml(g.nome) : ""}</span></div>${tabelaHtml(gr.grupos, { vista: "s", sel, vivo: gr.vivo, dest: [String(j.mandante_id), String(j.visitante_id)], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(j.slug)}">Ver tabela completa${icon("right", 15)}</button></div></div>`;
+    return `<div class="jdinfo"><div class="jdir jdtb"><div class="tbbar"><span>Tabela${g.nome ? " | " + escapeHtml(g.nome) : ""}</span>${pode ? `<div class="tbgrp">${mandoSeg(mando)}</div>` : ""}</div>${tabelaHtml(gr.grupos, { vista: "s", sel, vivo: gr.vivo, dest: [String(j.mandante_id), String(j.visitante_id)], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(j.slug)}">Ver tabela completa${icon("right", 15)}</button></div></div>`;
   }
 
   function comHoje(l, id, ate) {
@@ -7762,7 +7764,7 @@ async function confirmaLink(auth) {
           p = placar90(x, { hs: x.gols_m, as: x.gols_v, nm: x.status }),
           m = p ? (casa ? p.h : p.a) : 0,
           s = p ? (casa ? p.a : p.h) : 0;
-        return { slug: x.slug, casa, ok: !!p, m, s, t: m + s, pri: !p || (m && s && !(g && g.length)) ? null : m && s ? ((g.reduce((a, b) => (minGol(b[1]) < minGol(a[1]) ? b : a))[0] === "h") === casa ? "m" : "s") : m ? "m" : s ? "s" : "", gm: (g || []).filter(y => (y[0] === "h") === casa).map(y => minuto(y[1])), gs: (g || []).filter(y => (y[0] === "h") !== casa).map(y => minuto(y[1])) };
+        return { x, slug: x.slug, casa, ok: !!p, m, s, t: m + s, pri: !p || (m && s && !(g && g.length)) ? null : m && s ? ((g.reduce((a, b) => (minGol(b[1]) < minGol(a[1]) ? b : a))[0] === "h") === casa ? "m" : "s") : m ? "m" : s ? "s" : "", gm: (g || []).filter(y => (y[0] === "h") === casa).map(y => minuto(y[1])), gs: (g || []).filter(y => (y[0] === "h") !== casa).map(y => minuto(y[1])) };
       },
       recorta = (l, r, casa, sl) => (r === "mando" ? l.filter(g => g.casa === casa && g.slug === sl) : r === "u10" ? l.slice(0, 10) : r === "u5" ? l.slice(0, 5) : l.filter(g => g.slug === sl)),
       freq = (l, f) => ({ n: l.filter(f).length, de: l.length }),
@@ -7925,8 +7927,7 @@ async function confirmaLink(auth) {
       antes = (j, l) => deTime(j, l).filter(x => (j.data < "2027-01-01" ? x.data >= "2026-12-01" : aVista(x)));
     function medias(c) {
       const j = c.j,
-        T = { h: deTime(j, "h"), a: deTime(j, "a") },
-        hist = T.h.length || T.a.length ? memo(c, "hist", [c.hl, c.hm, c.hc, c.tudo, c.hab, ambos(l => T[l].map(x => x.id + x.gols_m + x.gols_v))], () => ultimos(c)) : "";
+        T = { h: deTime(j, "h"), a: deTime(j, "a") };
       for (const l in T) T[l] = T[l].map(x => visto(x, idT(j, l)));
       const corte = r => ({ h: recorta(T.h, r, true, j.slug), a: recorta(T.a, r, false, j.slug) }),
         igual = (x, y) => ["h", "a"].every(l => x[l].length === y[l].length && x[l].every((g, i) => g === y[l][i])),
@@ -7936,9 +7937,10 @@ async function confirmaLink(auth) {
         if (d.h.length && d.a.length && !Object.values(cortes).some(x => igual(x, d))) cortes[r] = d;
       });
       c.recs = RECS.filter(r => cortes[r[0]]);
+      const D = c.recs.length ? cortes[recAtual(c)] : T,
+        hist = T.h.length || T.a.length ? memo(c, "hist", [c.hl, c.hm, c.hc, c.tudo, c.hab, [T, D].map(q => ambos(l => q[l].map(g => g.x.id + g.x.gols_m + g.x.gols_v)))], () => ultimos(c, D)) : "";
       if (!c.recs.length) return hist ? ["", "", hist] : null;
-      const D = cortes[recAtual(c)],
-        R = (nome, f, ruim, pri) => {
+      const R = (nome, f, ruim, pri) => {
           const q = ["h", "a"].map(l => freq(D[l].filter(g => g.ok && (g.pri !== null || !pri)), f));
           return q.every(x => x.de) ? `<div><span>${nome}</span>${q.map(x => `<b class="num q${nivel(x, ruim)}">${pct(x.n, x.de)}</b>`).join("")}</div>` : "";
         },
@@ -7968,16 +7970,16 @@ async function confirmaLink(auth) {
         [m, s] = Q[lado];
       return `<div class="pxst pxs2"><div class="pxmo"><span class="fk">Momentos dos gols</span>${tem.length > 1 ? escudos(c.j, "lado", lado) : so(c.j, lado)}<div class="pxmb"><div class="pxmt"><span><b>Marcados</b></span><em>Minuto</em><span><b>Sofridos</b></span></div><div class="pxbr">${FAIXAS.map((f, i) => `<div>${num(m, i, "var(--posf)")}${barra(m.v[i], "e", "var(--posf)")}<em class="num">${f}</em>${barra(s.v[i], "d", "var(--negf)")}${num(s, i, "var(--negf)")}</div>`).join("")}</div></div></div></div>`;
     }
-    function ultimos(c) {
+    function ultimos(c, D) {
       const j = c.j,
         lista = ambos(l => antes(j, l).length).some(Boolean) ? historia(c) : "";
       const cinco = ambos(l => {
-        const u = deTime(j, l).filter(x => anoIni() === 2026 || aVista(x)).slice(0, 5);
+        const u = D[l].map(g => g.x).filter(x => anoIni() === 2026 || aVista(x)).slice(0, 5);
         guardaJogos(u);
         return u.length ? `<div class="u5l">${cr(j, l)}<div class="u5g">${cincoHtml(u, idT(j, l))}</div></div>` : "";
       }).join("");
       if (!cinco && !lista) return "";
-      return `<div class="pxhi">${cinco ? `<div class="pxst u5"><span class="fk">Últimos 5 jogos</span>${cinco}</div>` : ""}${lista ? `<button class="tbmais habt${c.hab ? " on" : ""}" type="button" aria-expanded="${c.hab}" data-px="hab:1"><span>${c.hab ? "Fechar histórico" : "Ver histórico"}</span>${icon("down", 16)}</button>${abaixo(c.hab, lista)}` : ""}</div>`;
+      return `<div class="pxhi">${cinco ? `<div class="pxst u5"><span class="fk">Últimos 5 jogos</span><div class="u5b">${cinco}</div></div>` : ""}${lista ? `<button class="tbmais habt${c.hab ? " on" : ""}" type="button" aria-expanded="${c.hab}" data-px="hab:1"><span>${c.hab ? "Fechar histórico" : "Ver histórico"}</span>${icon("down", 16)}</button>${abaixo(c.hab, lista)}` : ""}</div>`;
     }
     function historia(c) {
       const j = c.j,
@@ -8051,7 +8053,7 @@ async function confirmaLink(auth) {
         c[k] = s.value;
         if (k !== "rec") c.tudo = false;
         draw();
-        (k === "rec" ? [".pxtl2", ".pxmb"] : [".pxhl"]).forEach(q => anda(q, de, para));
+        (k === "rec" ? [".pxtl2", ".pxmb", ".u5b"] : [".pxhl"]).forEach(q => anda(q, de, para));
       });
       return { monta: p => monta(c, p), recebe: S => recebe(c, S) };
     }
@@ -8066,6 +8068,7 @@ async function confirmaLink(auth) {
       tgOpen = false,
       tgAnim = false;
     let vista = "s",
+      mando = "geral",
       px = null;
     const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
@@ -8082,7 +8085,7 @@ async function confirmaLink(auth) {
       if (tb.dataset.on !== String(!!st)) ((tb.dataset.on = !!st), (tb.innerHTML = STAR(!!st)));
       const sofa = sofaA({ home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, date: j.data, sofa: (starredOf(j.id) || {}).sofa || JLINK[j.id] }, "sfl", `Sofascore${EXT}`);
       TAB_VISTA = vista;
-      const tbj = seguro(() => tabJogoHtml(j));
+      const tbj = seguro(() => tabJogoHtml(j, mando));
       const html = px.monta({
         topo: `<div id="an-h" class="${hi.live ? "jdlive" : ""}">${head}</div>`,
         local: seguro(() => venueHtml(v, j)) + seguro(() => tvHtml(j.id)),
@@ -8118,6 +8121,13 @@ async function confirmaLink(auth) {
     liveSubs.add(sub);
     proximos(j).then(() => el.isConnected && draw());
     if (tabJogoOk(j)) {
+      const largo = () => {
+        if (!el.isConnected) return deskMQ.removeEventListener("change", largo);
+        if (deskMQ.matches) jogosTabela(j.slug, tabAno(j)).then(draw);
+        draw();
+      };
+      deskMQ.addEventListener("change", largo);
+      if (deskMQ.matches) jogosTabela(j.slug, tabAno(j)).then(draw);
       tabelaDe(j.slug, tabAno(j), temporadaDupla(j.slug)).depois.then(() => el.isConnected && draw());
       if (TAB_OPT.vivo) TAB_VIVAS.add(el);
     }
@@ -8152,6 +8162,16 @@ async function confirmaLink(auth) {
           vista = tbv.dataset.tbv;
           draw(true);
         }
+        return;
+      }
+      const md = e.target.closest("[data-md]");
+      if (md) {
+        const v = md.dataset.md,
+          de = mando;
+        if (v === de) return;
+        mando = v;
+        draw();
+        mandoFx(el.querySelectorAll(".jdtb .tb"), de, v);
         return;
       }
       if (e.target.closest("[data-jds]")) {
@@ -8577,6 +8597,7 @@ async function confirmaLink(auth) {
   }
 
   const MANDO_TAB = [["geral", "Geral"], ["casa", "Mandante"], ["fora", "Visitante"]],
+    MANDO_JOGO = [["geral", "Geral"], ["casa", "Casa"], ["fora", "Fora"]],
     TABJ = {},
     MATA = /final|semi|quarta|oitava|playoff|play-off|avos|repescagem|eliminat|decis|mata|acesso|rebaixamento/i;
   function jogosTabela(sl, ano) {
@@ -8594,9 +8615,10 @@ async function confirmaLink(auth) {
       .finally(() => (n.p = null)));
   }
 
+  const temMando = (grupos, sl) => grupos.length > 0 && !PERIODICAS[sl] && !grupos.some(g => /^grupo/i.test(g.nome));
   function mandoTabela(grupos, sl, ano, lado) {
     const c = TABJ[sl + "|" + ano];
-    if (!c || !c.l || PERIODICAS[sl] || grupos.some(g => /^grupo/i.test(g.nome))) return null;
+    if (!c || !c.l || !temMando(grupos, sl)) return null;
     const vivos = new Map(JOGOS.filter(j => j.slug === sl && tabAno(j) === ano).map(j => [j.id, j])),
       js = [...new Map(c.l.concat([...vivos.values()]).map(j => [j.id, vivos.get(j.id) || j])).values()]
         .filter(j => !MATA.test(faseNome(j.fase) || ""))
@@ -8641,9 +8663,21 @@ async function confirmaLink(auth) {
   function tabelaPor(grupos, sl, ano, mando) {
     return (mando !== "geral" && mandoTabela(grupos, sl, ano, mando)) || tabelaViva(grupos, sl);
   }
+  function tabelaDoTime(t, g, sl, ano, mando, id) {
+    const r = mando !== "geral" && mandoTabela(t.grupos, sl, ano, mando);
+    return r ? { vivo: r.vivo, grupos: r.grupos.filter(x => x.linhas.some(l => l.id === id)) } : tabelaViva([g], sl);
+  }
   const mandoOk = (t, sl, ano) => !!mandoTabela(t.grupos || [], sl, ano, "geral"),
     mandoIx = v => MANDO_TAB.findIndex(x => x[0] === v),
-    mandoSeg = v => `<div class="seg3" role="tablist" style="--i:${mandoIx(v)}"><span class="k3" style="--i:${mandoIx(v)}"></span>${MANDO_TAB.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-md="${x[0]}" class="${x[0] === v ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
+    mandoSeg = (v, rot = MANDO_TAB) => `<div class="seg3" role="tablist" style="--i:${mandoIx(v)}"><span class="k3" style="--i:${mandoIx(v)}"></span>${rot.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-md="${x[0]}" class="${x[0] === v ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
+
+  function mandoFx(els, de, para) {
+    els.forEach(t => {
+      t.classList.remove("sin-r", "sin-l");
+      void t.offsetWidth;
+      t.classList.add(mandoIx(para) > mandoIx(de) ? "sin-r" : "sin-l");
+    });
+  }
 
   const sgTxt = n => (n > 0 ? "+" + n : String(n));
 
@@ -8813,6 +8847,7 @@ async function confirmaLink(auth) {
       tabSub = "",
       tabD = null,
       tabT = {},
+      tabY = {},
       tabPronto = false,
       ano = dupla ? tempAtual : Y,
       pedido = 0;
@@ -8826,10 +8861,14 @@ async function confirmaLink(auth) {
         .map(sl => {
           const t = tabT[sl];
           const g = t && (t.grupos || []).find(x => x.linhas.some(l => l.id === o.tabTime));
-          return g ? { sl, g, t } : null;
+          return g ? { sl, g, t, y: tabY[sl], pode: mandoOk(t, sl, tabY[sl]) } : null;
         })
         .filter(Boolean)
         .sort((a, b) => compCmp(a.sl, b.sl));
+    };
+    const jogoMando = j => {
+      const g = (tabT[j.slug] || {}).grupos || [];
+      return temMando(g, j.slug) && g.some(x => x.linhas.some(l => l.id === o.tabTime)) && !MATA.test(faseNome(j.fase) || "");
     };
     const emAno = () => (anosOk && !anos.length ? "" : " em " + rotulo(ano));
     const temTab = () => (anosOk && !anos.length ? false : o.tab ? !!(tabD && ((tabD.grupos || []).length || chaveDe(tabD, o.tab))) : tabDeTime().length > 0);
@@ -8850,11 +8889,13 @@ async function confirmaLink(auth) {
         const chips = subs.length > 1 ? `<div class="tbbar"><div class="pjd tbsub">${subs.map(x => `<button class="tf${tabSub === x[0] ? " on" : ""}" type="button" data-tbs="${x[0]}">${x[1]}</button>`).join("")}</div></div>` : "";
         return chips + (pode && tabSub === "cl" && !deskMQ.matches ? `<div class="tbgrp">${mandoSeg(md)}</div>` : "") + (tabSub === "cl" ? tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, sl: o.tab, dest: fav, mando: md !== "geral" }) : chaveHtml(ch, sel));
       }
-      return `<div class="tbtm">` + tabDeTime()
-        .map(({ sl, g }) => {
-          const gr = tabelaViva([g], sl);
+      const ts = tabDeTime(),
+        pode = ts.some(x => x.pode);
+      return (pode && !deskMQ.matches ? `<div class="tbgrp">${mandoSeg(mando)}</div>` : "") + `<div class="tbtm">` + ts
+        .map(({ sl, g, t, y, pode: ok }) => {
+          const gr = tabelaDoTime(t, g, sl, y, mando, o.tabTime);
           const nm = ligaNome(sl);
-          return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver ${escapeHtml(nm)}">${compLogo(compRowOf(sl), 22)}<b>${escapeHtml(nm)}${g.nome ? ` <span class="mut">| ${escapeHtml(g.nome)}</span>` : ""}</b></button></div>${tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, dest: [o.tabTime], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(sl)}">Ver tabela completa${icon("right", 15)}</button>`;
+          return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver ${escapeHtml(nm)}">${compLogo(compRowOf(sl), 22)}<b>${escapeHtml(nm)}${g.nome ? ` <span class="mut">| ${escapeHtml(g.nome)}</span>` : ""}${pode && !ok && mando !== "geral" ? ' <span class="mut">| Geral</span>' : ""}</b></button></div>${tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, dest: [o.tabTime], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(sl)}">Ver tabela completa${icon("right", 15)}</button>`;
         })
         .map(x => `<div>${x}</div>`)
         .join("") + "</div>";
@@ -8880,7 +8921,8 @@ async function confirmaLink(auth) {
           sls.map(sl => {
             const js = rs.filter(j => j.slug === sl && o.filtro(j));
             const ref = js.filter(j => j.data <= t0).pop() || js[0];
-            const r = tabelaDe(sl, tabAno(ref), temporadaDupla(sl));
+            const r = tabelaDe(sl, tabAno(ref), temporadaDupla(sl)),
+              jt = jogosTabela(sl, (tabY[sl] = tabAno(ref)));
             if (r.agora) tabT[sl] = r.agora;
             r.depois.then(t => {
               if (t && y === ano) {
@@ -8888,7 +8930,7 @@ async function confirmaLink(auth) {
                 draw();
               }
             });
-            return r.agora || r.depois;
+            return Promise.all([r.agora || r.depois, jt]);
           })
         );
       });
@@ -8961,7 +9003,9 @@ async function confirmaLink(auth) {
       if (aba === "tab" && rows && tabPronto && !temTab()) aba = "prox";
       const abasH = !rows || !tabPronto ? "" : abasAgora().map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
       const abas = el.querySelector(".ljt");
-      const comGrupo = !!(deskMQ.matches && rows && tabPronto && aba === "tab" && o.tab && tabSub !== "ck" && tabD && mandoOk(tabD, o.tab, ano));
+      const list = aba === "prox" ? fut : pas,
+        podeLista = !!(o.tabTime && rows && tabPronto && (aba === "prox" || aba === "res") && list.some(jogoMando)),
+        comGrupo = !!(deskMQ.matches && rows && tabPronto && (podeLista || (aba === "tab" && (o.tab ? tabSub !== "ck" && tabD && mandoOk(tabD, o.tab, ano) : tabDeTime().some(x => x.pode)))));
       if (abas.ctrlAbas !== abasH) {
         MV.slide(abas, ".tf.on", () => {
           abas.innerHTML = abasH;
@@ -8977,8 +9021,7 @@ async function confirmaLink(auth) {
         grupo.remove();
         grupo = null;
       }
-      if (grupo) remenda(grupo, mandoSeg(mando));
-      const list = aba === "prox" ? fut : pas;
+      if (grupo) remenda(grupo, mandoSeg(mando, podeLista ? MANDO_JOGO : MANDO_TAB));
       const box = el.querySelector(".ljl");
       const vivaAntes = TAB_VIVAS.has(el);
       if (rows && (aba === "tab" ? TAB_OPT.vivo : aba !== "times" && all.some(j => j.data === t0 && jst(j).state !== "post"))) TAB_VIVAS.add(el);
@@ -9017,6 +9060,12 @@ async function confirmaLink(auth) {
           const on = timeFav(t.n, t.id);
           return `<div class="jgr${on ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(t.id)}" data-tn="${escapeHtml(t.n)}"><span class="agst jgst"><span>${jogoCrest(t.n, jlogo(t.id, t.lg), t.id)}<em>${escapeHtml(t.n)}</em></span></span><button class="jgstar" type="button" data-tfv="${escapeHtml(t.id)}" data-tfn="${escapeHtml(t.n)}" aria-label="${on ? "Tirar dos favoritos" : "Favoritar"}">${STAR(on)}</button></div>`;
         }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"}${emAno()}.</div>`);
+      }
+      else if (podeLista) {
+        const l = mando === "geral" ? list : list.filter(j => jogoMando(j) && (j.mandante_id === o.tabTime) === (mando === "casa"));
+        if (aba === "res") l.slice(0, 6).forEach(j => preSummary(j.id));
+        box.ctrlHtml = null;
+        remenda(box, (deskMQ.matches ? "" : `<div class="tbgrp">${mandoSeg(mando, MANDO_JOGO)}</div>`) + (l.length ? compBlocks(l, j => jogoRow(j, false, "", true)) : `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"} ${mando === "casa" ? "em casa" : "fora de casa"}${emAno()}.</div>`));
       }
       else if (!list.length) poe(`<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"}${emAno()}.</div>`);
       else {
@@ -9185,15 +9234,11 @@ async function confirmaLink(auth) {
       const md = e.target.closest("[data-md]");
       if (md) {
         const v = md.dataset.md,
-          s = mandoIx(v) > mandoIx(mando) ? "sin-r" : "sin-l";
-        if (v === mando) return;
+          de = mando;
+        if (v === de) return;
         mando = v;
         draw();
-        const t = el.querySelector(".ljl .tbw");
-        if (!t) return;
-        t.classList.remove("sin-r", "sin-l");
-        void t.offsetWidth;
-        t.classList.add(s);
+        mandoFx(el.querySelectorAll(".ljl > :not(.tbgrp, .tbbar)"), de, v);
         return;
       }
       const tbs = e.target.closest("[data-tbs]");

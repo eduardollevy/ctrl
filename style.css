@@ -7866,7 +7866,9 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 @media (max-width:899px){
 .tbgrp{margin:0 0 14px}
 .tbbar+.tbgrp{margin-top:20px}
+.ljf .ljl>.tbgrp+.jgh,.ljf .ljl>.tbgrp+.tbtm>:first-child>:first-child{margin-top:0}
 }
+.jdtb .tbbar .tbgrp{margin:-3px 0 -3px auto}
 @media (min-width:900px){.ljf:has(.ljl .tbw):not(:has(.tbg2)) .tbgrp{margin-right:308px}}
 @media (min-width:900px) and (max-width:1080px){
 .ljf:has(.ljl .tbw):not(:has(.tbg2)) .tbgrp{margin-right:0}
