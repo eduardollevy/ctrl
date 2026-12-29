@@ -8086,6 +8086,11 @@ async function confirmaLink(auth) {
     const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
     el._jogo = id;
+    aoCobrir(el, () => {
+      if (mando === "geral") return;
+      mando = "geral";
+      draw();
+    });
     const draw = toque => {
       if (!el.isConnected) return;
       const L = jst(j);
@@ -8177,6 +8182,7 @@ async function confirmaLink(auth) {
         }
         return;
       }
+      if (e.target.closest('[data-px^="aba:"]')) mando = "geral";
       const md = e.target.closest("[data-md]");
       if (md) {
         const v = md.dataset.md,
@@ -8684,6 +8690,15 @@ async function confirmaLink(auth) {
     mandoIx = v => MANDO_TAB.findIndex(x => x[0] === v),
     mandoSeg = (v, rot = MANDO_TAB) => `<div class="seg3" role="tablist" style="--i:${mandoIx(v)}"><span class="k3" style="--i:${mandoIx(v)}"></span>${rot.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-md="${x[0]}" class="${x[0] === v ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
 
+  function aoCobrir(el, volta) {
+    const camada = byId("layer"),
+      ob = new MutationObserver(() => {
+        if (!el.isConnected) return ob.disconnect();
+        if (telaTopo() !== el) setTimeout(() => el.isConnected && telaTopo() !== el && volta(), 350);
+      });
+    if (camada) ob.observe(camada, { childList: true });
+  }
+
   function mandoFx(els, de, para) {
     els.forEach(t => {
       t.classList.remove("sin-r", "sin-l");
@@ -8904,7 +8919,7 @@ async function confirmaLink(auth) {
       }
       const ts = tabDeTime(),
         pode = ts.some(x => x.pode);
-      return (pode && !deskMQ.matches ? `<div class="tbgrp">${mandoSeg(mando)}</div>` : "") + `<div class="tbtm">` + ts
+      return `<div class="tbtm">` + ts
         .map(({ sl, g, t, y, pode: ok }) => {
           const gr = tabelaDoTime(t, g, sl, y, mando, o.tabTime);
           const nm = ligaNome(sl);
@@ -9018,23 +9033,26 @@ async function confirmaLink(auth) {
       const abas = el.querySelector(".ljt");
       const list = aba === "prox" ? fut : pas,
         podeLista = !!(o.tabTime && rows && tabPronto && (aba === "prox" || aba === "res") && list.some(jogoMando)),
-        comGrupo = !!(deskMQ.matches && rows && tabPronto && (podeLista || (aba === "tab" && (o.tab ? tabSub !== "ck" && tabD && mandoOk(tabD, o.tab, ano) : tabDeTime().some(x => x.pode)))));
+        carregando = !!grupo && !(rows && tabPronto),
+        comGrupo = carregando || !!((deskMQ.matches || o.tabTime) && rows && tabPronto && (podeLista || (aba === "tab" && (o.tab ? tabSub !== "ck" && tabD && mandoOk(tabD, o.tab, ano) : tabDeTime().some(x => x.pode)))));
       if (abas.ctrlAbas !== abasH) {
         MV.slide(abas, ".tf.on", () => {
-          abas.innerHTML = abasH;
-          if (grupo && comGrupo) abas.append(grupo);
+          [...abas.childNodes].forEach(x => x !== grupo && x.remove());
+          abas.insertAdjacentHTML("afterbegin", abasH);
         });
         abas.ctrlAbas = abasH;
       }
       if (comGrupo && !grupo) {
         grupo = document.createElement("div");
         grupo.className = "tbgrp";
-        abas.append(grupo);
       } else if (!comGrupo && grupo) {
         grupo.remove();
         grupo = null;
       }
-      if (grupo) remenda(grupo, mandoSeg(mando, podeLista ? MANDO_JOGO : MANDO_TAB));
+      if (grupo) {
+        if (deskMQ.matches ? grupo.parentNode !== abas : grupo.previousSibling !== abas) deskMQ.matches ? abas.append(grupo) : abas.after(grupo);
+        if (!carregando) remenda(grupo, mandoSeg(mando, podeLista ? MANDO_JOGO : MANDO_TAB));
+      }
       const box = el.querySelector(".ljl");
       const vivaAntes = TAB_VIVAS.has(el);
       if (rows && (aba === "tab" ? TAB_OPT.vivo : aba !== "times" && all.some(j => j.data === t0 && jst(j).state !== "post"))) TAB_VIVAS.add(el);
@@ -9078,7 +9096,7 @@ async function confirmaLink(auth) {
         const l = mando === "geral" ? list : list.filter(j => jogoMando(j) && (j.mandante_id === o.tabTime) === (mando === "casa"));
         if (aba === "res") l.slice(0, 6).forEach(j => preSummary(j.id));
         box.ctrlHtml = null;
-        remenda(box, (deskMQ.matches ? "" : `<div class="tbgrp">${mandoSeg(mando, MANDO_JOGO)}</div>`) + (l.length ? compBlocks(l, j => jogoRow(j, false, "", true)) : `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"} ${mando === "casa" ? "em casa" : "fora de casa"}${emAno()}.</div>`));
+        remenda(box, l.length ? compBlocks(l, j => jogoRow(j, false, "", true)) : `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"} ${mando === "casa" ? "em casa" : "fora de casa"}${emAno()}.</div>`);
       }
       else if (!list.length) poe(`<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"}${emAno()}.</div>`);
       else {
@@ -9098,6 +9116,11 @@ async function confirmaLink(auth) {
         sobeTela(el.querySelector(".body"));
       }
     };
+    aoCobrir(el, () => {
+      if (mando === "geral") return;
+      mando = "geral";
+      draw();
+    });
     // Busca os jogos do ano escolhido (cada ano vem do banco uma vez só por tela)
     const busca = {};
     const pega = y => (cache[y] ? Promise.resolve(cache[y]) : busca[y] || (busca[y] = o.buscar(dupla ? y + "-07-01" : y + "-01-01", dupla ? y + 1 + "-06-30" : y + "-12-31").then(r => (cache[y] = r || []), e => { delete busca[y]; throw e; })));
@@ -9257,6 +9280,7 @@ async function confirmaLink(auth) {
       const tbs = e.target.closest("[data-tbs]");
       if (tbs) {
         if (tbs.dataset.tbs === tabSub) return;
+        mando = "geral";
         anim = tbs.dataset.tbs === "ck" ? "r" : "l";
         tabSub = tbs.dataset.tbs;
         return draw();
@@ -9267,6 +9291,7 @@ async function confirmaLink(auth) {
         const ix = k => abasAgora().findIndex(x => x[0] === k);
         anim = ix(lt.dataset.lt) > ix(aba) ? "r" : "l";
         topo = true;
+        mando = "geral";
         aba = lt.dataset.lt;
         draw();
         return;

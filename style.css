@@ -7866,9 +7866,11 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 @media (max-width:899px){
 .tbgrp{margin:0 0 14px}
 .tbbar+.tbgrp{margin-top:20px}
-.ljf .ljl>.tbgrp+.jgh,.ljf .ljl>.tbgrp+.tbtm>:first-child>:first-child{margin-top:0}
+.ljf .wrap>.tbgrp{margin:20px var(--px) 0}
+.ljf .wrap>.tbgrp+.ljl{padding-top:14px}
 }
 .jdtb .tbbar .tbgrp{margin:-3px 0 -3px auto}
+@media (min-width:900px){.tbgrp .seg3{width:236px}.tbgrp .seg3 button{flex:1 1 0;padding:0}}
 @media (min-width:900px){.ljf:has(.ljl .tbw):not(:has(.tbg2)) .tbgrp{margin-right:308px}}
 @media (min-width:900px) and (max-width:1080px){
 .ljf:has(.ljl .tbw):not(:has(.tbg2)) .tbgrp{margin-right:0}
