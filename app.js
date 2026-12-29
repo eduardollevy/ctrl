@@ -8478,7 +8478,7 @@ async function confirmaLink(auth) {
   // Ano ou temporada no topo. Próximos: de hoje em diante, do mais perto ao mais longe.
   // Resultados: do mais recente ao mais antigo.
   const anoIni = () => (todayIso() >= "2027-01-01" ? 2027 : 2026),
-    aVista = j => j.data >= (anoIni() === 2027 ? "2027-01-01" : "2026-12-01"),
+    aVista = j => j.data >= (anoIni() === 2027 ? "2027-01-01" : "2026-12-30"),
     mostra = l => l && l.filter(j => aVista(j) && !OCULTAS.has(j.slug));
   const DUPLA_PAIS = ["Inglaterra", "Espanha", "Itália", "Alemanha", "França", "Portugal", "Holanda", "Bélgica", "Escócia", "Grécia", "Turquia", "Arábia Saudita", "Áustria", "Suíça", "Dinamarca", "Polônia", "Ucrânia", "Rússia", "Croácia", "Sérvia", "República Tcheca", "Israel", "Chipre", "Catar", "Emirados Árabes Unidos", "Egito", "Marrocos", "Austrália"];
   function temporadaDupla(sl) {
