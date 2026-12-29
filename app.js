@@ -4389,7 +4389,36 @@ async function confirmaLink(auth) {
     setTimeout(() => {
       o.remove();
       if (!byId("layer").children.length) document.documentElement.classList.remove("ov-open");
-    }, o.classList.contains("pop") ? 220 : o.classList.contains("topsh") ? 500 : 300);
+    }, o.classList.contains("ios") ? 320 : o.classList.contains("pop") ? 220 : o.classList.contains("topsh") ? 500 : 300);
+  }
+
+  function puxaFecha(o) {
+    const sh = o.querySelector(".sheet"),
+      ls = o.querySelector(".aglist");
+    let y0 = null,
+      dy = 0;
+    sh.addEventListener("touchstart", e => (y0 = e.target.closest(".aglist") && ls.scrollTop > 0 ? null : e.touches[0].clientY), { passive: true });
+    sh.addEventListener(
+      "touchmove",
+      e => {
+        if (y0 === null || deskMQ.matches) return;
+        dy = Math.max(0, e.touches[0].clientY - y0);
+        if (dy && e.cancelable) e.preventDefault();
+        sh.style.transition = "none";
+        sh.style.transform = dy ? `translateY(${dy}px)` : "";
+      },
+      { passive: false }
+    );
+    const solta = () => {
+      if (y0 === null) return;
+      y0 = null;
+      sh.style.transition = "";
+      if (dy > 110) closeSheet(o);
+      else sh.style.transform = "";
+      dy = 0;
+    };
+    sh.addEventListener("touchend", solta);
+    sh.addEventListener("touchcancel", solta);
   }
 
   function closeTopLayer() {
@@ -5710,47 +5739,81 @@ async function confirmaLink(auth) {
     return { h, a, lv: L.state === "in", rh: redsHtml(L.hr), ra: redsHtml(L.ar) };
   }
 
-  function blockHtml(r, mode) {
-    const s = minOf(r.hora);
-    const p = agPlacar(r);
-    const sc = v => (p ? `<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(v)}</b>` : "");
-    if (mode === "mini")
-      return `<button class="agk mini" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${tagIcos(r, 12)}</span><span class="agm">${crestDe(r, "home", 18)}${crestDe(r, "away", 18)}</span>${p ? `<span class="agrs">${p.rh}<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>${p.ra}</span>` : ""}</button>`;
-    return `<button class="agk" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(s))}${mode === "full" && !horaAberta(jogoOfRow(r)) ? ` – ${hhmm(endOf(r))}` : ""}${tagIcos(r, 14)}</span><span class="agtm">${crestDe(r, "home", 18)}<span>${escapeHtml(r.home)}</span>${p ? p.rh : ""}${sc(p && p.h)}</span><span class="agtm">${crestDe(r, "away", 18)}<span>${escapeHtml(r.away)}</span>${p ? p.ra : ""}${sc(p && p.a)}</span><span class="agc">${escapeHtml(r.champ || "")}</span></button>`;
+  function blockHtml(r, nomes) {
+    const p = agPlacar(r),
+      lado = k => {
+        const h = k === "home";
+        const c = crestDe(r, k, 18),
+          g = p ? `<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(h ? p.h : p.a)}</b>` : "";
+        return `<span class="agtm">${c}${nomes ? `<span>${escapeHtml(r[k])}</span>` : ""}${p ? (h ? p.rh : p.ra) + g : ""}</span>`;
+      },
+      tg = tagIcos(r, 13);
+    return `<button class="agk ${nomes ? "cn" : "ce"}" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(minOf(r.hora)))}</span>${lado("home")}${lado("away")}${nomes && r.champ ? `<span class="agc">${escapeHtml(r.champ)}</span>` : ""}${tg ? `<span class="agtg">${tg}</span>` : ""}</button>`;
   }
 
-  function groupHtml(g, compact, big, small) {
-    const s = minOf(g[0].hora);
-    const ids = g.map(r => r.id).join(",");
-    const champs = [...new Set(g.map(r => r.champ).filter(Boolean))];
-    const z = compact ? 20 : big ? 30 : small ? 19 : 24;
-    const pairs = big
-      ? g.map(r => {
-          const p = agPlacar(r);
-          return `<span class="pr prr" data-id="${r.id}"${kbar(r)}>${crestDe(r, "home", z)}<span>${escapeHtml(r.home)}</span>${p ? `<span class="agrs">${p.rh}<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(p.h)} x ${escapeHtml(p.a)}</b>${p.ra}</span>` : "<i>x</i>"}${crestDe(r, "away", z)}<span>${escapeHtml(r.away)}</span>${tagIcos(r, 14)}</span>`;
-        }).join("")
-      : g.map(r => {
-          const p = agPlacar(r);
-          return `<span class="pr" data-id="${r.id}"${kbar(r)}>${crestDe(r, "home", z)}${crestDe(r, "away", z)}${p ? `<span class="agrs">${p.rh}<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>${p.ra}</span>` : ""}</span>`;
-        }).join("");
-    if (compact) return `<button class="agk grpk mini" type="button" data-g="${ids}"><span class="agt num">${horaRow(g[0], hhmm(s))}</span><span class="agn">${g.length} jogos</span><span class="agps col">${pairs}</span></button>`;
-    return `<button class="agk grpk${big ? " big" : ""}" type="button" data-g="${ids}"><span class="agt num">${horaRow(g[0], hhmm(s))}<em>${g.length} jogos</em></span><span class="agps">${pairs}</span><span class="agc">${escapeHtml(champs.length === 1 ? champs[0] : "Vários campeonatos")}</span></button>`;
+  function groupHtml(g, lista) {
+    const pares = g.map(r => {
+      const p = agPlacar(r);
+      return `<span class="cgp" data-id="${r.id}"${kbar(r)}>${lista ? `<b class="num">${horaRow(r, hhmm(minOf(r.hora)))}</b>` : ""}${crestDe(r, "home", 18)}${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>` : ""}${crestDe(r, "away", 18)}</span>`;
+    });
+    return `<button class="agk cg${lista ? " cl" : ""}" type="button" data-g="${g.map(r => r.id).join(",")}">${lista ? "" : `<span class="agt num">${horaRow(g[0], hhmm(minOf(g[0].hora)))}<em>${g.length} jogos</em></span>`}<span class="cgs">${pares.join("")}<i class="cgm num"></i></span></button>`;
   }
 
-  function placeCol(list, H, minH, o) {
+  function pistas(l) {
+    const fim = [],
+      p = l.map(x => {
+        let k = fim.findIndex(f => f <= x.s);
+        if (k < 0) k = fim.length;
+        fim[k] = x.e;
+        return { ...x, k, w: 1 };
+      });
+    p.forEach(x => {
+      while (x.k + x.w < fim.length && !p.some(y => y.k === x.k + x.w && y.s < x.e && y.e > x.s)) x.w++;
+    });
+    return { p, n: fim.length };
+  }
+
+  function placeCol(list, H, minH, larg, min) {
     return clusters(list)
       .map(g => {
-        const s = minOf(g[0].hora),
-          e = Math.max(...g.map(endOf)),
-          top = ((s - minH * 60) / 60) * H;
-        const box = (t, h, l, w, inner) => `<div class="agp" style="top:${t}px;height:${h}px;left:${l}%;width:${w}%">${inner}</div>`;
-        const hb = r => ((endOf(r) - minOf(r.hora)) / 60) * H - 4;
-        if (g.length === 1) return box(top, hb(g[0]), 0, 100, blockHtml(g[0], o.compact ? "mini" : o.mode));
-        if (g.length <= o.split)
-          return g.map((r, i) => box(((minOf(r.hora) - minH * 60) / 60) * H, hb(r), (i * 100) / g.length, 100 / g.length, blockHtml(r, o.compact || o.splitMini ? "mini" : "short"))).join("");
-        return box(top, Math.max(((e - s) / 60) * H - 4, o.groupH || 0), 0, 100, groupHtml(g, o.compact, o.big, o.small));
+        let q = pistas(g.map(r => ({ s: minOf(r.hora), e: endOf(r), rs: [r] })));
+        if (q.n > Math.max(1, Math.floor(larg / min))) {
+          const m = new Map();
+          g.forEach(r => m.set(minOf(r.hora), (m.get(minOf(r.hora)) || []).concat(r)));
+          q = pistas([...m].map(([s, rs]) => ({ s, rs, e: Math.max(...rs.map(endOf)) })));
+          if (q.n > 1 && larg / q.n < (q.p.some(x => x.rs.length > 1) ? 90 : 64)) q = { n: 1, p: [{ s: minOf(g[0].hora), e: Math.max(...g.map(endOf)), rs: g, k: 0, w: 1, lista: true }] };
+        }
+        return q.p
+          .map(x => `<div class="agp" style="top:${((x.s - minH * 60) / 60) * H}px;height:${((x.e - x.s) / 60) * H - 4}px;left:${(x.k * 100) / q.n}%;width:${(x.w * 100) / q.n}%">${x.rs.length > 1 ? groupHtml(x.rs, x.lista) : blockHtml(x.rs[0], (larg * x.w) / q.n >= 128)}</div>`)
+          .join("");
       })
       .join("");
+  }
+
+  function encaixaAgenda(el) {
+    el.querySelectorAll(".agk.cn .agc").forEach(x => (x.hidden = false));
+    [...el.querySelectorAll(".agk.cn")].filter(b => b.scrollHeight > b.clientHeight + 1).forEach(b => b.querySelector(".agc") && (b.querySelector(".agc").hidden = true));
+    const l = [...el.querySelectorAll(".agk.ce, .agk.cg")].map(b => ({ b, w: b.clientWidth, h: b.clientHeight, g: b.classList.contains("cg"), n: b.querySelectorAll(".cgp").length, pl: b.querySelectorAll(".agsm, .agsc").length, tg: !!b.querySelector(".agtg") }));
+    l.forEach(({ b, w, h, g, n, pl, tg }) => {
+      if (!g) return b.style.setProperty("--z", Math.max(14, Math.min(40, w - (pl ? 26 : 10), Math.floor((h - 34 - (tg ? 17 : 0)) / 2))) + "px");
+      if (b.classList.contains("cl")) {
+        const cabem = Math.floor((h - 12) / 25),
+          fica = n > cabem ? cabem - 1 : n;
+        b.style.setProperty("--z", Math.max(14, Math.min(19, Math.floor((w - 52 - (pl ? 24 : 0)) / 2))) + "px");
+        b.querySelectorAll(".cgp").forEach((x, i) => (x.hidden = i >= fica));
+        b.querySelector(".cgm").textContent = fica < n ? "+" + (n - fica) : "";
+        return;
+      }
+      const W = w - 14,
+        A = h - 16 - (w < 104 ? 31 : 17),
+        cabe = z => Math.max(1, Math.floor((W + 10) / (z * 2 + 13 + (pl ? 30 : 0)))) * Math.max(1, Math.floor((A + 6) / (z + 10)));
+      let z = 30;
+      while (z > 14 && cabe(z) < n) z -= 2;
+      const max = cabe(z) < n ? Math.max(1, cabe(z) - 1) : n;
+      b.style.setProperty("--z", z + "px");
+      b.querySelectorAll(".cgp").forEach((x, i) => (x.hidden = i >= max));
+      b.querySelector(".cgm").textContent = max < n ? "+" + (n - max) : "";
+    });
   }
 
   function nowLine(d, H, minH, maxH) {
@@ -5761,7 +5824,7 @@ async function confirmaLink(auth) {
     return `<div class="agnow" style="top:${((m - minH * 60) / 60) * H}px"></div>`;
   }
 
-  function gridHtml(days, all, H, o) {
+  function gridHtml(days, all, H, larg, min) {
     const lists = days.map(d => dayRows(all, d)),
       flat = lists.flat();
     let minH = 12,
@@ -5778,7 +5841,7 @@ async function confirmaLink(auth) {
     }
     const total = (maxH - minH) * H;
     return `<div class="agg" style="--cols:${days.length}"><div class="aghr" style="height:${total}px">${hrs}</div><div class="agcols" style="height:${total}px">${lines}${days
-      .map((d, i) => `<div class="agcol" data-col="${d}">${placeCol(lists[i], H, minH, o)}${nowLine(d, H, minH, maxH)}</div>`)
+      .map((d, i) => `<div class="agcol" data-col="${d}">${placeCol(lists[i], H, minH, larg, min)}${nowLine(d, H, minH, maxH)}</div>`)
       .join("")}</div></div>`;
   }
 
@@ -5808,7 +5871,7 @@ async function confirmaLink(auth) {
     const sc = L && L.state !== "pre" && L.hs !== undefined && L.hs !== "";
     const win = sc ? winnerOf(j, L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
-    const tm = j ? jogoTime(j, true) : `<span class="jghr">${escapeHtml(dt && r.date && r.date !== todayIso() ? r.date.slice(8, 10) + "/" + r.date.slice(5, 7) : horaRow(r, r.hora || ""))}</span>`;
+    const tm = j ? jogoTime(j) : `<span class="jghr">${escapeHtml(horaRow(r, r.hora || ""))}</span>`;
     const pl = sc ? `<span class="jgsc agsc num${L.state === "in" ? " lv" : ""}"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : "";
     return `<div class="agr${dt ? " agdt" : ""}" data-id="${r.id}"><span class="agrt num">${dt ? tm : escapeHtml(horaRow(r, r.hora || ""))}</span><span class="agrc">${crestDe(r, "home", 24)}${crestDe(r, "away", 24)}</span><span class="agri">${stackTeams(r, sc && L.hr, sc && L.ar)}<b>${escapeHtml(r.home)}${sc ? redsHtml(L.hr) : ""} <i>x</i> ${escapeHtml(r.away)}${sc ? redsHtml(L.ar) : ""}</b></span><span class="agrg">${dt ? pl : ""}${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
   }
@@ -8882,10 +8945,34 @@ async function confirmaLink(auth) {
     const cache = {};
     let sel = !!o.sel;
     const ABAS = [["prox", "Próximos"], ["res", "Resultados"]].concat(o.times ? [["times", sel ? "Seleções" : "Times"]] : []);
+    const ehMata = j => MATA.test(faseNome(j.fase) || "");
+    const noMata = sl => (rows || []).some(j => j.slug === sl && o.filtro(j) && ehMata(j));
+    const confrontos = () => {
+      if (!o.tabTime || !TAB_OPT.time) return [];
+      const js = (rows || []).filter(o.filtro);
+      return [...new Set(js.map(j => j.slug))]
+        .sort(compCmp)
+        .map(sl => {
+          const temTabela = !tabT[sl] || (tabT[sl].grupos || []).length > 0,
+            l = js
+              .filter(j => j.slug === sl && (ehMata(j) || (!temTabela && faseNome(j.fase) && !/rodada|grupo|liga/i.test(faseNome(j.fase)))))
+              .sort((a, b) => ord(a).localeCompare(ord(b)));
+          if (!l.length) return null;
+          const ref = l.find(j => jst(j).state !== "post") || l[l.length - 1];
+          return { sl, fase: faseNome(ref.fase).split(" | ").pop(), js: l.filter(j => j.fase === ref.fase) };
+        })
+        .filter(Boolean);
+    };
+    const pernaTxt = j => {
+      if (j.perna !== 1 && j.perna !== 2) return "";
+      const a = j.perna === 2 ? aggOf(j) : null;
+      return `<span class="tvln idv">${j.perna === 1 ? "Ida" : "Volta"}${a ? ` | Agregado ${a.h}-${a.a}` : ""}</span>`;
+    };
     const tabDeTime = () => {
       if (!o.tabTime || !TAB_OPT.time) return [];
       const sls = [...new Set((rows || []).filter(o.filtro).map(j => j.slug))];
       return sls
+        .filter(sl => !(CONTINENTAL.includes(paisDe(sl)) && noMata(sl)))
         .map(sl => {
           const t = tabT[sl];
           const g = t && (t.grupos || []).find(x => x.linhas.some(l => l.id === o.tabTime));
@@ -8899,7 +8986,7 @@ async function confirmaLink(auth) {
       return temMando(g, j.slug) && g.some(x => x.linhas.some(l => l.id === o.tabTime)) && !MATA.test(faseNome(j.fase) || "");
     };
     const emAno = () => (anosOk && !anos.length ? "" : " em " + rotulo(ano));
-    const temTab = () => (anosOk && !anos.length ? false : o.tab ? !!(tabD && ((tabD.grupos || []).length || chaveDe(tabD, o.tab))) : tabDeTime().length > 0);
+    const temTab = () => (anosOk && !anos.length ? false : o.tab ? !!(tabD && ((tabD.grupos || []).length || chaveDe(tabD, o.tab))) : tabDeTime().length + confrontos().length > 0);
     const abasAgora = () => {
       const l = ABAS.slice();
       if (temTab()) l.splice(2, 0, ["tab", "Tabela"]);
@@ -8925,6 +9012,7 @@ async function confirmaLink(auth) {
           const nm = ligaNome(sl);
           return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver ${escapeHtml(nm)}">${compLogo(compRowOf(sl), 22)}<b>${escapeHtml(nm)}${g.nome ? ` <span class="mut">| ${escapeHtml(g.nome)}</span>` : ""}${pode && !ok && mando !== "geral" ? ' <span class="mut">| Geral</span>' : ""}</b></button></div>${tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, dest: [o.tabTime], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(sl)}">Ver tabela completa${icon("right", 15)}</button>`;
         })
+        .concat(confrontos().map(({ sl, fase, js }) => `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(sl)}" aria-label="Ver ${escapeHtml(ligaNome(sl))}">${compLogo(compRowOf(sl), 22)}<b>${escapeHtml(ligaNome(sl))}</b></button></div><div class="cffs">${escapeHtml(fase)}</div><div class="aglist jgl">${js.map(j => jogoRow(j, false, pernaTxt(j), true)).join("")}</div>`))
         .map(x => `<div>${x}</div>`)
         .join("") + "</div>";
     };
@@ -9093,7 +9181,7 @@ async function confirmaLink(auth) {
         }).join("")}</div>` : `<div class="empty">${sel ? "Nenhuma seleção" : "Nenhum time"}${emAno()}.</div>`);
       }
       else if (podeLista) {
-        const l = mando === "geral" ? list : list.filter(j => jogoMando(j) && (j.mandante_id === o.tabTime) === (mando === "casa"));
+        const l = mando === "geral" ? list : list.filter(j => !PERIODICAS[j.slug] && !/^Final$/.test(faseNome(j.fase) || "") && (j.mandante_id === o.tabTime) === (mando === "casa"));
         if (aba === "res") l.slice(0, 6).forEach(j => preSummary(j.id));
         box.ctrlHtml = null;
         remenda(box, l.length ? compBlocks(l, j => jogoRow(j, false, "", true)) : `<div class="empty">${aba === "prox" ? "Nenhum próximo jogo" : "Nenhum resultado"} ${mando === "casa" ? "em casa" : "fora de casa"}${emAno()}.</div>`);
@@ -9911,15 +9999,17 @@ async function confirmaLink(auth) {
       const tags = (state.tags || []).length
         ? `<div class="agtags"><button class="tf${!agTag ? " on" : ""}" type="button" data-tag="">Todas</button>${state.tags.map(t => `<button class="tf${agTag === t.id ? " on" : ""}" type="button" data-tag="${t.id}"${kst(t)}><i></i>${escapeHtml(t.name)}</button>`).join("")}<button class="tf${agTag === "_" ? " on" : ""}" type="button" data-tag="_" style="--k:var(--zero)"><i></i>Sem tag</button></div>`
         : "";
-      const today = dayRows(all, agDay);
+      const today = dayRows(all, agDay),
+        cols = el.querySelector(".agcols"),
+        larg = cols ? cols.clientWidth : el.clientWidth - (D ? 140 : 82);
       let body;
       if (agView === "lista") {
         const ds = days.filter(d => all.some(r => r.date === d));
         body = ds.length
-          ? agCompBlocks(ds.flatMap(d => dayRows(all, d)))
+          ? ds.map(d => `<div class="jgdiv agdiv" role="separator" data-dia="${d}"><span>${dayLabel(d)}</span></div>${agCompBlocks(dayRows(all, d))}`).join("")
           : `<div class="empty">Nenhuma partida nesta semana.</div>`;
-      } else if (agView === "semana") body = gridHtml(days, all, D ? 72 : 56, { mode: "short", split: D ? 2 : 1, compact: !D, splitMini: true, small: true });
-      else body = today.length ? gridHtml([agDay], all, 76, { mode: "full", split: D ? 3 : 2, compact: false, big: D, groupH: D ? 150 : 0 }) : `<div class="empty">Nenhuma partida neste dia.</div>`;
+      } else if (agView === "semana") body = gridHtml(days, all, 76, larg / 7 - 4, 46);
+      else body = today.length ? gridHtml([agDay], all, 76, larg, D ? 128 : 72) : `<div class="empty">Nenhuma partida neste dia.</div>`;
       const VW = D ? [["semana", "Semana"], ["dia", "Dia"], ["lista", "Lista"]] : [["dia", "Dia"], ["lista", "Lista"]];
       const seg = `<div class="seg3${D ? "" : " seg2"}" role="tablist"><span class="k3"></span>${VW.map(v => `<button type="button" data-v="${v[0]}" class="${agView === v[0] ? "on" : ""}">${v[1]}</button>`).join("")}</div>`;
       const put = () => (digitando() ? poeHtml : remenda)(el, `
@@ -9944,6 +10034,7 @@ async function confirmaLink(auth) {
           put
         );
       else MV.run(el, { c: ".agweek .agd b", cid: x => x.parentElement.dataset.day }, put);
+      encaixaAgenda(el);
       byId("an-s").onclick = () => {
         buscaFx = true;
         agSearchOpen = !agSearchOpen;
@@ -9978,12 +10069,6 @@ async function confirmaLink(auth) {
         if (c("[data-tag]", x => ((agTag = agTag === x.dataset.tag ? "" : x.dataset.tag), renderAnalises()))) return;
         if (c("[data-send]", x => toggleSend(x.dataset.send))) return;
         if (c("[data-cmp]", x => openCompJogos(x.dataset.cmp))) return;
-        const pr = t.closest(".agk.grpk .pr[data-id]");
-        if (pr && !t.closest(".agk.grpk.mini")) {
-          const r = state.analyses.find(y => y.id === pr.dataset.id);
-          if (r) openAn(r);
-          return;
-        }
         if (c("[data-g]", x => openGroup(x.dataset.g.split(",")))) return;
         c("[data-id]", x => {
           const r = state.analyses.find(y => y.id === x.dataset.id);
@@ -10027,6 +10112,14 @@ async function confirmaLink(auth) {
     renderTabs();
   }
 
+  let agLarg = 0;
+  addEventListener("resize", () => {
+    const el = byId("view-analises");
+    if (currentTab !== "analises" || !el || el.clientWidth === agLarg) return;
+    agLarg = el.clientWidth;
+    semDedo(renderAnalises, "agenda");
+  });
+
   function toggleSend(id) {
     goEntrada(state.analyses.find(x => x.id === id));
   }
@@ -10034,7 +10127,10 @@ async function confirmaLink(auth) {
   function openGroup(ids) {
     const rows = ids.map(i => state.analyses.find(r => r.id === i)).filter(Boolean);
     if (!rows.length) return;
-    const sh = openSheet([horaRow(rows[0], hhmm(minOf(rows[0].hora))), `${rows.length} jogos`].filter(Boolean).join(" | "), `<div class="aglist insheet">${rows.map(r => listRow(r)).join("")}</div>`);
+    const hs = [...new Set(rows.map(r => horaRow(r, hhmm(minOf(r.hora)))))];
+    const sh = openSheet([hs.length > 1 ? `${hs[0]} a ${hs[hs.length - 1]}` : hs[0], `${rows.length} jogos`].filter(Boolean).join(" | "), `<div class="aglist insheet">${rows.map(r => listRow(r)).join("")}</div>`);
+    sh.classList.add("pop", "ios");
+    puxaFecha(sh);
     sh.querySelector(".aglist").addEventListener("click", e => {
       if (e.target.closest("a.sofa")) return;
       const sd = e.target.closest("[data-send]");
@@ -11995,7 +12091,6 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     const srow = (id, ic, t, sub, val, red) =>
       `<button class="row" type="button" id="${id}"${red ? ' style="color:var(--neg)"' : ""}><span class="sic">${icon(ic, 22)}</span><span class="grow"><span class="rt">${t}</span>${sub ? `<span class="rs" style="margin-top:3px">${sub}</span>` : ""}</span>${val !== "" && val !== undefined ? `<span class="mut" style="font-weight:500">${val}</span>` : ""}${red ? "" : `<span class="chev">${icon("right", 20)}</span>`}</button>`;
     const put = () => (el.innerHTML = `
- <div class="top"><h1 class="ttl">Ajustes</h1></div>
  ${precisaEntrar ? `<div class="card grp cfin">${srow("cfg-in", "in", "Entrar de novo", "Para voltar a salvar na nuvem", "")}</div>` : ""}
  <div class="phead"><button class="pme" type="button" id="cfg-me" aria-label="Editar perfil">${avatarHtml()}<span class="grow"><span class="pname" style="display:block">${escapeHtml(profName())}</span>${currentUser && currentUser.email ? `<span class="mut" style="display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere">${escapeHtml(currentUser.email)}</span>` : ""}</span><span class="chev">${icon("right", 20)}</span></button></div>
  <div class="card grp"><div class="row cfrow"><span class="sic">${icon("moon", 22)}</span><span class="grow"><span class="rt">Tema</span></span><div class="seg3 thseg" style="--i:${["system", "light", "dark"].indexOf(mode)}"><span class="k3" style="--i:${["system", "light", "dark"].indexOf(mode)}"></span>${["system", "light", "dark"].map(m => `<button type="button" data-th="${m}" class="${m === mode ? "on" : ""}">${m === "system" ? "Sistema" : THEME_LBL[m]}</button>`).join("")}</div></div>
