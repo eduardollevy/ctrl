@@ -7761,7 +7761,11 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .pxjg{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 0;min-width:0;max-width:112px}
 .pxjg>b{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:13px;font-weight:700;background:var(--tc);color:var(--tn)}
 .pxjg em{min-height:26px;font-style:normal;font-size:11px;font-weight:500;line-height:13px;max-width:100%;text-align:center;overflow-wrap:anywhere}
-.pxjg .pxm{position:absolute;left:calc(50% + 10px);top:-1px;padding:1px 3px;border-radius:9px;background:var(--bg);gap:2px;z-index:2}
+.pxmk{position:absolute;left:0;right:calc(18px - 50%);top:-5px;display:flex;z-index:2;pointer-events:none}
+.pxjg:last-child .pxmk{right:-4px}
+.pxmk::before{content:"";flex:0 1 calc(100%/3 + 16px)}
+.pxjg:last-child .pxmk::before{flex-basis:calc(50% + 8px)}
+.pxjg .pxm{height:13px;line-height:13px;padding:1px 3px;border-radius:9px;background:var(--bg);gap:2px;white-space:nowrap}
 .pxm{display:inline-flex;align-items:center;gap:4px;flex:none}
 .pxm i{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-size:11px;font-weight:600}
 .pxc{width:8px;height:11px;border-radius:2px;background:var(--card)}.pxc.v{background:var(--negf)}
@@ -7807,8 +7811,6 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .pxrv .pxu li em{flex:0 1 auto}
 .icb{flex:none;display:inline-block;vertical-align:-3px}
 .jdgs .icb{margin-right:7px}
-.pxjg .pxm.t3{flex-wrap:wrap;justify-content:center;width:31px;row-gap:1px;padding:1px 2px}
-@media (max-width:400px){.pxjg .pxm.t3{left:calc(50% + 8px)}}
 .pxtl{display:flex;flex-wrap:wrap;gap:8px}
 .jtg.fw{grid-column:1/-1}
 :root #layer .full.two.inb .fc .fk,.bk .card .lbl,.tiles .card .lbl{font-size:12.5px;font-weight:400;color:var(--muted)}

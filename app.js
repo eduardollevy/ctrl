@@ -7844,7 +7844,7 @@ async function confirmaLink(auth) {
       },
       bola = (p, m, por) => {
         const k = marcas(m, p);
-        return `<span class="pxjg"><b class="num">${escapeHtml(p.num)}</b>${k.split("<i").length > 3 ? k.replace("pxm", "pxm t3") : k}<em>${nomeCampo(p.n, por)}</em></span>`;
+        return `<span class="pxjg"><b class="num">${escapeHtml(p.num)}</b>${k && `<span class="pxmk">${k}</span>`}<em>${nomeCampo(p.n, por)}</em></span>`;
       },
       meio = (e, l, m, c) => `<div class="pxt ${l}" style="--tc:#${c[0]};--tn:#${c[1]}">${(l === "a" ? e.a.linhas.slice().reverse() : e.h.linhas).map(q => `<div class="pxl">${(l === "h" ? q.slice().reverse() : q).map(p => bola(p, m, q.length)).join("")}</div>`).join("")}</div>`,
       escudos = (j, k, cur) => `<div class="seg3 seg2 pxsg" role="tablist" style="--i:${cur === "h" ? 0 : 1}"><span class="k3" style="--i:${cur === "h" ? 0 : 1}"></span>${ambos(l => `<button type="button" role="tab" aria-selected="${l === cur}" data-px="${k}:${l}" class="${l === cur ? "on" : ""}" aria-label="${escapeHtml(nomeT(j, l))}" title="${escapeHtml(nomeT(j, l))}">${cr(j, l)}</button>`).join("")}</div>`,
