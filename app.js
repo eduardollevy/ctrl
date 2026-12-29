@@ -7093,6 +7093,16 @@ async function confirmaLink(auth) {
     });
   }
 
+  const FAVH = `<div class="jgh jgfh"><span class="jgfav">${STAR(true)}</span><b>Favoritos</b></div>`;
+  function favNoTopo(hs, blocos, corpo, corte) {
+    const isFavT = favTeamCheck(),
+      ft = hs.filter(j => isFavT(j) || !!starredOf(j.id)),
+      rest = hs.filter(j => !ft.includes(j));
+    if (!ft.length) return corpo(hs);
+    const k = corte ? Math.max(0, corte(ft)) : 0;
+    return FAVH + blocos(ft.slice(k).concat(ft.slice(0, k))) + (rest.length ? `<div class="jgdiv" role="separator"><span>Outros jogos</span></div>${corpo(rest)}` : "");
+  }
+
   function liveTxt() {
     const cov = coveredSlugs(),
       n = JOGOS.filter(j => cov.includes(j.slug) && jst(j).state === "in").length;
@@ -7130,12 +7140,16 @@ async function confirmaLink(auth) {
     let list = mode === "live" ? JOGOS.filter(j => cov.includes(j.slug) && jst(j).state === "in") : JOGOS.filter(j => j.data === day && cov.includes(j.slug));
     if (!list.length) return `<div class="empty">${mode === "live" ? "Nenhum jogo ao vivo agora." : pastBusy ? "Carregando jogos..." : JOGOS.length ? "Nenhum jogo neste dia." : jogosLoading ? "Carregando jogos..." : "Nenhum jogo encontrado."}</div>`;
     if (mode === "hora") {
-      const hs = horaSort(list);
-      const blocos = js => compBlocks(js, rowFn);
-      let k = rowFn === jogoRow && day === todayIso() ? hs.findIndex(j => jst(j).state === "in") : -1;
-      if (k < 0 && rowFn === jogoRow && day === todayIso()) k = hs.findIndex(j => jst(j).state !== "post");
-      if (k <= 0) return blocos(hs);
-      return `${blocos(hs.slice(k))}<div class="jgfimh">Encerrados</div><div class="jgold">${blocos(hs.slice(0, k))}</div>`;
+      const blocos = js => compBlocks(js, rowFn),
+        corte = js => {
+          if (rowFn !== jogoRow || day !== todayIso()) return -1;
+          const k = js.findIndex(j => jst(j).state === "in");
+          return k < 0 ? js.findIndex(j => jst(j).state !== "post") : k;
+        };
+      return favNoTopo(horaSort(list), blocos, js => {
+        const k = corte(js);
+        return k <= 0 ? blocos(js) : `${blocos(js.slice(k))}<div class="jgfimh">Encerrados</div><div class="jgold">${blocos(js.slice(0, k))}</div>`;
+      }, corte);
     }
     const favC = state.favComps || [];
     const isFavT = favTeamCheck();
@@ -7157,7 +7171,7 @@ async function confirmaLink(auth) {
     let h = "";
     if (ft.length) {
       const fs = [...new Set(ft.map(j => j.slug))].sort((a, b) => (favC.includes(b) ? 1 : 0) - (favC.includes(a) ? 1 : 0) || compCmp(a, b));
-      h += `<div class="jgh jgfh"><span class="jgfav">${STAR(true)}</span><b>Favoritos</b></div>` + fs.map(sl => grp(sl, nome(sl), ft.filter(j => j.slug === sl))).join("");
+      h += FAVH + fs.map(sl => grp(sl, nome(sl), ft.filter(j => j.slug === sl))).join("");
       if (favS.length) h += `<div class="jgdiv" role="separator"><span>Competições favoritas</span></div>`;
     }
     h += favS.map(sl => grp(sl, nome(sl), list.filter(j => j.slug === sl))).join("");
@@ -9745,7 +9759,10 @@ async function confirmaLink(auth) {
     const seg = `<div class="seg3 seg2 tvseg" role="tablist" style="--i:${mi}"><span class="k3" style="--i:${mi}"></span><button type="button" data-tvm="hora" class="${mi ? "" : "on"}">Horário</button><button type="button" data-tvm="canal" class="${mi ? "on" : ""}">Canal</button></div>`;
     let body;
     if (!list.length) body = `<div class="empty">${jogosLoading || !JOGOS.length ? "Carregando programação..." : "Nenhum jogo com transmissão neste dia."}</div>`;
-    else if (tvMode === "hora") body = compBlocks(list, j => jogoRow(j, false, `<span class="tvln">${icon("tv", 13)}<span>${escapeHtml(tvTexto(TV[j.id]))}</span></span>`));
+    else if (tvMode === "hora") {
+      const blocos = js => compBlocks(js, j => jogoRow(j, false, `<span class="tvln">${icon("tv", 13)}<span>${escapeHtml(tvTexto(TV[j.id]))}</span></span>`));
+      body = favNoTopo(list, blocos, blocos);
+    }
     else {
       // Mesmo canal escrito de jeitos diferentes (maiúscula, acento, espaço) fica num grupo só;
       // o nome mostrado é o jeito mais comum. Um jogo entra uma vez só em cada canal.

@@ -7876,6 +7876,7 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .ljf .tba{position:static;display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:48px;row-gap:18px;padding-top:0;margin-top:22px}
 .ljf .tba .tbdes{margin-top:0}
 }
+@media (min-width:900px) and (max-width:1180px){.tbtm{grid-template-columns:minmax(0,1fr)}.ljf .ljl>.tbtm>:nth-child(2)>:first-child{margin-top:22px}}
 .hab{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .55s var(--out),opacity .35s ease,visibility 0s .55s}
 .hab.on{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .55s var(--out),opacity .4s ease .08s,visibility 0s}
 .hab>div{min-height:0;overflow:hidden}
