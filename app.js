@@ -7460,7 +7460,7 @@ async function confirmaLink(auth) {
 
   // ===== Card da partida: placar, gols, estádio e últimos jogos (ESPN) =====
   function tabJogoOk(j) {
-    return TAB_OPT.card && j && j.slug && !MATA.test(faseNome(j.fase) || "");
+    return TAB_OPT.card && j && j.slug && !/final|semi|quarta|oitava|playoff|play-off|avos|repescagem|eliminat|decis|mata/i.test(faseNome(j.fase) || "");
   }
 
   function tabJogoHtml(j) {
@@ -8489,76 +8489,6 @@ async function confirmaLink(auth) {
     return { grupos: gs, vivo };
   }
 
-  const MANDO_TAB = [["geral", "Geral"], ["casa", "Mandante"], ["fora", "Visitante"]],
-    TABJ = {},
-    MATA = /final|semi|quarta|oitava|playoff|play-off|avos|repescagem|eliminat|decis|mata/i,
-    CORRIDOS = new Set(["bel.1", "bra.1", "eng.1", "esp.1", "fra.1", "ger.1", "ger.2", "ita.1", "jpn.1", "ksa.1", "por.1", "tur.1"]);
-  function jogosTabela(sl, ano) {
-    const k = sl + "|" + ano,
-      c = TABJ[k];
-    if (!supabase || !CORRIDOS.has(sl) || (c && (c.p || Date.now() - c.t < 600000))) return (c && c.p) || Promise.resolve();
-    const n = (TABJ[k] = { l: c ? c.l : null, t: Date.now(), p: null }),
-      dupla = temporadaDupla(sl);
-    return (n.p = withTimeout(supabase.from("jogos").select("id,slug,data,inicio,mandante_id,visitante_id,gols_m,gols_v,fase,status").eq("slug", sl).gte("data", ano + (dupla ? "-07-01" : "-01-01")).lte("data", (dupla ? ano + 1 : ano) + (dupla ? "-06-30" : "-12-31")).not("gols_m", "is", null).order("inicio", { ascending: true }).range(0, 999), 15000)
-      .then(r => {
-        if (r.error || !r.data) throw r.error;
-        n.l = r.data;
-      })
-      .catch(() => (n.t = 0))
-      .finally(() => (n.p = null)));
-  }
-
-  function mandoTabela(grupos, sl, ano, lado) {
-    const c = TABJ[sl + "|" + ano];
-    if (!c || !c.l || !CORRIDOS.has(sl) || grupos.length !== 1) return null;
-    const vivos = new Map(JOGOS.filter(j => j.slug === sl && tabAno(j) === ano).map(j => [j.id, j])),
-      js = [...new Map(c.l.concat([...vivos.values()]).map(j => [j.id, vivos.get(j.id) || j])).values()]
-        .filter(j => !MATA.test(faseNome(j.fase) || ""))
-        .map(j => ({ j, L: jst(j) }))
-        .filter(({ L }) => L.state !== "pre" && L.hs !== "" && L.hs !== undefined && !/POSTPONED|CANCEL|ABANDONED|SUSPENDED/i.test(L.nm || "")),
-      recente = addDays(todayIso(), -1),
-      n = {},
-      novo = {};
-    js.forEach(({ j, L }) => [j.mandante_id, j.visitante_id].forEach(id => {
-      if (L.state === "post") n[id] = (n[id] || 0) + 1;
-      if (j.data >= recente) novo[id] = 1;
-    }));
-    const base = grupos.flatMap(g => g.linhas);
-    if (!js.length || base.some(l => !novo[l.id] && (n[l.id] || 0) !== l.j)) return null;
-    if (lado === "geral") return { grupos };
-    const vivo = {},
-      crit = desempateDe(sl).map(x => ({ "Vitórias": l => l.v, "Saldo de gols": l => l.gp - l.gc, "Gols marcados": l => l.gp })[x]).filter(Boolean);
-    return {
-      vivo,
-      grupos: grupos.map(g => {
-        const linhas = g.linhas.map(l => {
-          const r = { id: l.id, n: l.n, ger: l.pos, j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0, pts: 0, z: 0, zt: "" };
-          js.forEach(({ j, L }) => {
-            if ((lado === "casa" ? j.mandante_id : j.visitante_id) !== l.id) return;
-            const [f, s] = (lado === "casa" ? [L.hs, L.as] : [L.as, L.hs]).map(x => Number(x) || 0);
-            r.j++;
-            r.gp += f;
-            r.gc += s;
-            r[f > s ? "v" : f === s ? "e" : "d"]++;
-            r.pts += f > s ? 3 : f === s ? 1 : 0;
-            if (L.state === "in") vivo[l.id] = { g: f + "-" + s, j: j.id, r: f > s ? "w" : f < s ? "l" : "d" };
-          });
-          return r;
-        });
-        linhas.sort((a, b) => b.pts - a.pts || crit.reduce((q, f) => q || f(b) - f(a), 0) || a.ger - b.ger);
-        linhas.forEach((l, i) => (l.pos = i + 1));
-        return { nome: g.nome, linhas };
-      })
-    };
-  }
-
-  function tabelaPor(grupos, sl, ano, mando) {
-    return (mando !== "geral" && mandoTabela(grupos, sl, ano, mando)) || tabelaViva(grupos, sl);
-  }
-  const mandoOk = (t, sl, ano) => !!mandoTabela(t.grupos || [], sl, ano, "geral"),
-    mandoIx = v => MANDO_TAB.findIndex(x => x[0] === v),
-    mandoSeg = v => `<div class="seg3" role="tablist" style="--i:${mandoIx(v)}"><span class="k3" style="--i:${mandoIx(v)}"></span>${MANDO_TAB.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-md="${x[0]}" class="${x[0] === v ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
-
   const sgTxt = n => (n > 0 ? "+" + n : String(n));
 
   function tabelaHtml(grupos, o) {
@@ -8591,7 +8521,7 @@ async function confirmaLink(auth) {
     const corpo = grupos.map(g => (grupos.length > 1 && !o.trecho ? `<div>${bloco(g)}</div>` : bloco(g))).join("");
     if (!corpo) return "";
     const leg = legenda.size && !o.trecho ? `<div class="tbleg">${[...legenda].sort((a, b) => a[1] - b[1]).map(([t, z]) => `<span><i class="z${z}"></i>${escapeHtml(t)}</span>`).join("")}</div>` : "";
-    const des = TAB_OPT.desempate && !o.trecho && o.sl && !o.mando ? `<div class="tbdes"><b>Critérios de desempate</b><div class="tbdl">${desempateDe(o.sl).map((c, i) => `<span><i class="num">${i + 1}</i>${escapeHtml(c)}</span>`).join("")}</div></div>` : "";
+    const des = TAB_OPT.desempate && !o.trecho && o.sl ? `<div class="tbdes"><b>Critérios de desempate</b><div class="tbdl">${desempateDe(o.sl).map((c, i) => `<span><i class="num">${i + 1}</i>${escapeHtml(c)}</span>`).join("")}</div></div>` : "";
     if (o.trecho) return corpo;
     const peq = grupos.length > 1 && grupos.every(g => g.linhas.length <= 6);
     return `<div class="tbw"><div class="tbm${peq ? " tbg2" : ""}">${corpo}</div>${leg || des ? `<div class="tba">${leg}${des}</div>` : ""}</div>`;
@@ -8703,6 +8633,8 @@ async function confirmaLink(auth) {
     return `<div class="ck" style="--cols:${ch.rod.length}">${cab}<div class="ckr">${ch.raizes.map(no).join("")}</div></div>`;
   }
 
+  const CORRIDOS = new Set(["bel.1", "bra.1", "eng.1", "esp.1", "fra.1", "ger.1", "ger.2", "ita.1", "jpn.1", "ksa.1", "por.1", "tur.1"]);
+
   function chaveDe(t, sl) {
     if (!t || !t.mes || CORRIDOS.has(sl)) return null;
     const evs = Object.values(t.mes).flat();
@@ -8712,9 +8644,7 @@ async function confirmaLink(auth) {
   const TAB_VIVAS = new Set();
 
   function openListaJogos(o) {
-    let vista = "s",
-      mando = "geral",
-      grupo = null;
+    let vista = "s";
     const Y = Number(todayIso().slice(0, 4)),
       M = Number(todayIso().slice(5, 7));
     const dupla = !!o.dupla;
@@ -8752,14 +8682,13 @@ async function confirmaLink(auth) {
     };
     const tabHtml = () => {
       if (o.tab) {
-        const md = mandoOk(tabD, o.tab, ano) ? mando : "geral",
-          gr = tabelaPor(tabD.grupos || [], o.tab, ano, md);
+        const gr = tabelaViva(tabD.grupos || [], o.tab);
         const ch = chaveDe(tabD, o.tab);
         const subs = [gr.grupos.length ? ["cl", "Classificação"] : null, ch ? ["ck", "Mata-mata"] : null].filter(Boolean);
         if (!subs.some(x => x[0] === tabSub)) tabSub = subs[0][0];
         const fav = (state.teams || []).filter(t => isFavTeam(t.name, t.eid)).map(t => String(t.eid));
         const chips = subs.length > 1 ? `<div class="tbbar"><div class="pjd tbsub">${subs.map(x => `<button class="tf${tabSub === x[0] ? " on" : ""}" type="button" data-tbs="${x[0]}">${x[1]}</button>`).join("")}</div></div>` : "";
-        return chips + (tabSub === "cl" ? tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, sl: o.tab, dest: fav, mando: md !== "geral" }) : chaveHtml(ch, sel));
+        return chips + (tabSub === "cl" ? tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, sl: o.tab, dest: fav }) : chaveHtml(ch, sel));
       }
       return `<div class="tbtm">` + tabDeTime()
         .map(({ sl, g }) => {
@@ -8772,8 +8701,7 @@ async function confirmaLink(auth) {
     };
     const pegaTab = y => {
       if (o.tab) {
-        const r = tabelaDe(o.tab, y, dupla),
-          jt = jogosTabela(o.tab, y);
+        const r = tabelaDe(o.tab, y, dupla);
         tabD = r.agora;
         r.depois.then(t => {
           if (t && y === ano) {
@@ -8781,7 +8709,7 @@ async function confirmaLink(auth) {
             draw();
           }
         });
-        return Promise.all([r.agora ? null : r.depois, jt]);
+        return r.agora ? Promise.resolve() : r.depois;
       }
       if (!o.tabTime || !TAB_OPT.time) return Promise.resolve();
       return (cache[y] ? Promise.resolve(cache[y]) : pega(y)).then(rs => {
@@ -8872,23 +8800,7 @@ async function confirmaLink(auth) {
       if (aba === "tab" && rows && tabPronto && !temTab()) aba = "prox";
       const abasH = !rows || !tabPronto ? "" : abasAgora().map(x => `<button class="tf${aba === x[0] ? " on" : ""}" type="button" data-lt="${x[0]}">${x[1]}</button>`).join("");
       const abas = el.querySelector(".ljt");
-      const comGrupo = !!(rows && tabPronto && aba === "tab" && o.tab && tabD && mandoOk(tabD, o.tab, ano));
-      if (abas.ctrlAbas !== abasH) {
-        MV.slide(abas, ".tf.on", () => {
-          abas.innerHTML = abasH;
-          if (grupo && comGrupo) abas.append(grupo);
-        });
-        abas.ctrlAbas = abasH;
-      }
-      if (comGrupo && !grupo) {
-        grupo = document.createElement("div");
-        grupo.className = "tbgrp";
-        abas.append(grupo);
-      } else if (!comGrupo && grupo) {
-        grupo.remove();
-        grupo = null;
-      }
-      if (grupo) remenda(grupo, mandoSeg(mando));
+      if (abas.innerHTML !== abasH) MV.slide(abas, ".tf.on", () => (abas.innerHTML = abasH));
       const list = aba === "prox" ? fut : pas;
       const box = el.querySelector(".ljl");
       const vivaAntes = TAB_VIVAS.has(el);
@@ -9085,20 +8997,6 @@ async function confirmaLink(auth) {
         colFx = true;
         vista = tbv.dataset.tbv;
         return draw();
-      }
-      const md = e.target.closest("[data-md]");
-      if (md) {
-        const v = md.dataset.md,
-          s = mandoIx(v) > mandoIx(mando) ? "sin-r" : "sin-l";
-        if (v === mando) return;
-        mando = v;
-        draw();
-        const t = el.querySelector(".ljl .tbw");
-        if (!t) return;
-        t.classList.remove("sin-r", "sin-l");
-        void t.offsetWidth;
-        t.classList.add(s);
-        return;
       }
       const tbs = e.target.closest("[data-tbs]");
       if (tbs) {

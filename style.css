@@ -7851,18 +7851,6 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .hjb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--text)}
 .hjb em{font-style:normal;font-size:9.5px;font-weight:600;line-height:11px;color:var(--muted)}
 .hjb b{font-size:15px;font-weight:700;line-height:16px}
-.ljf:has(.tbgrp) .ljt{flex-wrap:wrap;row-gap:6px;overflow:visible}
-.tbgrp{flex:none;margin-left:auto;animation:tbgin .4s var(--out) both}
-.tbgrp .seg3{height:30px;padding:2px;margin:0;border-radius:9px;background:var(--s2);box-shadow:none}
-.tbgrp .seg3 button{height:26px;min-height:0;padding:0 11px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
-.tbgrp .seg3 button.on{color:var(--text)}
-@keyframes tbgin{from{opacity:0;transform:translateY(-6px)}}
-@media (max-width:899px){
-.tbgrp{flex:0 0 100%;margin:14px 0 -12.6px}
-.tbgrp .seg3{width:100%}
-}
-@media (min-width:900px){.ljf:has(.ljl .tbw):not(:has(.tbg2)) .tbgrp{margin-right:308px}}
-@media (min-width:900px) and (max-width:1080px){.tbgrp{margin-top:14px;margin-bottom:-18.8px}}
 .hab{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .55s var(--out),opacity .35s ease,visibility 0s .55s}
 .hab.on{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .55s var(--out),opacity .4s ease .08s,visibility 0s}
 .hab>div{min-height:0;overflow:hidden}
@@ -7870,7 +7858,7 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .habt svg{transition:transform .45s var(--out)}
 .habt.on svg{transform:rotate(180deg)}
 .pxhi.in{margin-top:0;padding-top:4px}
-@media (prefers-reduced-motion:reduce){.tbgrp{animation:none}.hab,.hab.on,.habt svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.hab,.hab.on,.habt svg{transition:none}}
 .u5 .fk,.nxt .fk{display:block;margin-bottom:4px;font-size:12.5px;color:var(--muted)}
 .u5l{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:center;padding:5px 0}
 .u5g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
