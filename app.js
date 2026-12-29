@@ -7907,7 +7907,7 @@ async function confirmaLink(auth) {
       },
       contraste = (a, b) => (Math.max(luz(a), luz(b)) + 0.05) / (Math.min(luz(a), luz(b)) + 0.05),
       claro = () => document.documentElement.getAttribute("data-theme") === "light";
-    const COR = { 2052: "FFD200,C8102E", 5323: "1D3FBF,B89C5C", 7119: "FFC72C,0A0C0B", 7138: "1F4FBF,D7263D", 9693: "E4002B,6B7280", 15515: "DD0000,FFFFFF", 17689: "1F55D6,E4002B", 17757: "FF8C00,1F4FD6", 17760: "FB5503,1D3FBF", 131375: "E30613,FFD200", 133171: "950948,F2A900", 790: "FE3502,FFFFFF", 7123: "2B45D4,FFD200", 7128: "8754B0,FFFFFF", 7129: "FFE100,1F4FD6", 7135: "FFFFFF,111418", 7525: "1F4FFF,FFFFFF", 7530: "FFE100,111418", 8365: "FFD100,111418", 15107: "E4002B,FFFFFF", 20912: "0079FF,FFFFFF", 21575: "FFFFFF,D71920", 7102: "1450C8,111418", 7115: "B7193F,1F3C88", 7476: "FFE100,111418", 7477: "A5002C,FFFFFF", 21361: "82007D,D4AF37", 817: "FFD800,1F4FD6", 929: "1C4FE0,FFFFFF", 2276: "FFD800,111418", 8346: "FFFFFF,193B67", 22022: "E4002B,FFD200" };
+    const COR = { 5321: "E4002B,FFC72C", 5322: "6B2C91,FF6A13", 5325: "FFD100,0B2265", 5326: "FF7A1A,7A1E3A", 5327: "6CC4F0,0B2265", 5328: "1F3F9F,FFFFFF", 8352: "FFC72C,111418", 11143: "6CABDD,0B2265", 13696: "D50032,111418", 19340: "111418,B8945A", 22344: "3DA9F5,111418", 2052: "FFD200,C8102E", 5323: "1D3FBF,B89C5C", 7119: "FFC72C,0A0C0B", 7138: "1F4FBF,D7263D", 9693: "E4002B,6B7280", 15515: "DD0000,FFFFFF", 17689: "1F55D6,E4002B", 17757: "FF8C00,1F4FD6", 17760: "FB5503,1D3FBF", 131375: "E30613,FFD200", 133171: "950948,F2A900", 790: "FE3502,FFFFFF", 7123: "2B45D4,FFD200", 7128: "8754B0,FFFFFF", 7129: "FFE100,1F4FD6", 7135: "FFFFFF,111418", 7525: "1F4FFF,FFFFFF", 7530: "FFE100,111418", 8365: "FFD100,111418", 15107: "E4002B,FFFFFF", 20912: "0079FF,FFFFFF", 21575: "FFFFFF,D71920", 7102: "1450C8,111418", 7115: "B7193F,1F3C88", 7476: "FFE100,111418", 7477: "A5002C,FFFFFF", 21361: "82007D,D4AF37", 817: "FFD800,1F4FD6", 929: "1C4FE0,FFFFFF", 2276: "FFD800,111418", 8346: "FFFFFF,193B67", 22022: "E4002B,FFD200" };
     function cores(c) {
       const t = claro(),
         fundo = t ? "ffffff" : "0b0c0f",
@@ -10383,7 +10383,8 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     "bra.4": "Brasileirão Série D",
     "bra.copa_do_nordeste": "Copa do Nordeste",
     "gre.1": "Super League",
-    "afc.champions": "AFC Champions League Elite"
+    "afc.champions": "AFC Champions League Elite",
+    "aus.1": "A-League Men"
   };
   ESPN_LEAGUES.forEach(l => SOFA_COMP[l[0]] && (l[1] = SOFA_COMP[l[0]]));
 
@@ -13374,6 +13375,13 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     "SC Heerenveen": "Heerenveen",
     "Rayo Vallecano": "Rayo",
     "Newcastle Jets": "Newcastle J.",
+    "Melbourne City": "Melb. City",
+    "Melbourne Victory": "Melb. Victory",
+    "Western Sydney Wanderers": "WS Wanderers",
+    "Central Coast Mariners": "Central Coast",
+    "Wellington Phoenix": "Wellington",
+    "Adelaide United": "Adelaide",
+    "Brisbane Roar": "Brisbane",
     "Atlético Madrid": "Atl. Madrid",
     "PSV Eindhoven": "PSV",
     "Olympiacos FC": "Olympiacos",
