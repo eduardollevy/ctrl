@@ -7971,11 +7971,13 @@ async function confirmaLink(auth) {
     function ultimos(c) {
       const j = c.j,
         lista = ambos(l => antes(j, l).length).some(Boolean) ? historia(c) : "";
-      return `<div class="pxhi"><div class="pxst u5"><span class="fk">Últimos 5 jogos</span>${ambos(l => {
-        const u = deTime(j, l).slice(0, 5);
+      const cinco = ambos(l => {
+        const u = deTime(j, l).filter(x => anoIni() === 2026 || aVista(x)).slice(0, 5);
         guardaJogos(u);
         return u.length ? `<div class="u5l">${cr(j, l)}<div class="u5g">${cincoHtml(u, idT(j, l))}</div></div>` : "";
-      }).join("")}</div>${lista ? `<button class="tbmais habt${c.hab ? " on" : ""}" type="button" aria-expanded="${c.hab}" data-px="hab:1"><span>${c.hab ? "Fechar histórico" : "Ver histórico"}</span>${icon("down", 16)}</button>${abaixo(c.hab, lista)}` : ""}</div>`;
+      }).join("");
+      if (!cinco && !lista) return "";
+      return `<div class="pxhi">${cinco ? `<div class="pxst u5"><span class="fk">Últimos 5 jogos</span>${cinco}</div>` : ""}${lista ? `<button class="tbmais habt${c.hab ? " on" : ""}" type="button" aria-expanded="${c.hab}" data-px="hab:1"><span>${c.hab ? "Fechar histórico" : "Ver histórico"}</span>${icon("down", 16)}</button>${abaixo(c.hab, lista)}` : ""}</div>`;
     }
     function historia(c) {
       const j = c.j,
