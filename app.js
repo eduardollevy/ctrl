@@ -2671,7 +2671,8 @@ async function confirmaLink(auth) {
           first,
           dx = 0,
           enter = "translateY(8px)",
-          leave = "scale(.97)"
+          leave = "scale(.97)",
+          ease = OUT
         } = o,
         lim = o.max || 400,
         take = (sel, key) => {
@@ -2713,7 +2714,7 @@ async function confirmaLink(auth) {
         now.set(k, { y: q.top, x: q.left, w: q.width, h: q.height });
       });
       const kept = [...A.k.keys()].some(k => B.k.has(k)),
-        wait = A.k.size ? (kept ? ms * 0.15 : 60) : 0;
+        wait = o.wait ?? (A.k.size ? (kept ? ms * 0.15 : 60) : 0);
       let e = 0,
         moved = 0;
       B.k.forEach((el, k) => {
@@ -2735,10 +2736,15 @@ async function confirmaLink(auth) {
           return;
         }
         const x = a.x - b.x,
-          d = a.y - b.y,
+          d = a.y - b.y + (o.mid ? (a.h - b.h) / 2 : 0),
           y = first === k ? Math.max(-innerHeight * 0.7, Math.min(innerHeight * 0.7, d)) : d;
         if (Math.abs(x) + Math.abs(y) < 1) {
           if (a.o < 0.98) an(el, [{ opacity: a.o }, { opacity: 1 }], ms * 0.6);
+          return;
+        }
+        if (o.mid && Math.abs(x) > b.w / 2) {
+          ghost(box, a, [{ opacity: a.o }, { opacity: 0 }], 150);
+          an(el, [{ opacity: 0 }, { opacity: 1 }], ms, OUT, { delay: wait });
           return;
         }
         const far = Math.abs(y) > innerHeight,
@@ -2753,7 +2759,8 @@ async function confirmaLink(auth) {
                 { translate: `${x}px ${y}px`, opacity: a.o },
                 { translate: "0px 0px", opacity: 1 }
               ],
-              ms
+              ms,
+              ease
             );
         if (top && m) m.onfinish = m.oncancel = () => (el.style.zIndex = "");
       });
@@ -2820,6 +2827,49 @@ async function confirmaLink(auth) {
         to.classList.remove("mv-still");
         if (!p.querySelector(".mv-on")) p.classList.remove("mv-iso");
       }, ms);
+      return r;
+    };
+    const rows = (host, sel, id, change, ms, ease) => {
+      if (!ready() || !host.getClientRects().length) return change();
+      const zero = { height: "0px", minHeight: 0, paddingTop: 0, paddingBottom: 0 },
+        list = () => all(host, sel).map(el => ({ el, k: id(el), h: el.offsetHeight })),
+        A = list(),
+        r = change(),
+        B = list(),
+        move = (el, from, to) => {
+          const ov = el.style.overflow;
+          el.style.overflow = "hidden";
+          const a = an(el, [from, to], ms, ease, { fill: "both" });
+          a.onfinish = a.oncancel = () => {
+            a.onfinish = a.oncancel = null;
+            a.cancel();
+            el.style.overflow = ov;
+            if (el.classList.contains("mv-g")) el.remove();
+          };
+        },
+        size = (el, h) => {
+          const c = getComputedStyle(el);
+          return { height: h + "px", minHeight: 0, paddingTop: c.paddingTop, paddingBottom: c.paddingBottom };
+        };
+      B.forEach(b => {
+        const a = A.find(q => q.k === b.k);
+        if (a && Math.abs(a.h - b.h) < 1) return;
+        const to = size(b.el, b.h);
+        move(b.el, a ? { ...to, height: a.h + "px" } : zero, to);
+        if (!a) an(b.el, [{ opacity: 0 }, { opacity: 1 }], ms * 0.6, IO, { delay: ms * 0.4 });
+      });
+      A.forEach((a, i) => {
+        if (B.some(b => b.k === a.k)) return;
+        const prev = B.find(b => b.k === A[i - 1]?.k);
+        if (!prev) return;
+        a.el.removeAttribute("id");
+        a.el.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+        a.el.classList.add("mv-g");
+        a.el.inert = true;
+        prev.el.after(a.el);
+        move(a.el, size(a.el, a.h), zero);
+        an(a.el, [{ opacity: 1 }, { opacity: 0 }], ms * 0.45, IO, { fill: "both" });
+      });
       return r;
     };
     const fold = (el, open, ms = 250, x) => {
@@ -2892,6 +2942,7 @@ async function confirmaLink(auth) {
       size,
       run,
       slide,
+      rows,
       fold,
       text,
       icon,
@@ -3111,6 +3162,9 @@ async function confirmaLink(auth) {
     return !!(state && state.punter);
   }
 
+  const TROCA = { ms: 420, ease: "cubic-bezier(.45,0,.2,1)", wait: 170, enter: "none", leave: "none" };
+  let trocaModo = false;
+
   function syncNav() {
     const want = tabsNow().map(t => t[0]);
     const nav = byId("nav"),
@@ -3119,8 +3173,10 @@ async function confirmaLink(auth) {
     const tem = el => (el ? [...el.querySelectorAll("[data-t]")].map(b => b.dataset.t).join(",") : "");
     if (tem(top) === want.join(",") && tem(nav) === want.filter(t => t !== "tv").join(",")) return;
     if (top) top.innerHTML = `<span class="ind" id="topInd"></span>${tabsNow().map(t => `<button class="it" data-t="${t[0]}" type="button">${t[1]}</button>`).join("")}`;
-    if (nav) nav.innerHTML = `<span class="nav-ind" id="navInd"></span>${tabsNow().filter(t => t[0] !== "tv").map(t => `<button class="bn" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}`;
-    if (sb) sb.innerHTML = tabsNow().map(t => `<button class="it sbb" data-t="${t[0]}" data-tip="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 22)}<span class="t">${t[1]}</span></button>`).join("");
+    const troca = (host, k, put) => (trocaModo ? MV.run(host, { k, id: x => x.closest("[data-t]").dataset.t, ...TROCA }, put) : put()),
+      cls = t => (t[0] === currentTab ? " on" : "");
+    if (nav) troca(nav, ".bn svg", () => (nav.innerHTML = `<span class="nav-ind" id="navInd"></span>${tabsNow().filter(t => t[0] !== "tv").map(t => `<button class="bn${cls(t)}" data-t="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 25)}</button>`).join("")}`));
+    if (sb) troca(sb, ".it", () => (sb.innerHTML = tabsNow().map(t => `<button class="it sbb${cls(t)}" data-t="${t[0]}" data-tip="${t[0]}" type="button" aria-label="${t[1]}">${icon(t[2], 22)}<span class="t">${t[1]}</span></button>`).join("")));
     indReady = false;
   }
 
@@ -12224,15 +12280,9 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
  ${srow("cfg-fale", "msg", "Fale conosco", "", "")}</div>
 
  <div class="card grp cfout">${srow("cfg-out", "out", "Sair", "", "", true)}</div>`);
-    MV.run(
-      el,
-      {
-        k: ".row, .cfout",
-        id: x => (x.closest(".cfout") ? x.tagName : x.id || x.querySelector(".rt").textContent),
-        h: ".card.grp:has(#cfg-pt)"
-      },
-      put
-    );
+    const idRow = x => x.id || x.querySelector(".rt").textContent;
+    if (trocaModo && !isDesk()) MV.rows(el, ".row", idRow, put, TROCA.ms, TROCA.ease);
+    else MV.run(el, { k: ".pme, .row", id: idRow, box: "#view-config .card.grp:has(#cfg-pt)", mid: true, ...TROCA }, put);
     byId("cfg-me").onclick = openProfile;
     el.querySelector(".thseg").onclick = e => {
       const b = e.target.closest("[data-th]");
@@ -12273,13 +12323,23 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       byId("cfg-met").onclick = openMethods;
     }
     byId("cfg-pt").onclick = e => {
-      const b = e.currentTarget,
-        on = !apostOn();
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-checked", on);
-      state.punter = on;
+      const chave = () => [byId("cfg-pt"), byId("cfg-pt").firstElementChild, byId("navInd"), byId("sbInd")],
+        foto = (x, i) => {
+          const c = getComputedStyle(x);
+          return i === 0 ? { backgroundColor: c.backgroundColor } : i === 1 ? { transform: c.transform } : i === 2 ? { left: c.left, width: c.width } : { top: c.top };
+        },
+        antes = chave().map(foto);
+      state.punter = !apostOn();
       persist();
-      setTimeout(renderTabs, 60);
+      trocaModo = true;
+      renderTabs();
+      trocaModo = false;
+      chave().forEach((x, i) => {
+        x.style.transition = "none";
+        const a = MV.an(x, [antes[i], foto(x, i)], TROCA.ms, TROCA.ease);
+        if (a) a.onfinish = a.oncancel = () => (x.style.transition = "");
+        else x.style.transition = "";
+      });
     };
     byId("cfg-tags").onclick = openTags;
     byId("cfg-fav").onclick = openFavs;
