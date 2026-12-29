@@ -7618,9 +7618,8 @@ async function confirmaLink(auth) {
           r = m > s ? "w" : m < s ? "l" : "d",
           nm = casa ? x.visitante : x.mandante,
           dia = x.data.slice(8, 10) + "/" + x.data.slice(5, 7),
-          tag = aVista(x) ? "button" : "span",
           rot = `${{ w: "Vitória", d: "Empate", l: "Derrota" }[r]}, ${m} a ${s}, ${nm}, ${casa ? "em casa" : "fora de casa"}, ${dia}`;
-        return `<${tag}${tag === "button" ? ` type="button" data-jgo="${escapeHtml(x.id)}"` : ""} class="u5j lv${r}" aria-label="${escapeHtml(rot)}" title="${escapeHtml(nm)} | ${dia}">${jogoCrest(nm, jlogo(casa ? x.visitante_id : x.mandante_id, casa ? x.visitante_logo : x.mandante_logo), casa ? x.visitante_id : x.mandante_id)}<b class="num">${m}-${s}</b></${tag}>`;
+        return `<button type="button" data-jgo="${escapeHtml(x.id)}" class="u5j lv${r}" aria-label="${escapeHtml(rot)}" title="${escapeHtml(nm)} | ${dia}">${jogoCrest(nm, jlogo(casa ? x.visitante_id : x.mandante_id, casa ? x.visitante_logo : x.mandante_logo), casa ? x.visitante_id : x.mandante_id)}<b class="num">${m}-${s}</b></button>`;
       })
       .join("");
   }
@@ -7938,7 +7937,7 @@ async function confirmaLink(auth) {
       recAtual = c => (c.recs.some(r => r[0] === c.rec) ? c.rec : c.recs[0][0]),
       MANDOS = [["todos", "Todos os jogos"], ["casa", "Em casa"], ["fora", "Fora de casa"]],
       deTime = (j, l) => comHoje((HIST[chaveH(j)] || {}).l || [], idT(j, l), j.inicio).filter(x => desde(x.slug, x.data) === desde(x.slug, j.data)),
-      antes = (j, l) => deTime(j, l).filter(x => (j.data < "2027-01-01" ? x.data >= "2026-12-01" : aVista(x)));
+      antes = (j, l) => deTime(j, l).filter(aVista);
     function medias(c) {
       const j = c.j,
         T = { h: deTime(j, "h"), a: deTime(j, "a") };
@@ -7988,7 +7987,7 @@ async function confirmaLink(auth) {
       const j = c.j,
         lista = ambos(l => antes(j, l).length).some(Boolean) ? historia(c) : "";
       const cinco = ambos(l => {
-        const u = D[l].map(g => g.x).filter(x => anoIni() === 2026 || aVista(x)).slice(0, 5);
+        const u = D[l].map(g => g.x).filter(aVista).slice(0, 5);
         guardaJogos(u);
         return u.length ? `<div class="u5l">${cr(j, l)}<div class="u5g">${cincoHtml(u, idT(j, l))}</div></div>` : "";
       }).join("");
