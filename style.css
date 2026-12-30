@@ -7851,6 +7851,7 @@ button.u5j:active,button.nxl:active{opacity:.6}
 @media (min-width:900px){.v-dia .agp{padding:2px 5px}.v-dia .den .cn .agt+.agtm{margin-top:-3px}.v-dia .den .agk{gap:5px}.v-semana .agcols{gap:10px}.v-dia .agk{padding:10px 12px;gap:7px}.v-dia .agk .agtm{font-size:14.5px}.v-dia .agk.cn .crest{--s:24px !important}.v-dia .agk .agt{font-size:13px}}
 .cffs{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;margin:-4px 0 2px 22px;clip-path:inset(0 0 0 14px);font-size:12.5px;line-height:18px;color:var(--muted)}
 .cffs>span::before{content:"|";display:inline-block;width:14px;text-align:center;opacity:.6}
+.cfh:not(.desce) .jghl>b{white-space:nowrap}.cfh.desce .mut,.cfh:not(.desce)+.cffs .cffn{display:none}
 .cfag{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.cfag::before{margin-right:-5px}.cfag b{color:var(--text);font-weight:650}.cfag .crest{--s:15px !important}
 .ovl.ios{z-index:60;background:var(--ov);animation:fade .3s ease}
 .ovl.ios.out{animation:fadeOut .32s ease forwards}

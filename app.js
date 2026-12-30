@@ -7656,7 +7656,7 @@ async function confirmaLink(auth) {
       v = js.find(j => j.perna === 2) || (p[0] === 1 && voltaOf(js[0])),
       a = v && (js.includes(v) || jst(v).state === "post") ? aggOf(v) : null,
       cr = (n, id, lg) => jogoCrest(n, jlogo(id, lg), id);
-    return `<div class="cffs"><span>${escapeHtml(f)}</span><span>${p.length > 1 ? "Ida e volta" : p[0] === 1 ? "Ida" : p[0] === 2 ? "Volta" : "Jogo único"}</span>${a ? `<span class="cfag">Agregado ${cr(v.mandante, v.mandante_id, v.mandante_logo)}<b class="num nw">${escapeHtml(a.h)} - ${escapeHtml(a.a)}</b>${cr(v.visitante, v.visitante_id, v.visitante_logo)}</span>` : ""}</div>`;
+    return `<div class="cffs"><span class="cffn">${escapeHtml(f)}</span><span>${p.length > 1 ? "Ida e volta" : p[0] === 1 ? "Ida" : p[0] === 2 ? "Volta" : "Jogo único"}</span>${a ? `<span class="cfag">Agregado ${cr(v.mandante, v.mandante_id, v.mandante_logo)}<b class="num nw">${escapeHtml(a.h)} - ${escapeHtml(a.a)}</b>${cr(v.visitante, v.visitante_id, v.visitante_logo)}</span>` : ""}</div>`;
   }
 
   function compBlocks(js, rowFn, mata) {
@@ -7669,8 +7669,9 @@ async function confirmaLink(auth) {
     });
     return bl
       .map(b => {
-        const nm = ligaNome(b.sl);
-        return `<div class="jgh"><button class="jghl" type="button" data-cmp="${escapeHtml(b.sl)}" aria-label="Ver jogos de ${escapeHtml(nm)}">${compLogo(compRowOf(b.sl), 22)}<b>${escapeHtml(nm)}</b></button></div>${b.k ? faseLinha(b.js) : ""}<div class="aglist jgl">${b.js.map(x => (rowFn || jogoRow)(x, false)).join("")}</div>`;
+        const nm = ligaNome(b.sl),
+          f = b.k && faseNome(b.js[0].fase).split(" | ").pop();
+        return `<div class="jgh${f ? " cfh" : ""}"><button class="jghl" type="button" data-cmp="${escapeHtml(b.sl)}" aria-label="Ver jogos de ${escapeHtml(nm)}">${compLogo(compRowOf(b.sl), 22)}<b>${escapeHtml(nm)}${f ? ` <span class="mut">| ${escapeHtml(f)}</span>` : ""}</b></button></div>${b.k ? faseLinha(b.js) : ""}<div class="aglist jgl">${b.js.map(x => (rowFn || jogoRow)(x, false)).join("")}</div>`;
       })
       .join("");
   }
@@ -8957,7 +8958,16 @@ async function confirmaLink(auth) {
     return `<div class="tbw"><div class="tbm${peq ? " tbg2" : ""}">${corpo}</div>${leg || des ? `<div class="tba">${leg}${des}</div>` : ""}</div>`;
   }
 
+  function faseCabe(box) {
+    box.querySelectorAll(".cfh").forEach(h => {
+      h.classList.remove("desce");
+      const b = h.querySelector(".jghl > b");
+      h.classList.toggle("desce", b.scrollWidth > b.clientWidth + 1);
+    });
+  }
+
   function grupoCabe(box) {
+    if (box) faseCabe(box);
     const m = box && box.querySelector(".tbg2");
     if (!m) return;
     m.classList.remove("semgl");
