@@ -7185,7 +7185,7 @@ async function confirmaLink(auth) {
       (d.games || []).forEach(g => {
         const x = liga365.m[String(g.id)],
           o = x && LIVE[x.jogo_id],
-          p = [g.homeCompetitor, g.awayCompetitor].map(c => Number(c && c.score));
+          p = [g.homeCompetitor, g.awayCompetitor].map(c => Number((c && c.score) ?? -1));
         if (!o || o.state !== "in" || g.statusGroup !== 3 || p.some(k => !(k >= 0))) return;
         if (x.inv) p.reverse();
         const v = comPlacar(x.jogo_id, "365", Object.assign({}, o, { hs: String(p[0]), as: String(p[1]) }));
