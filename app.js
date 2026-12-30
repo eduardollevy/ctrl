@@ -4869,6 +4869,7 @@ async function confirmaLink(auth) {
         time: LV && LV.time ? LV.time : horaRow(d, d.hora || (an && an.hora) || ""),
         home: d.home,
         away: d.away,
+        gl: LV && LV.gl,
         placar: LV ? LV.placar : "",
         pen: LV ? LV.pen : "",
         rh: LV ? LV.rh : 0,
@@ -5833,7 +5834,7 @@ async function confirmaLink(auth) {
     const h = n(L.hs !== undefined && L.hs !== "" ? L.hs : j.gols_m),
       a = n(L.as !== undefined && L.as !== "" ? L.as : j.gols_v);
     if (L.state === "pre" || h === "" || a === "") return null;
-    return { h, a, lv: L.state === "in", rh: redsHtml(L.hr), ra: redsHtml(L.ar) };
+    return { h, a, gh: golDe(j, "h"), ga: golDe(j, "a"), lv: L.state === "in", rh: redsHtml(L.hr), ra: redsHtml(L.ar) };
   }
 
   function blockHtml(r, nomes, larg) {
@@ -5841,19 +5842,19 @@ async function confirmaLink(auth) {
       lado = k => {
         const h = k === "home";
         const c = crestDe(r, k, 18),
-          g = p ? `<b class="agsc num${p.lv ? " lv" : ""}">${escapeHtml(h ? p.h : p.a)}</b>` : "";
+          g = p ? `<b class="agsc num${p.lv ? " lv" : ""}${(h ? p.gh : p.ga) ? " gol" : ""}">${escapeHtml(h ? p.h : p.a)}</b>` : "";
         return `<span class="agtm">${c}${nomes ? `<span>${escapeHtml(r[k])}</span>` : ""}${p ? (nomes ? (h ? p.rh : p.ra) : "") + g : ""}</span>`;
       },
       tg = tagIcos(r, 13);
-    return `<button class="agk ${nomes ? "cn" : "ce"}" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${horaRow(r, hhmm(minOf(r.hora)))}</span>${lado("home")}${lado("away")}${nomes && r.champ ? `<span class="agc">${escapeHtml(r.champ)}</span>` : ""}${tg ? `<span class="agtg">${tg}</span>` : ""}</button>`;
+    return `<button class="agk ${nomes ? "cn" : "ce"}" type="button" data-id="${r.id}"${kbar(r)}><span class="agt num">${golDe(jogoOfRow(r)) ? golT(larg >= 96 ? jst(jogoOfRow(r)).clock : "", "i") : horaRow(r, hhmm(minOf(r.hora)))}</span>${lado("home")}${lado("away")}${nomes && r.champ ? `<span class="agc">${escapeHtml(r.champ)}</span>` : ""}${tg ? `<span class="agtg">${tg}</span>` : ""}</button>`;
   }
 
   function groupHtml(g, lista) {
     const pares = g.map(r => {
       const p = agView === "semana" ? null : agPlacar(r);
-      return `<span class="cgp" data-id="${r.id}"${kbar(r)}>${lista ? `<b class="num">${horaRow(r, hhmm(minOf(r.hora)))}</b>` : ""}${crestDe(r, "home", 18)}${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${escapeHtml(p.h)}-${escapeHtml(p.a)}</b>` : ""}${crestDe(r, "away", 18)}</span>`;
+      return `<span class="cgp" data-id="${r.id}"${kbar(r)}>${lista ? (golDe(jogoOfRow(r)) ? `<b class="num">${golT("", "i")}</b>` : `<b class="num">${horaRow(r, hhmm(minOf(r.hora)))}</b>`) : ""}${crestDe(r, "home", 18)}${p ? `<b class="agsm num${p.lv ? " lv" : ""}">${par2(p.h, p.a, p.gh, p.ga, "-")}</b>` : ""}${crestDe(r, "away", 18)}</span>`;
     });
-    return `<button class="agk cg${lista ? " cl" : ""}" type="button" data-g="${g.map(r => r.id).join(",")}">${lista ? "" : `<span class="agt num">${horaRow(g[0], hhmm(minOf(g[0].hora)))}<em>${g.length} jogos</em></span>`}<span class="cgs">${pares.join("")}<i class="cgm num"></i></span></button>`;
+    return `<button class="agk cg${lista ? " cl" : ""}" type="button" data-g="${g.map(r => r.id).join(",")}">${lista ? "" : `<span class="agt num">${g.some(r => golDe(jogoOfRow(r))) ? golT("", "i") : horaRow(g[0], hhmm(minOf(g[0].hora)))}<em>${g.length} jogos</em></span>`}<span class="cgs">${pares.join("")}<i class="cgm num"></i></span></button>`;
   }
 
   function pistas(l) {
@@ -5985,7 +5986,7 @@ async function confirmaLink(auth) {
     const win = sc ? winnerOf(j, L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const tm = j ? jogoTime(j) : `<span class="jghr">${escapeHtml(horaRow(r, r.hora || ""))}</span>`;
-    const pl = sc ? `<span class="jgsc agsc num${L.state === "in" ? " lv" : ""}"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : "";
+    const pl = sc ? `<span class="jgsc agsc num${L.state === "in" ? " lv" : ""}"><b class="${win === "a" ? "lo" : ""}${golC(j, "h")}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}${golC(j, "a")}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : "";
     return `<div class="agr${dt ? " agdt" : ""}" data-id="${r.id}"><span class="agrt num">${dt ? tm : escapeHtml(horaRow(r, r.hora || ""))}</span><span class="agrc">${crestDe(r, "home", 24)}${crestDe(r, "away", 24)}</span><span class="agri">${stackTeams(r, sc && L.hr, sc && L.ar)}<b>${escapeHtml(r.home)}${sc ? redsHtml(L.hr) : ""} <i>x</i> ${escapeHtml(r.away)}${sc ? redsHtml(L.ar) : ""}</b></span><span class="agrg">${dt ? pl : ""}${tagsOf(r).length ? `<span class="agti">${tagIcos(r, 16)}</span><span class="agtf">${tagsFull(r, 15)}</span>` : ""}${agResult(r)}</span><span class="agra">${sofaA(r, "ib flat sofa", EXT)}${apostOn() ? `<button class="send${sent ? " on" : ""}" type="button" data-send="${r.id}" aria-label="${sent ? "Abrir entrada" : "Ir para entradas"}">${icon(sent ? "check" : "send", 17)}</button>` : ""}</span></div>`;
   }
 
@@ -6682,6 +6683,16 @@ async function confirmaLink(auth) {
     return parado > 1800000;
   }
 
+  const GOL_MS = 10000;
+  const golDe = (j, l) => {
+    const g = j && (LIVE[j.id] || {}).gt;
+    if (!g) return false;
+    const ok = k => !!g[k] && Date.now() - g[k] < GOL_MS;
+    return l ? ok(l) : ok("h") || ok("a");
+  };
+  const golC = (j, l) => (golDe(j, l) ? " gol" : "");
+  const golT = (t, tag) => `<${tag || "span"} class="golt">GOL</${tag || "span"}>${t ? `<em class="live golm">${escapeHtml(t)}</em>` : ""}`;
+  const par2 = (h, a, gh, ga, sep) => (gh || ga ? `<span class="gn${gh ? " gol" : ""}">${escapeHtml(h)}</span>${sep}<span class="gn${ga ? " gol" : ""}">${escapeHtml(a)}</span>` : `${escapeHtml(h)}${sep}${escapeHtml(a)}`);
   function marcaMudanca(nv, old) {
     const k = ["state", "hs", "as", "hp", "ap", "clock", "nm"];
     nv.ch = old && old.ch && k.every(x => old[x] === nv[x]) ? old.ch : Date.now();
@@ -6689,10 +6700,12 @@ async function confirmaLink(auth) {
       t = min(nv) ? nv.clock : (old && old.clock) || "",
       viu = !!old && old.state !== "post" && nv.state === "in" && !!parseInt(t, 10) && (parseInt(t, 10) || 0) - min(old) <= 2;
     nv.pv = {};
+    nv.gt = Object.assign({}, old && old.gt);
     ["h", "a"].forEach(l => {
       const p = ((old && old.pv && old.pv[l]) || []).slice(),
         d = old ? Number(nv[l + "s"] || 0) - Number(old[l + "s"] || 0) : 0;
-      if (d < 0) p.splice(d);
+      if (d < 0) (p.splice(d), delete nv.gt[l]);
+      if (d > 0 && viu) ((nv.gt[l] = Date.now()), setTimeout(() => semDedo(mostraPlacar, "placar"), GOL_MS + 60));
       for (let i = 0; i < d && viu; i++) p.push(t);
       nv.pv[l] = p;
     });
@@ -7137,6 +7150,7 @@ async function confirmaLink(auth) {
     if (dd && L.state === "pre" && s.k !== "x") return h;
     if (s.k === "x") return `${h}<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
     if (s.k === "ft") return `${h}<span class="jgfim">${s.t}</span>`;
+    if (golDe(j)) return golT(s.t);
     if (s.k === "lv") return `${h}<em class="live">${escapeHtml(s.t)}</em>`;
     return s.t ? `<span class="jghr">${escapeHtml(s.t)}</span>` : "";
   }
@@ -7148,7 +7162,7 @@ async function confirmaLink(auth) {
     const win = sc ? winnerOf(j, L) : "";
     const pen = sc && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "";
     const lg = liga ? `<span class="jglg">${compLogo(compRowOf(j.slug), 14)}<span>${escapeHtml(ligaNome(j.slug))}</span></span>` : "";
-    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo), j.mandante_id)}<em${isTbd(j.mandante) ? ' class="mut"' : ""}>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo), j.visitante_id)}<em${isTbd(j.visitante) ? ' class="mut"' : ""}>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
+    return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo), j.mandante_id)}<em${isTbd(j.mandante) ? ' class="mut"' : ""}>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo), j.visitante_id)}<em${isTbd(j.visitante) ? ' class="mut"' : ""}>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}${golC(j, "h")}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}${golC(j, "a")}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
   }
 
   // Troca só o que mudou em cada linha (minuto, placar), sem redesenhar a tela
@@ -7656,7 +7670,7 @@ async function confirmaLink(auth) {
       v = js.find(j => j.perna === 2) || (p[0] === 1 && voltaOf(js[0])),
       a = v && (js.includes(v) || jst(v).state === "post") ? aggOf(v) : null,
       cr = (n, id, lg) => jogoCrest(n, jlogo(id, lg), id);
-    return `<div class="cffs"><span class="cffn">${escapeHtml(f)}</span><span>${p.length > 1 ? "Ida e volta" : p[0] === 1 ? "Ida" : p[0] === 2 ? "Volta" : "Jogo único"}</span>${a ? `<span class="cfag">Agregado ${cr(v.mandante, v.mandante_id, v.mandante_logo)}<b class="num nw">${escapeHtml(a.h)} - ${escapeHtml(a.a)}</b>${cr(v.visitante, v.visitante_id, v.visitante_logo)}</span>` : ""}</div>`;
+    return `<div class="cffs"><span class="cffn">${escapeHtml(f)}</span><span>${p.length > 1 ? "Ida e volta" : p[0] === 1 ? "Ida" : p[0] === 2 ? "Volta" : "Jogo único"}</span>${a ? `<span class="cfag">Agregado ${cr(v.mandante, v.mandante_id, v.mandante_logo)}<b class="num nw">${par2(a.h, a.a, golDe(v, "h"), golDe(v, "a"), " - ")}</b>${cr(v.visitante, v.visitante_id, v.visitante_logo)}</span>` : ""}</div>`;
   }
 
   function compBlocks(js, rowFn, mata) {
@@ -7692,7 +7706,7 @@ async function confirmaLink(auth) {
     const cr = (n, id, lg) => jogoCrest(n, jlogo(id, lg), id);
     const tem = i && i.gols_m !== null && i.gols_m !== undefined && i.gols_m !== "" && i.gols_v !== null && i.gols_v !== undefined && i.gols_v !== "";
     const ida = tem ? `<button class="lgb lk" type="button" data-jgo="${escapeHtml(i.id)}" aria-label="Ver jogo de ida"><span class="lgt">Jogo de Ida</span><span class="lgs">${cr(i.mandante, i.mandante_id, i.mandante_logo)}<b class="num nw">${escapeHtml(i.gols_m)} - ${escapeHtml(i.gols_v)}</b>${cr(i.visitante, i.visitante_id, i.visitante_logo)}</span></button>` : "";
-    const agr = g ? `<div class="lgb"><span class="lgt">Agregado</span><span class="lgs">${cr(j.mandante, j.mandante_id, j.mandante_logo)}<b class="num nw">${escapeHtml(g.h)} - ${escapeHtml(g.a)}</b>${cr(j.visitante, j.visitante_id, j.visitante_logo)}</span></div>` : "";
+    const agr = g ? `<div class="lgb"><span class="lgt">Agregado</span><span class="lgs">${cr(j.mandante, j.mandante_id, j.mandante_logo)}<b class="num nw">${par2(g.h, g.a, golDe(j, "h"), golDe(j, "a"), " - ")}</b>${cr(j.visitante, j.visitante_id, j.visitante_logo)}</span></div>` : "";
     return ida || agr ? `<div class="lgw">${ida}${agr}</div>` : "";
   }
 
@@ -7720,7 +7734,7 @@ async function confirmaLink(auth) {
     const v = id => ser && ser.competitors && (ser.competitors.find(x => String(x.id) === String(id)) || {}).aggregateScore;
     const sh = v(j.mandante_id),
       sa = v(j.visitante_id),
-      temS = sh !== undefined && sa !== undefined;
+      temS = (sh ?? null) !== null && (sa ?? null) !== null;
     if (L.state === "pre") {
       if (/POSTPONED|CANCEL/i.test(L.nm || "")) return null;
       const ih = n(i && i.gols_v),
@@ -7739,7 +7753,7 @@ async function confirmaLink(auth) {
     const started = L.state !== "pre" && !/POSTPONED|CANCEL/i.test(L.nm || "");
     const tem = started && L.hs !== undefined && L.hs !== "";
     const pen = tem && L.hp !== undefined && L.hp !== "" && L.ap !== undefined && L.ap !== "" ? L.hp + " x " + L.ap : "";
-    return { time: s.t, live: s.k === "lv", placar: tem ? (L.hs || "0") + " x " + (L.as || "0") : "", pen, rh: started ? L.hr || 0 : 0, ra: started ? L.ar || 0 : 0 };
+    return { gl: { h: golDe(j, "h"), a: golDe(j, "a") }, time: s.t, live: s.k === "lv", placar: tem ? (L.hs || "0") + " x " + (L.as || "0") : "", pen, rh: started ? L.hr || 0 : 0, ra: started ? L.ar || 0 : 0 };
   }
 
   // ===== Card da partida: placar, gols, estádio e últimos jogos (ESPN) =====
@@ -8322,7 +8336,7 @@ async function confirmaLink(auth) {
       if (!el.isConnected) return;
       const L = jst(j);
       const hi = gameHeadInfo(j, L);
-      const head = evHead({ date: j.data, kick: horaDe(j), time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra, extra: seguro(() => legsHtml(j, S)) });
+      const head = evHead({ date: j.data, kick: horaDe(j), time: hi.time, home: j.mandante, away: j.visitante, hid: j.mandante_id, aid: j.visitante_id, links: true, champ: ligaNome(j.slug), slug: j.slug, fase: faseTxt(j), gl: hi.gl, placar: hi.placar, pen: hi.pen, rh: hi.rh, ra: hi.ra, extra: seguro(() => legsHtml(j, S)) });
       const v = venueDb(j) || (S && S.gameInfo && S.gameInfo.venue) || VENUES[j.id];
       const st = starredOf(j.id);
       const tb = el.querySelector(".jdtop");
@@ -8821,8 +8835,8 @@ async function confirmaLink(auth) {
         } else l.d++;
       });
       const r = (x, y) => (x > y ? "w" : x < y ? "l" : "d");
-      if (h) vivo[h.id] = { g: hs + "-" + as, j: j.id, r: r(hs, as) };
-      if (a) vivo[a.id] = { g: as + "-" + hs, j: j.id, r: r(as, hs) };
+      if (h) vivo[h.id] = { gl: golDe(j, "h"), g: hs + "-" + as, j: j.id, r: r(hs, as) };
+      if (a) vivo[a.id] = { gl: golDe(j, "a"), g: as + "-" + hs, j: j.id, r: r(as, hs) };
     });
     gs.forEach(g => {
       const ant = Object.fromEntries(g.linhas.map(l => [l.id, l.pos]));
@@ -8945,7 +8959,7 @@ async function confirmaLink(auth) {
       ls.forEach(l => TAB_OPT.zonas && l.z && l.zt && !legenda.has(l.zt) && legenda.set(l.zt, l.z));
       const row = l => {
         const v = vivo[l.id];
-        return `<div class="tbr${dest.includes(l.id) ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(l.id)}" data-tn="${escapeHtml(l.n)}"><span class="tbp num${TAB_OPT.zonas && l.z ? " z" + l.z : ""}">${l.pos}</span><span class="tbt">${jogoCrest(l.n, jlogo(l.id, ""), l.id)}<em${isTbd(l.n) ? ' class="mut"' : ""}>${escapeHtml(l.n)}</em>${v ? `<i class="tblv num lv${v.r || "d"}" ${v.j ? `data-jgo="${escapeHtml(v.j)}"` : ""}>${escapeHtml(v.g)}</i>` : ""}</span><span class="num">${l.j}</span><span class="num tbvd">${l.v}</span><span class="num tbvd">${l.e}</span><span class="num tbvd">${l.d}</span>${o.trecho ? "" : `<span class="num tbgl">${l.gp}</span><span class="num tbgl">${l.gc}</span>`}<span class="num">${sgTxt(l.gp - l.gc)}</span><b class="num">${l.pts}</b></div>`;
+        return `<div class="tbr${dest.includes(l.id) ? " on" : ""}" role="button" tabindex="0" data-tid="${escapeHtml(l.id)}" data-tn="${escapeHtml(l.n)}"><span class="tbp num${TAB_OPT.zonas && l.z ? " z" + l.z : ""}">${l.pos}</span><span class="tbt">${jogoCrest(l.n, jlogo(l.id, ""), l.id)}<em${isTbd(l.n) ? ' class="mut"' : ""}>${escapeHtml(l.n)}</em>${v ? `<i class="tblv num lv${v.r || "d"}${v.gl ? " gol" : ""}" ${v.j ? `data-jgo="${escapeHtml(v.j)}"` : ""}>${escapeHtml(v.g)}</i>` : ""}</span><span class="num">${l.j}</span><span class="num tbvd">${l.v}</span><span class="num tbvd">${l.e}</span><span class="num tbvd">${l.d}</span>${o.trecho ? "" : `<span class="num tbgl">${l.gp}</span><span class="num tbgl">${l.gc}</span>`}<span class="num">${sgTxt(l.gp - l.gc)}</span><b class="num">${l.pts}</b></div>`;
       };
       return `${g.nome && !o.semTitulo ? `<div class="tbg">${escapeHtml(g.nome)}</div>` : ""}<div class="tb ${(o.vista || TAB_VISTA) === "c" ? "vc" : "vs"}${o.trecho ? " tbc" : ""}"><div class="tbr tbh"><span>#</span><span class="tbt">${sel ? "Seleção" : "Time"}${!o.vista ? `<button class="tbvi" type="button" data-tbv="${TAB_VISTA === "c" ? "s" : "c"}" aria-label="${TAB_VISTA === "c" ? "Ver menos números" : "Ver mais números"}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4 4-4-4 4-4"/></svg></button>` : ""}</span><span>J</span><span class="tbvd">V</span><span class="tbvd">E</span><span class="tbvd">D</span>${o.trecho ? "" : `<span class="tbgl">GP</span><span class="tbgl">GC</span>`}<span>SG</span><b>P</b></div>${ls.map(row).join("")}</div>`;
     };
@@ -8998,7 +9012,11 @@ async function confirmaLink(auth) {
       c.jogou = jog.length > 0;
       const sc = id => {
         if (c.evs[0].ser) return jog.filter(e => (e.t.find(x => x.id === id) || {}).w).length;
-        return jog.reduce((s, e) => s + Number((e.t.find(x => x.id === id) || {}).g || 0), 0);
+        return jog.reduce((s, e) => {
+          const j = JOGOS.find(x => x.id === e.id),
+            L = j && LIVE[j.id];
+          return s + Number(L && L.state === "in" ? (j.mandante_id === id ? L.hs : L.as) : (e.t.find(x => x.id === id) || {}).g || 0);
+        }, 0);
       };
       c.placar = c.lados.map(l => (c.jogou && l.id ? sc(l.id) : ""));
       const pu = ult.st !== "pre" && !c.evs[0].ser ? ult.t : null;
@@ -9056,7 +9074,7 @@ async function confirmaLink(auth) {
       const l = c.lados[i] || {};
       const jv = !l.id && c.evs[0] && JOGOS.find(x => String(x.id) === String(c.evs[0].id)),
         vg = jv ? (i ? jv.visitante : jv.mandante) : "A definir";
-      const pl = c.placar[i] !== "" && c.placar[i] !== undefined ? `<b class="num">${c.placar[i]}${c.pen ? `<small>(${escapeHtml(c.pen[i])})</small>` : ""}</b>` : "";
+      const pl = c.placar[i] !== "" && c.placar[i] !== undefined ? `<b class="num${(jg => (jg && l.id ? golC(jg, jg.mandante_id === l.id ? "h" : "a") : ""))(c.jogo && JOGOS.find(x => x.id === c.jogo))}">${c.placar[i]}${c.pen ? `<small>(${escapeHtml(c.pen[i])})</small>` : ""}</b>` : "";
       return `<div class="ckl">${l.id ? jogoCrest(l.n, jlogo(l.id, ""), l.id) : `<span class="crest ckv" style="--s:${CREST_S}px"></span>`}<em${l.id ? "" : ' class="mut"'}>${escapeHtml(l.id ? l.n : isTbd(vg) ? vg : "A definir")}</em>${pl}</div>`;
     };
     const info = c => {
@@ -10555,7 +10573,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     const sc = String(o.placar || "").split(/\s*x\s*/);
     const ps = o.pen ? String(o.pen).split(/\s*x\s*/) : null;
     // Gols, com os pênaltis da disputa entre parênteses, e os cartões vermelhos de cada time
-    const gol = (g, k) => (g !== undefined && g !== "" ? `<span class="ang num">${ps ? `<small class="pen">(${escapeHtml(ps[k === "home" ? 0 : 1] || "")})</small>` : ""}${escapeHtml(g)}</span>` : "");
+    const gol = (g, k) => (g !== undefined && g !== "" ? `<span class="ang num${o.gl && o.gl[k === "home" ? "h" : "a"] ? " gol" : ""}">${ps ? `<small class="pen">(${escapeHtml(ps[k === "home" ? 0 : 1] || "")})</small>` : ""}${escapeHtml(g)}</span>` : "");
     const rc = k => redsHtml(k === "home" ? o.rh : o.ra);
     const P = !!o.pick;
     const tg = P ? "button" : "div";
@@ -10566,7 +10584,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         : `<${tg} class="anm${n ? "" : " ph"}${P ? " pk" : ""}"${P ? ` type="button" data-k="${k}"` : ""}>${n ? crest(n, 44, false, tid(k)) : `<span class="crest" style="--s:${CREST_L}px"><b></b></span>`}<b class="grow">${escapeHtml(n || ph)}${n ? rc(k) : ""}</b>${gol(g, k)}${P ? `<span class="chev">${icon("down", 16)}</span>` : ""}</${tg}>`;
     const c = compLook(o.champ, o.slug);
     return `<div class="anh${o.home && o.away ? "" : " ph"}"${o.bar || kst(o.tag)}>
- <div class="ant"><span>${escapeHtml(when)}</span>${o.timeK ? `<button class="antb num" type="button" data-k="${o.timeK}">${o.time ? escapeHtml(o.time) : "--:--"}</button>` : (o.time ? `<b class="num">${escapeHtml(o.time)}</b>` : "")}</div>
+ <div class="ant"><span>${escapeHtml(when)}</span>${o.timeK ? `<button class="antb num" type="button" data-k="${o.timeK}">${o.time ? escapeHtml(o.time) : "--:--"}</button>` : (o.time ? `<b class="num">${o.gl && (o.gl.h || o.gl.a) ? `<i class="golt">GOL</i>` : ""}${escapeHtml(o.time)}</b>` : "")}</div>
  ${P ? `<button class="anc pk${o.champ ? "" : " ph"}" type="button" data-k="champ">${compLogo(c, 20)}<span class="grow">${escapeHtml(o.champ || "Escolher campeonato")}</span><span class="chev">${icon("down", 16)}</span></button>` : o.champ ? (o.links && o.slug ? `<button class="anc lk" type="button" data-cmp="${escapeHtml(o.slug)}" aria-label="Ver jogos de ${escapeHtml(o.champ)}">${compLogo(c, 30, true)}<span>${escapeHtml(o.champ)}</span></button>` : `<div class="anc">${compLogo(c, 30, true)}<span>${escapeHtml(o.champ)}</span></div>`) : ""}${!P && o.champ && o.fase ? `<div class="anfs">${escapeHtml(o.fase)}</div>` : ""}
  <div class="anl">${team(o.home, "Escolher mandante", o.placar ? sc[0] : undefined, "home")}${team(o.away, "Escolher visitante", o.placar ? sc[1] : undefined, "away")}</div>
  ${o.foot ? `<div class="ans">${o.foot}</div>` : ""}${o.extra || ""}</div>`;
