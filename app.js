@@ -10408,12 +10408,28 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     return id ? "https://a.espncdn.com/combiner/i?img=/i/leaguelogos/soccer/500/" + id + ".png&w=256&h=256" : "";
   }
 
-  async function espnJson(u) {
+  async function espnPede(u) {
     const ctl = window.AbortController ? new AbortController() : null;
     const t = setTimeout(() => ctl && ctl.abort(), 12000);
-    const r = await fetch(u.replace(/^http:/, "https:"), ctl ? { signal: ctl.signal } : {}).finally(() => clearTimeout(t));
-    if (!r.ok) throw new Error("espn " + r.status);
+    const r = await fetch(u, ctl ? { signal: ctl.signal } : {}).finally(() => clearTimeout(t));
+    if (!r.ok) throw Object.assign(new Error("espn " + r.status), { status: r.status });
     return r.json();
+  }
+  let espnReservaAte = 0;
+  async function espnJson(u) {
+    u = u.replace(/^http:/, "https:");
+    const w = u.replace("//site.api.", "//site.web.api."),
+      usa = Date.now() < espnReservaAte,
+      recusou = e => e.name !== "AbortError" && navigator.onLine !== false && (!e.status || e.status === 403 || e.status >= 500);
+    if (w === u) return espnPede(u);
+    try {
+      return await espnPede(usa ? w : u);
+    } catch (e) {
+      if (!recusou(e)) throw e;
+      const j = await espnPede(usa ? u : w);
+      espnReservaAte = usa ? 0 : Date.now() + 600000;
+      return j;
+    }
   }
 
   async function espnTeams(slug) {
