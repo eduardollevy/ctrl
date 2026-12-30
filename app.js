@@ -6694,6 +6694,35 @@ async function confirmaLink(auth) {
   const golC = (j, l) => (golDe(j, l) ? " gol" : "");
   const golT = (t, tag) => `<${tag || "span"} class="golt">GOL</${tag || "span"}>${t ? `<em class="live golm">${escapeHtml(t)}</em>` : ""}`;
   const par2 = (h, a, gh, ga, sep) => (gh || ga ? `<span class="gn${gh ? " gol" : ""}">${escapeHtml(h)}</span>${sep}<span class="gn${ga ? " gol" : ""}">${escapeHtml(a)}</span>` : `${escapeHtml(h)}${sep}${escapeHtml(a)}`);
+  const FONTES = {};
+  function placarCerto(id, src, h, a) {
+    const F = FONTES[id] || (FONTES[id] = { f: {}, c: null, q: null }),
+      n = Date.now(),
+      v = { h: Number(h) || 0, a: Number(a) || 0 },
+      tot = x => x.h + x.a,
+      igual = (x, y) => x.h === y.h && x.a === y.a,
+      o = F.f[src],
+      sobe = () => (!F.c || (tot(v) > tot(F.c) && !(F.q && F.q.src !== src && n - F.q.t < 180000 && igual(F.q.v, v)))) && (F.c = v);
+    if (!o) {
+      F.f[src] = Object.assign({ t: n, vi: n, cai: null }, v);
+      sobe();
+    } else {
+      o.vi = n;
+      if (igual(o, v)) o.cai = null;
+      else if (tot(v) >= tot(o)) {
+        Object.assign(o, v, { t: n, cai: null });
+        sobe();
+      } else if (!o.cai || !igual(o.cai, v)) o.cai = v;
+      else {
+        if (igual(o, F.c)) ((F.q = { v: F.c, src, t: n }), (F.c = v));
+        Object.assign(o, v, { t: n, cai: null });
+      }
+    }
+    const vs = Object.values(F.f).filter(x => n - x.vi < 20000);
+    if (vs.length && !igual(vs[0], F.c) && vs.every(x => igual(x, vs[0]) && n - x.t > 60000)) F.c = { h: vs[0].h, a: vs[0].a };
+    return { hs: String(F.c.h), as: String(F.c.a) };
+  }
+  const comPlacar = (id, src, v) => (v.state === "in" && v.hs !== "" && v.as !== "" && !/SHOOTOUT/i.test(v.nm || "") ? Object.assign(v, placarCerto(id, src, v.hs, v.as)) : v);
   function marcaMudanca(nv, old, id) {
     if (nv.state === "pre") nv.hs = nv.as = "0";
     const k = ["state", "hs", "as", "hp", "ap", "clock", "nm"];
@@ -7011,7 +7040,8 @@ async function confirmaLink(auth) {
           v.rn = b.rn;
         }
         const r = RAPIDO[e.id];
-        if (r && Date.now() - r.t < 60000 && !(o && o.state === "post" && r.state !== "post")) Object.assign(v, { state: r.state, clock: r.clock, det: r.det, ht: r.ht, nm: r.nm, hs: r.hs, as: r.as });
+        if (r && Date.now() - r.t < 60000 && !(o && o.state === "post" && r.state !== "post")) Object.assign(v, { state: r.state, clock: r.clock, det: r.det, ht: r.ht, nm: r.nm });
+        comPlacar(e.id, "sb", v);
         v.g = melhorGols(v, [v.g, o && o.g]);
         if (o && !o.ch) {
           o.ch = Date.now();
@@ -7108,6 +7138,7 @@ async function confirmaLink(auth) {
         const t = s.type || {};
         const n = { state: t.state || o.state, clock: s.displayClock || o.clock, det: t.shortDetail || o.det, ht: /HALFTIME/i.test(t.name || ""), nm: t.name || o.nm, hs: String(h.displayValue ?? h.value ?? o.hs), as: String(a.displayValue ?? a.value ?? o.as), t: Date.now() };
         if (n.state === "pre" && o.state !== "pre") return;
+        comPlacar(j.id, "core", n);
         RAPIDO[j.id] = n;
         if (["state", "clock", "ht", "nm", "hs", "as"].some(k => o[k] !== n[k])) {
           const v = Object.assign({}, o, n);
@@ -7125,6 +7156,60 @@ async function confirmaLink(auth) {
   }
 
   setInterval(placarRapido, 3000);
+
+  let liga365 = { dia: "", t: 0, m: {} },
+    rodando365 = false,
+    falhas365 = 0,
+    pausa365 = 0;
+  async function placar365() {
+    if (rodando365 || document.hidden || !state || !supabase || !isOnline() || !vendoPlacar() || Date.now() < pausa365) return;
+    const hoje = todayIso(),
+      ontem = addDays(hoje, -1),
+      vivos = JOGOS.filter(j => (j.data === hoje || j.data === ontem) && LIVE[j.id] && jst(j).state === "in");
+    if (!vivos.length) return;
+    rodando365 = true;
+    const ctl = new AbortController(),
+      limite = setTimeout(() => ctl.abort(), 6000);
+    try {
+      if (liga365.dia !== hoje || Date.now() - liga365.t > 1800000) {
+        const { data, error } = await withTimeout(supabase.rpc("jogos_ligados_365", { de: ontem, ate: hoje }), 6000);
+        if (error) throw error;
+        liga365 = { dia: hoje, t: Date.now(), m: Object.fromEntries((data || []).map(x => [String(x.id), x])) };
+      }
+      const ids = Object.values(liga365.m).filter(x => vivos.some(j => String(j.id) === String(x.jogo_id))).map(x => x.id);
+      if (!ids.length) return;
+      const r = await fetch("https://webws.365scores.com/web/games/current/?appTypeId=5&langId=31&timezoneName=America/Sao_Paulo&userCountryId=21&games=" + ids.join(",") + "&_=" + Math.floor(Date.now() / 3000), { signal: ctl.signal });
+      if (!r.ok) throw r.status;
+      const d = await r.json();
+      let ch = false;
+      (d.games || []).forEach(g => {
+        const x = liga365.m[String(g.id)],
+          o = x && LIVE[x.jogo_id],
+          p = [g.homeCompetitor, g.awayCompetitor].map(c => Number(c && c.score));
+        if (!o || o.state !== "in" || g.statusGroup !== 3 || p.some(k => !(k >= 0))) return;
+        if (x.inv) p.reverse();
+        const v = comPlacar(x.jogo_id, "365", Object.assign({}, o, { hs: String(p[0]), as: String(p[1]) }));
+        if (/SHOOTOUT/i.test(o.nm || "")) return;
+        if (v.hs !== o.hs || v.as !== o.as) {
+          v.g = melhorGols(v, [o.g]);
+          LIVE[x.jogo_id] = marcaMudanca(v, o, x.jogo_id);
+          ch = true;
+        }
+        VISTO[x.jogo_id] = Date.now();
+      });
+      falhas365 = 0;
+      if (ch) {
+        saveLive();
+        semDedo(mostraPlacar, "placar");
+      }
+    } catch (e) {
+      if (++falhas365 >= 3) ((falhas365 = 0), (pausa365 = Date.now() + 60000));
+    } finally {
+      clearTimeout(limite);
+      rodando365 = false;
+    }
+  }
+  setInterval(placar365, 3000);
 
   let saiuEm = 0;
   document.addEventListener("visibilitychange", () => {
@@ -7144,6 +7229,7 @@ async function confirmaLink(auth) {
     loadJogos();
     tickScores();
     placarRapido();
+    placar365();
   });
 
   function jogoTime(j, dt) {
@@ -7608,6 +7694,7 @@ async function confirmaLink(auth) {
           if (ng && g.h.reduce((n, x) => n + x.m.length, 0) + g.a.reduce((n, x) => n + x.m.length, 0) === tot(old)) old.g = g;
         } else {
           if (qtVerm(det) && ((S && S.rosters) || []).some(t => (t.roster || []).length)) nv.rn = qtVerm(det);
+          comPlacar(j.id, "sum", nv);
           LIVE[j.id] = marcaMudanca(nv, old, j.id);
           VISTO[j.id] = Date.now();
           nv.g = melhorGols(nv, [g, nv.g, old && old.g]);
@@ -7748,10 +7835,9 @@ async function confirmaLink(auth) {
       if (!isNaN(ih) && !isNaN(ia)) return { h: ih, a: ia, ida: true };
       return temS ? { h: sh, a: sa, ida: true } : null;
     }
-    if (temS) return { h: sh, a: sa };
     const h = n(L.hs !== undefined && L.hs !== "" ? L.hs : j.gols_m) + n(i && i.gols_v),
       a = n(L.as !== undefined && L.as !== "" ? L.as : j.gols_v) + n(i && i.gols_m);
-    return isNaN(h) || isNaN(a) ? null : { h, a };
+    return isNaN(h) || isNaN(a) ? (temS ? { h: sh, a: sa } : null) : { h, a };
   }
 
   function gameHeadInfo(j, L, hora) {
