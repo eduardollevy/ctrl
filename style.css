@@ -6754,7 +6754,9 @@ a.tmc:hover * {
 /* tela que cabe inteira não rola */
 #view-jogos .agbody,#view-analises .agbody.v-dia,#view-analises .agbody.v-lista{min-height:0}
 @media (max-width:899px){
-  html.nos body{overflow:hidden;overscroll-behavior-y:auto}
+  html.nos,html.nos body{height:100%;min-height:0}
+  html.nos .shell{min-height:0}
+  html.nos .view.on:not(#view-config){padding-bottom:0}
   .full .foot{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
 }
 /* favoritos em blocos, três por linha */

@@ -6683,7 +6683,8 @@ async function confirmaLink(auth) {
     return parado > 1800000;
   }
 
-  const GOL_MS = 10000;
+  const GOL_MS = 10000,
+    VISTO = {};
   const golDe = (j, l) => {
     const g = j && (LIVE[j.id] || {}).gt;
     if (!g) return false;
@@ -6693,19 +6694,21 @@ async function confirmaLink(auth) {
   const golC = (j, l) => (golDe(j, l) ? " gol" : "");
   const golT = (t, tag) => `<${tag || "span"} class="golt">GOL</${tag || "span"}>${t ? `<em class="live golm">${escapeHtml(t)}</em>` : ""}`;
   const par2 = (h, a, gh, ga, sep) => (gh || ga ? `<span class="gn${gh ? " gol" : ""}">${escapeHtml(h)}</span>${sep}<span class="gn${ga ? " gol" : ""}">${escapeHtml(a)}</span>` : `${escapeHtml(h)}${sep}${escapeHtml(a)}`);
-  function marcaMudanca(nv, old) {
+  function marcaMudanca(nv, old, id) {
+    if (nv.state === "pre") nv.hs = nv.as = "0";
     const k = ["state", "hs", "as", "hp", "ap", "clock", "nm"];
     nv.ch = old && old.ch && k.every(x => old[x] === nv[x]) ? old.ch : Date.now();
     const min = x => parseInt((x && x.clock) || "", 10) || 0,
       t = min(nv) ? nv.clock : (old && old.clock) || "",
-      viu = !!old && old.state !== "post" && nv.state === "in" && !!parseInt(t, 10) && (parseInt(t, 10) || 0) - min(old) <= 2;
+      viu = !!old && old.state !== "post" && nv.state === "in" && !!parseInt(t, 10) && (parseInt(t, 10) || 0) - min(old) <= 2,
+      agora = !!old && old.state !== "post" && nv.state === "in" && Date.now() - (VISTO[id] || 0) < 45000;
     nv.pv = {};
     nv.gt = Object.assign({}, old && old.gt);
     ["h", "a"].forEach(l => {
       const p = ((old && old.pv && old.pv[l]) || []).slice(),
         d = old ? Number(nv[l + "s"] || 0) - Number(old[l + "s"] || 0) : 0;
       if (d < 0) (p.splice(d), delete nv.gt[l]);
-      if (d > 0 && viu) ((nv.gt[l] = Date.now()), setTimeout(() => semDedo(mostraPlacar, "placar"), GOL_MS + 60));
+      if (d > 0 && agora) ((nv.gt[l] = Date.now()), setTimeout(() => semDedo(mostraPlacar, "placar"), GOL_MS + 60));
       for (let i = 0; i < d && viu; i++) p.push(t);
       nv.pv[l] = p;
     });
@@ -7015,9 +7018,10 @@ async function confirmaLink(auth) {
           ch = true;
         }
         if (!o || o.state !== v.state || o.hs !== v.hs || o.as !== v.as || o.clock !== v.clock || o.nm !== v.nm || o.hp !== v.hp || o.ap !== v.ap || o.hr !== v.hr || o.ar !== v.ar || JSON.stringify(o.g) !== JSON.stringify(v.g)) {
-          LIVE[e.id] = marcaMudanca(v, o);
+          LIVE[e.id] = marcaMudanca(v, o, e.id);
           ch = true;
         }
+        VISTO[e.id] = Date.now();
         confereVermelhos(slugs[i], e);
       })
     );
@@ -7109,9 +7113,10 @@ async function confirmaLink(auth) {
           const v = Object.assign({}, o, n);
           delete v.t;
           v.g = melhorGols(v, [o.g]);
-          LIVE[j.id] = marcaMudanca(v, o);
+          LIVE[j.id] = marcaMudanca(v, o, j.id);
           ch = true;
         }
+        VISTO[j.id] = Date.now();
       })
     ).finally(() => (rapidoRodando = false));
     if (!ch) return;
@@ -7603,7 +7608,8 @@ async function confirmaLink(auth) {
           if (ng && g.h.reduce((n, x) => n + x.m.length, 0) + g.a.reduce((n, x) => n + x.m.length, 0) === tot(old)) old.g = g;
         } else {
           if (qtVerm(det) && ((S && S.rosters) || []).some(t => (t.roster || []).length)) nv.rn = qtVerm(det);
-          LIVE[j.id] = marcaMudanca(nv, old);
+          LIVE[j.id] = marcaMudanca(nv, old, j.id);
+          VISTO[j.id] = Date.now();
           nv.g = melhorGols(nv, [g, nv.g, old && old.g]);
         }
         saveLive();
