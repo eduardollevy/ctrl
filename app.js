@@ -8317,11 +8317,6 @@ async function confirmaLink(auth) {
     const el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl"></h1>`, `<button class="ib jdtop" data-jds type="button" aria-label="Colocar na Agenda"></button>`)}<div class="blk" id="jd"></div></div></div>`);
     el.classList.add("two", "inb", "jdf");
     el._jogo = id;
-    aoCobrir(el, () => {
-      if (mando === "geral") return;
-      mando = "geral";
-      draw();
-    });
     const draw = toque => {
       if (!el.isConnected) return;
       const L = jst(j);
@@ -8916,15 +8911,6 @@ async function confirmaLink(auth) {
     mandoIx = v => MANDO_TAB.findIndex(x => x[0] === v),
     mandoSeg = (v, rot = MANDO_TAB) => `<div class="seg3" role="tablist" style="--i:${mandoIx(v)}"><span class="k3" style="--i:${mandoIx(v)}"></span>${rot.map(x => `<button type="button" role="tab" aria-selected="${x[0] === v}" data-md="${x[0]}" class="${x[0] === v ? "on" : ""}">${x[1]}</button>`).join("")}</div>`;
 
-  function aoCobrir(el, volta) {
-    const camada = byId("layer"),
-      ob = new MutationObserver(() => {
-        if (!el.isConnected) return ob.disconnect();
-        if (telaTopo() !== el) setTimeout(() => el.isConnected && telaTopo() !== el && volta(), 350);
-      });
-    if (camada) ob.observe(camada, { childList: true });
-  }
-
   function mandoFx(els, de, para) {
     els.forEach(t => {
       t.classList.remove("sin-r", "sin-l");
@@ -9362,11 +9348,6 @@ async function confirmaLink(auth) {
         sobeTela(el.querySelector(".body"));
       }
     };
-    aoCobrir(el, () => {
-      if (mando === "geral") return;
-      mando = "geral";
-      draw();
-    });
     // Busca os jogos do ano escolhido (cada ano vem do banco uma vez só por tela)
     const busca = {};
     const pega = y => (cache[y] ? Promise.resolve(cache[y]) : busca[y] || (busca[y] = o.buscar(dupla ? y + "-07-01" : y + "-01-01", dupla ? y + 1 + "-06-30" : y + "-12-31").then(r => (cache[y] = r || []), e => { delete busca[y]; throw e; })));
