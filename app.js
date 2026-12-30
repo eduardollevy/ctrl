@@ -13231,6 +13231,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     "Olympique de Marseille": "Marseille",
     "Grêmio Esportivo Brasil": "Brasil-RS",
     "Brighton & Hove Albion": "Brighton",
+    "Leeds United": "Leeds",
     "Deportivo de A Coruña": "La Coruña",
     "APS Atromitos Athinon": "Atromitos",
     "West Bromwich Albion": "West Brom",
@@ -13482,14 +13483,24 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     if (l.some(x => x.top - l[0].top > l[0].height / 2)) return true;
     if (e.clientWidth && e.scrollWidth > e.clientWidth + 1) return true;
     const d = Math.max(...l.map(x => x.right));
+    const t = e.closest(".tbr:not(.tbh) > .tbt");
+    if (t && t.nextElementSibling) {
+      const p = t.nextElementSibling,
+        u = t.lastElementChild;
+      r.selectNodeContents(p);
+      if (t.offsetWidth + (p.offsetWidth - r.getBoundingClientRect().width) / 2 - u.offsetWidth - u.offsetLeft + (u.offsetParent === t ? 0 : t.offsetLeft) < 10) return true;
+    }
     return [e, e.parentElement].some(x => x && getComputedStyle(x).display !== "inline" && d > x.getBoundingClientRect().right + 1);
   }
   function encurtaNomes(ns) {
     ns = ns.filter(n => n.isConnected || !nomesTela.delete(n));
     if (!ns.length) return;
     ns.forEach(n => n.data !== nomesTela.get(n) && (n.data = nomesTela.get(n)));
-    const nao = ns.filter(nomeNaoCabe);
-    nao.forEach(n => (n.data = nomeCurto(nomesTela.get(n))));
+    for (let i = 0; i < 4; i++) {
+      const nao = ns.filter(n => n.data === nomesTela.get(n) && nomeNaoCabe(n));
+      if (!nao.length) break;
+      nao.forEach(n => (n.data = nomeCurto(nomesTela.get(n))));
+    }
     nomesMO.takeRecords();
   }
   function achaNomes(raiz, ns) {

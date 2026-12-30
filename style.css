@@ -7494,7 +7494,7 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .mail-f .btn { width: 100%; margin-top: 0; }
 .mail-f .btn:disabled { opacity: 0.6; }
 .mail-f input, .mail-f textarea { width: 100%; padding: 13px 14px; border: 1.5px solid transparent; border-radius: 14px; outline: 0; background: var(--s3); color: var(--text); font: inherit; font-size: 16px; font-weight: 500; line-height: 1.4; resize: none; user-select: text; -webkit-user-select: text; transition: border-color 0.2s; }
-.mail-f input:focus, .mail-f textarea:focus { border-color: var(--acc); }
+.mail-f input:focus, .mail-f textarea:focus { border-color: var(--line2); }
 .mail-f label { display: flex; flex-direction: column; gap: 6px; text-align: left; font-size: 14px; font-weight: 500; color: var(--muted); }
 .mail-tp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .mail-tp button { height: 42px; border-radius: 12px; background: var(--s3); color: var(--muted); font-size: 14px; font-weight: 600; transition: background 0.2s, color 0.2s; }
@@ -7659,7 +7659,6 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .cldd .hoje{color:var(--ic);font-weight:700}
 .cldd button.on{background:var(--text);color:var(--bg) !important;font-weight:700}
 @media (prefers-reduced-motion:reduce){.mnp,.mnf.out .mnp{animation:none}}
-.nsw:focus-within{outline:2px solid var(--ic);outline-offset:2px}
 .agd:disabled{opacity:.32;pointer-events:none}
 .px2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}
 .pxn{display:flex;align-items:center;gap:8px;min-width:0;min-height:32px;margin:8px 0}
