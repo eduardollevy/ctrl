@@ -5370,7 +5370,7 @@ async function confirmaLink(auth) {
     if (!BANDEIRA_TXT) return "";
     if (!BANDEIRA) BANDEIRA = Object.fromEntries(BANDEIRA_TXT.split(",").map(x => x.split(":")));
     const k = String(name || "").replace(/\s*\((F|W)\)\s*$/i, "").replace(/\s+(Women|Feminino|W)$/i, "").replace(/\s+(Sub|U)-?\d{2}$/i, "").trim();
-    return BANDEIRA[k] ? "https://flagcdn.com/w320/" + BANDEIRA[k] + ".png" : "";
+    return BANDEIRA[k] ? SUPABASE_URL + "/storage/v1/object/public/logos/bandeira/" + BANDEIRA[k] : "";
   }
   function vagaTimes(n) {
     if (!/\S ou \S/.test(n || "")) return [];
@@ -6238,7 +6238,7 @@ async function confirmaLink(auth) {
     return l.join(" | ");
   }
   function tvHtml(id) {
-    const c = id && tvTexto(TV[id]);
+    const c = id && tvTexto(TV[id] || (JOGOS.find(j => j.id === String(id)) || {}).canais);
     if (!c) return "";
     return `<div class="jdinfo"><div class="jdir"><span>Onde assistir</span><b class="tvb">${icon("tv", 16)}${escapeHtml(c)}</b></div></div>`;
   }
@@ -7558,13 +7558,31 @@ async function confirmaLink(auth) {
 
   // Ao tocar num jogo da aba Jogos: abre a análise, se houver; senão o card da partida.
   // Entrada nunca abre por aqui (mesmo cadastrada): só pela aba Entradas.
+  async function guardado(chaves) {
+    if (!supabase || !chaves.length) return {};
+    const r = await withTimeout(supabase.from("guardado").select("chave,d,fim,atualizado").in("chave", chaves), 8000);
+    if (r.error || !r.data) throw r.error || new Error("guardado");
+    return Object.fromEntries(r.data.map(x => [x.chave, x]));
+  }
+  async function guardadoUm(chave, vale) {
+    const x = (await guardado([chave]))[chave];
+    if (!x || !vale(x.d)) throw new Error("nada guardado");
+    return x;
+  }
+  const temResumo = d => !!(d && d.header);
+  function resumoDe(j) {
+    const fora = () => espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id),
+      nosso = () => guardadoUm("j:" + j.id, temResumo);
+    if (jst(j).state !== "post") return fora().catch(e => nosso().then(x => x.d, () => Promise.reject(e)));
+    return nosso().then(x => (x.fim ? x.d : fora().catch(() => x.d)), fora);
+  }
   const SUMM = {};
   function summaryOf(j, fresh) {
     const c = SUMM[j.id],
       agora = Date.now();
     if (c && !fresh && (c.ok ? jst(j).state !== "in" || agora - c.t < 8000 : agora - c.t < 12000)) return c.p;
     const n = { t: agora, ok: false };
-    n.p = espnJson(ESPN_SITE + j.slug + "/summary?event=" + j.id).then(S => {
+    n.p = resumoDe(j).then(S => {
       n.ok = true;
       n.t = Date.now();
       return S;
@@ -8087,7 +8105,7 @@ async function confirmaLink(auth) {
     }
     function goleiros(j) {
       const falta = ambos(l => idT(j, l)).filter(id => id && !ELENCO[id]);
-      return falta.length ? Promise.all(falta.map(id => (ELENCO[id] = espnJson(ESPN_SITE + j.slug + "/teams/" + id + "/roster").then(r => (ELENCO[id] = new Set((r.athletes || []).filter(p => p.position && p.position.abbreviation === "G").map(p => String(p.id))))).catch(() => delete ELENCO[id])))).then(() => redesenha(j.id)) : null;
+      return falta.length ? Promise.all(falta.map(id => (ELENCO[id] = guardadoUm("e:" + id, d => (d.athletes || []).length > 0).then(x => x.d, () => espnJson(ESPN_SITE + j.slug + "/teams/" + id + "/roster")).then(r => (ELENCO[id] = new Set((r.athletes || []).filter(p => p.position && p.position.abbreviation === "G").map(p => String(p.id))))).catch(() => delete ELENCO[id])))).then(() => redesenha(j.id)) : null;
     }
     function pressao(j) {
       const L = jst(j),
@@ -8098,8 +8116,10 @@ async function confirmaLink(auth) {
       if (L.state === "post" ? c.fim > 1 || (c.fim === 1 && passou < 600000) : c.t && passou < (c.vazio > 5 ? 120000 : L.ht ? 300000 : 30000)) return null;
       c.t = Date.now();
       if (L.state === "post") c.fim = Date.now() - Date.parse(j.inicio) > 10800000 ? 2 : c.fim + 1;
-      const espn = () =>
-          espnJson(ESPN_CORE + j.slug + "/events/" + j.id + "/competitions/" + j.id + "/momentum?limit=200" + (L.state === "in" ? "&_=" + Math.floor(Date.now() / 10000) : "")).then(R =>
+      const fora = () => espnJson(ESPN_CORE + j.slug + "/events/" + j.id + "/competitions/" + j.id + "/momentum?limit=200" + (L.state === "in" ? "&_=" + Math.floor(Date.now() / 10000) : "")),
+        guardada = () => guardadoUm("p:" + j.id, d => (d.items || []).length > 0),
+        espn = () =>
+          (L.state === "post" ? guardada().then(x => (x.fim ? x.d : fora().catch(() => x.d)), fora) : fora().catch(() => guardada().then(x => x.d))).then(R =>
             (R.items || []).flatMap(x => {
               const q = /^(\d+)'?(?:\+(\d+))?/.exec(x.displayClock || ""),
                 t = /competitors\/(\d+)/.exec((x.competitor && x.competitor.$ref) || "");
@@ -8840,10 +8860,28 @@ async function confirmaLink(auth) {
       for (let y = ini[0], m = ini[1]; y < fim[0] || (y === fim[0] && m <= fim[1]); m === 12 ? ((m = 1), y++) : m++) meses.push(String(y) + String(m).padStart(2, "0"));
       const ant = (g && g.mes) || {};
       const precisaChave = st => !/\.\d+$/.test(sl) || JSON.stringify((st && st.children) || []).match(/playoff/i);
-      const pegaMeses = () => Promise.all(meses.map(c => (ant[c] && c < hoje ? Promise.resolve(ant[c]) : tabFetch(ESPN_SITE + sl + "/scoreboard?dates=" + c).then(r => (r.events || []).filter(e => faseChave(e.season && e.season.slug)).map(miniEvento), () => ant[c] || []))));
+      const doBanco = guardado(["t:" + sl + ":" + ano].concat(meses.map(c => "m:" + sl + ":" + c))).catch(() => ({})),
+        vivoAgora = JOGOS.some(j => j.slug === sl && jst(j).state === "in"),
+        novo = (x, ms) => !!x && Date.now() - Date.parse(x.atualizado) < ms,
+        daChave = x => (x.d.events || []).filter(e => faseChave(e.season && e.season.slug)).map(miniEvento);
+      const pegaMeses = async () => {
+        const bd = await doBanco;
+        return Promise.all(meses.map(c => {
+          const x = bd["m:" + sl + ":" + c],
+            tem = x && Array.isArray(x.d.events);
+          if (tem && (x.fim || novo(x, c === hoje && vivoAgora ? 1200000 : 86400000))) return daChave(x);
+          if (ant[c] && c < hoje) return ant[c];
+          return tabFetch(ESPN_SITE + sl + "/scoreboard?dates=" + c).then(r => (r.events || []).filter(e => faseChave(e.season && e.season.slug)).map(miniEvento), () => (tem ? daChave(x) : ant[c] || []));
+        }));
+      };
       const cedo = /\.\d+$/.test(sl) ? null : pegaMeses();
-      tabBusca[k] = tabFetch(TAB_API + sl + "/standings?season=" + ano)
-        .catch(() => null)
+      const tabFora = () => tabFetch(TAB_API + sl + "/standings?season=" + ano);
+      tabBusca[k] = doBanco
+        .then(bd => {
+          const x = bd["t:" + sl + ":" + ano],
+            tem = x && (x.d.children || []).some(c => ((c.standings || {}).entries || []).length);
+          return tem && novo(x, vivoAgora ? 300000 : 12600000) ? x.d : tabFora().catch(() => (tem ? x.d : null));
+        })
         .then(st => Promise.all([st, cedo || (precisaChave(st) ? pegaMeses() : [])]))
         .then(([st, ms]) => {
           const mes = {};
