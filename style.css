@@ -7681,7 +7681,13 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .pxl{display:flex;flex:1 1 0;min-height:0;align-items:center;justify-content:space-around}
 .pxjg{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 0;min-width:0;max-width:112px}
 .pxjg>b{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:13px;font-weight:700;background:var(--tc);color:var(--tn)}
-.pxjg em{min-height:26px;font-style:normal;font-size:11px;font-weight:500;line-height:13px;max-width:100%;text-align:center;overflow-wrap:anywhere}
+.pxjg em{box-sizing:border-box;padding:0 3px;font-style:normal;font-size:11px;font-weight:500;line-height:14px;max-width:100%;text-align:center;white-space:nowrap}
+.pxvz{margin:8px 0;color:var(--muted);font-size:14px}
+.pxls{margin-top:6px}
+.px2:has(+.pxls) .pxn.a{grid-template-columns:auto minmax(0,1fr);text-align:left}
+.px2:has(+.pxls) .pxn.a .crest{grid-column:1}
+.px2:has(+.pxls) .pxn.a :is(b,span.num){grid-column:2}
+.pxls .pxu li>.num{text-align:left}
 .pxmk{position:absolute;left:0;right:calc(18px - 50%);top:-5px;display:flex;z-index:2;pointer-events:none}
 .pxjg:last-child .pxmk{right:-4px}
 .pxmk::before{content:"";flex:0 1 calc(100%/3 + 16px)}
@@ -7694,7 +7700,7 @@ body.relog .sbb[data-t="config"]::after{top:7px;left:31px}
 .pxu{list-style:none;margin:0;padding:0}
 .pxu li{display:flex;align-items:center;gap:8px;min-height:32px;font-size:14px;min-width:0}
 .pxu li>.num{flex:none;width:22px;font-size:12.5px;color:var(--muted);text-align:right}
-.pxu li em{flex:1;font-style:normal;min-width:0;line-height:1.2;overflow-wrap:anywhere}
+.pxu li em{flex:1;font-style:normal;min-width:0;line-height:1.2;white-space:nowrap}
 .pxpr{display:block;width:100%;height:120px}
 .ph{fill:var(--ch)}.pa{fill:var(--ca)}
 .pxpg{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;margin-top:6px}

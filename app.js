@@ -7038,7 +7038,7 @@ async function confirmaLink(auth) {
         atrasoAt[j.id] = agora;
         return true;
       },
-      pares = JOGOS.length ? [...new Set(JOGOS.filter(j => j.data === day && cov.includes(j.slug) && busca(j)).map(j => j.slug + "|" + diaEspn(j)))].map(x => x.split("|")) : cov.map(sl => [sl, day]);
+      pares = JOGOS.length ? [...new Set(JOGOS.filter(j => j.data === day && cov.includes(j.slug) && !na365(j.slug) && busca(j)).map(j => j.slug + "|" + diaEspn(j)))].map(x => x.split("|")) : cov.filter(sl => !na365(sl)).map(sl => [sl, day]);
     if (!pares.length) return;
     if (tudo && JOGOS.length) cheioAt[day] = agora;
     const slugs = pares.map(x => x[0]),
@@ -7139,7 +7139,7 @@ async function confirmaLink(auth) {
     const hoje = todayIso(),
       agora = Date.now();
     const vivos = JOGOS.filter(j => {
-      if (!j.slug || !j.mandante_id || !j.visitante_id || (j.data !== hoje && j.data !== addDays(hoje, -1)) || !LIVE[j.id]) return false;
+      if (!j.slug || na365(j.slug) || !j.mandante_id || !j.visitante_id || (j.data !== hoje && j.data !== addDays(hoje, -1)) || !LIVE[j.id]) return false;
       const L = jst(j);
       if (L.state === "in") return true;
       const t = Date.parse(j.inicio || "");
@@ -7183,6 +7183,7 @@ async function confirmaLink(auth) {
     falhas365 = 0,
     pausa365 = 0;
   function espnMuda(j) {
+    if (na365(j.slug)) return true;
     if (Date.now() - (ESPN_OK[j.id] || 0) < 45000) {
       delete MUDO[j.id];
       return false;
@@ -7241,8 +7242,12 @@ async function confirmaLink(auth) {
         if (!o || (muda ? !s || o.state === "post" : o.state !== "in" || g.statusGroup !== 3) || p.some(k => !(k >= 0))) return;
         if (x.inv) p.reverse();
         if (s) {
-          const v = Object.assign(comPlacar(x.jogo_id, "365", Object.assign({}, o, s, { state: "in", hs: String(p[0]), as: String(p[1]) })), { state: s.state });
-          if (!LIVE[x.jogo_id] || ["state", "clock", "ht", "nm", "hs", "as"].some(k => o[k] !== v[k])) {
+          const v = Object.assign(comPlacar(x.jogo_id, "365", Object.assign({}, o, s, { state: "in", hs: String(p[0]), as: String(p[1]) })), { state: s.state }),
+            cs = x.inv ? [g.awayCompetitor, g.homeCompetitor] : [g.homeCompetitor, g.awayCompetitor],
+            pn = cs.map(c => Number(c.penaltyScore ?? -1));
+          if (String(x.jogo_id).startsWith("365")) [v.hr, v.ar] = cs.map((c, i) => Math.max(Number(c.redCards) || 0, Number(o[i ? "ar" : "hr"]) || 0));
+          if (/PEN|SHOOTOUT/.test(s.nm) && pn.every(k => k >= 0)) [v.hp, v.ap] = pn.map(String);
+          if (!LIVE[x.jogo_id] || ["state", "clock", "ht", "nm", "hs", "as", "hr", "ar", "hp", "ap"].some(k => o[k] !== v[k])) {
             v.g = melhorGols(v, [o.g]);
             LIVE[x.jogo_id] = marcaMudanca(v, LIVE[x.jogo_id], x.jogo_id);
             ch = true;
@@ -8050,10 +8055,15 @@ async function confirmaLink(auth) {
   }
 
   const PX = (() => {
-    const PROF = { G: 0, GK: 0, SW: 1, D: 1, CB: 1, CD: 1, LB: 1, RB: 1, LWB: 1.2, RWB: 1.2, WB: 1.2, DM: 2, CDM: 2, M: 3, CM: 3, LM: 3, RM: 3, AM: 4, CAM: 4, LW: 5, RW: 5, F: 6, FW: 6, ST: 6, CF: 6, S: 6 },
+    const PROF = { G: 0, GK: 0, SW: 1, D: 1, CB: 1, CD: 1, LB: 1, RB: 1, LWB: 1.2, RWB: 1.2, WB: 1.2, DM: 2, CDM: 2, M: 3, CM: 3, LM: 3, RM: 3, AM: 4, CAM: 4, LW: 5, RW: 5, LF: 5, RF: 5, F: 6, FW: 6, ST: 6, CF: 6, S: 6, LCB: 1, RCB: 1, LCM: 3, RCM: 3, LCF: 6, RCF: 6 },
       LUGAR = { "4-2-3-1": [1, 3, 6, 5, 2, 4, 8, 11, 10, 7, 9], "4-3-3": [1, 3, 6, 5, 2, 8, 4, 7, 11, 9, 10], "3-4-2-1": [1, 4, 5, 6, 3, 8, 7, 2, 11, 10, 9], "5-3-2": [1, 3, 4, 5, 6, 2, 11, 8, 7, 9, 10] },
-      setor = p => (p <= 0 ? "G" : p < 2 ? "D" : p < 5 ? "M" : "A"),
+      setor = p => (p === null ? "" : p <= 0 ? "G" : p < 2 ? "D" : p < 5 ? "M" : "A"),
       lado = s => (/^L|-L$/.test(s) ? 0 : /^R|-R$/.test(s) ? 2 : 1);
+    const iniciais = n => {
+      const q = String(n).trim().split(/[\s.]+/).filter(x => x && !/^(de|da|do|das|dos|e|jr|júnior|junior|filho|neto|sobrinho)$/i.test(x)),
+        l = q.length ? q : [String(n).trim()];
+      return ([...l[0]][0] || "?").toUpperCase() + (l.length > 1 ? [...l[l.length - 1]][0].toUpperCase() : "");
+    };
     function linhas(form, tit) {
       const f = String(form || "").split("-").map(Number).filter(Boolean),
         campo = tit.slice(1),
@@ -8067,21 +8077,36 @@ async function confirmaLink(auth) {
     function escalados(S) {
       const l = {};
       ((S && S.rosters) || []).forEach(t => {
-        const js = (t.roster || []).map(p => {
+        const visto = new Set(),
+          js = (t.roster || []).map(p => {
             const a = p.athlete || {},
               ab = String((p.position && p.position.abbreviation) || "").toUpperCase(),
-              pr = PROF[ab.replace(/-[LR]$/, "")] ?? 3;
-            return { id: String(a.id || ""), n: a.displayName || a.fullName || a.shortName || "", num: String(p.jersey || ""), pr, ld: lado(ab), set: setor(pr), tit: !!p.starter, lg: Number(p.formationPlace) || 0, g: ab === "G" };
+              pr = PROF[ab.replace(/-[LR]$/, "")] ?? null;
+            return { id: String(a.id || ""), n: a.displayName || a.fullName || a.shortName || "", num: /^[1-9]\d{0,2}$/.test(p.jersey || "") ? String(p.jersey) : "", pr, ld: lado(ab), set: setor(pr), tit: !!p.starter, lg: Number(p.formationPlace) || 0, g: ab === "G", li: (p.position || {}).linha, xs: Number((p.position || {}).lado), base: !!(p.position && p.position.base) };
+          }).filter(p => {
+            const k = p.id || p.n;
+            return k && !visto.has(k) && visto.add(k);
           }),
-          tit = js.filter(p => p.tit).sort((a, b) => a.pr - b.pr),
+          tit = js.filter(p => p.tit).sort((a, b) => (a.pr ?? 9) - (b.pr ?? 9)),
           L = LUGAR[t.formation],
-          usa = L && L.every(n => tit.some(p => p.lg === n));
-        if (usa) tit.sort((a, b) => L.indexOf(a.lg) - L.indexOf(b.lg));
-        const ls = linhas(t.formation, tit);
-        if (!usa) ls.forEach(x => x.sort((a, b) => a.ld - b.ld));
-        l[t.homeAway === "home" ? "h" : "a"] = { form: t.formation || "", n: tit.length, linhas: ls, banco: js.filter(p => !p.tit) };
+          usa = L && tit.length === 11 && L.every(n => tit.some(p => p.lg === n)),
+          certo = tit.length === 11 && tit.every(p => p.set && !p.base) && tit.filter(p => p.set === "G").length === 1;
+        js.forEach((p, i) => p.num && js.some((q, k) => k !== i && q.num === p.num) && (p.rep = true));
+        js.forEach(p => p.rep && (p.num = ""));
+        l[t.homeAway === "home" ? "h" : "a"] = { form: t.formation || "", n: tit.length, tit, usa, L, certo, banco: js.filter(p => !p.tit) };
       });
-      return l.h && l.a && l.h.n === 11 && l.a.n === 11 ? l : null;
+      ["h", "a"].forEach(k => (l[k] = l[k] || { form: "", n: 0, tit: [], banco: [] }));
+      l.campo = !!(l.h.certo && l.a.certo);
+      ["h", "a"].forEach(k => {
+        const e = l[k];
+        if (!l.campo) return e.tit.sort((a, b) => (b.set === "G" && !b.base) - (a.set === "G" && !a.base));
+        if (e.usa) e.tit.sort((a, b) => e.L.indexOf(a.lg) - e.L.indexOf(b.lg));
+        if (!e.tit.every(p => p.num)) e.tit.forEach(p => Object.assign(p, { num: iniciais(p.n), ini: true }));
+        if (e.tit.every(p => p.li !== undefined)) return void (e.linhas = [...new Set(e.tit.map(p => p.li))].sort((a, b) => a - b).map(n => e.tit.filter(p => p.li === n).sort((a, b) => a.xs - b.xs)));
+        e.linhas = linhas(e.form, e.tit);
+        if (!e.usa) e.linhas.forEach(x => x.sort((a, b) => a.ld - b.ld));
+      });
+      return l.h.n || l.a.n ? l : null;
     }
     function lancesDe(S) {
       const m = {},
@@ -8236,24 +8261,38 @@ async function confirmaLink(auth) {
       if (!x) return "";
       return `<span class="pxm">${x.g ? `<i class="pxg" aria-label="Gol">${icGol(false)}${x.g > 1 ? x.g : ""}</i>` : ""}${x.gc ? `<i class="pxg" aria-label="Gol contra">${icGol(true)}</i>` : ""}${x.am ? '<i class="pxc" aria-label="Cartão amarelo"></i>' : ""}${x.vm ? '<i class="pxc v" aria-label="Cartão vermelho"></i>' : ""}${x.sai ? `<i class="pxs" aria-label="Saiu">${BAIXO}${min ? escapeHtml(x.sai) : ""}</i>` : ""}${x.entra ? `<i class="pxe" aria-label="Entrou">${CIMA}${min ? escapeHtml(x.entra) : ""}</i>` : ""}</span>`;
     }
-    const cab = (j, e, l) => `<div class="pxn ${l}">${cr(j, l)}<b>${escapeHtml(nomeT(j, l))}</b>${e[l].form ? `<span class="num">${escapeHtml(e[l].form)}</span>` : ""}</div>`,
+    const cab = (j, e, l) => `<div class="pxn ${l}">${cr(j, l)}<b>${escapeHtml(nomeT(j, l))}</b><span class="num">${escapeHtml((e.campo && e[l].form) || "Titulares")}</span></div>`,
       so = (j, l) => `<div class="pxn">${cr(j, l)}<b>${escapeHtml(nomeT(j, l))}</b></div>`,
-      duas = n => {
-        const q = String(n).split(/\s+/),
-          um = q.shift();
-        return escapeHtml(um) + (q.length ? "<br>" + escapeHtml(q.join(" ")) : "");
+      PARTE = /^(d[aeo]s?|del?|della|di|du|la|le|van|von|der|den|ten|ter|el|al|bin|ibn|mac|st\.?)$/i,
+      SUFIXO = /^(jr\.?|j[uú]nior|filho|neto|sobrinho|[ivx]+)$/i,
+      FAMA = { "Giorgian de Arrascaeta": "Arrascaeta", "Jonathan Calleri": "Calleri", "José Manuel López": "Flaco López", "Gustavo Gómez": "Gómez", "Memphis Depay": "Memphis", "Rodrigo Garro": "Garro", "Gonzalo Plata": "Plata", "Nicolás de la Cruz": "De la Cruz", "Luciano Rodríguez": "Rodríguez", "Joaquín Piquerez": "Piquerez", "Agustín Rossi": "Rossi", "Alexander Barboza": "Barboza" },
+      nomesJog = (n, br, time) => {
+        const q = String(n).trim().split(/\s+/),
+          o = [],
+          fim = SUFIXO.test(q[q.length - 1]),
+          outros = time.filter(p => p.n !== n).map(p => String(p.n).trim().split(/\s+/)),
+          rep = (i, w) => outros.some(x => x[i < 0 ? x.length - 1 : 0].toLowerCase() === w.toLowerCase());
+        if (FAMA[n]) o.push(FAMA[n]);
+        if (q.length > 1 && (br || (fim && q.length === 2))) {
+          for (let k = q.length - 1; k > 1; k--) if (!PARTE.test(q[k - 1])) o.push(q.slice(0, k).join(" "));
+          o.push(rep(0, q[0]) ? q[0] + " " + (fim && q.length === 2 ? "Jr" : q[q.length - (fim ? 2 : 1)][0].toUpperCase() + ".") : q[0]);
+        } else if (q.length > 1) {
+          const u = q.length - (fim ? 2 : 1);
+          for (let k = 1; k <= u; k++) if (!PARTE.test(q[k - 1]) || k === 1) o.push((k === u && rep(-1, q[u]) ? q[0][0] + ". " : "") + q.slice(k).join(" "));
+        }
+        return o;
       },
-      nomeCampo = (n, por) => {
-        const cabem = Math.floor((innerWidth < 900 ? Math.min(innerWidth, 560) - 52 : 420) / por / 6.1),
-          [um, ...q] = String(n).trim().split(/\s+/),
-          resto = q.join(" ");
-        return q.length && (um.length > cabem || resto.length > cabem) ? escapeHtml(/^(jr\.?|júnior|junior|filho|neto|sobrinho)$/i.test(resto) ? um + " " + resto : resto) : duas(n);
+      nomeJog = (p, x, time, g) => {
+        const f = g ? " (G)" : "",
+          v = nomesJog(p.n, x, time);
+        return `<em${v.length ? ` data-nj="${escapeHtml(v.map(q => q + f).join("|"))}"` : ' data-nj=""'}>${escapeHtml(p.n)}${f}</em>`;
       },
-      bola = (p, m, por) => {
+      bola = (p, m, br, time) => {
         const k = marcas(m, p);
-        return `<span class="pxjg"><b class="num">${escapeHtml(p.num)}</b>${k && `<span class="pxmk">${k}</span>`}<em>${nomeCampo(p.n, por)}</em></span>`;
+        return `<span class="pxjg"><b class="num">${escapeHtml(p.num)}</b>${k && `<span class="pxmk">${k}</span>`}${nomeJog(p, br, time)}</span>`;
       },
-      meio = (e, l, m, c) => `<div class="pxt ${l}" style="--tc:#${c[0]};--tn:#${c[1]}">${(l === "a" ? e.a.linhas.slice().reverse() : e.h.linhas).map(q => `<div class="pxl">${(l === "h" ? q.slice().reverse() : q).map(p => bola(p, m, q.length)).join("")}</div>`).join("")}</div>`,
+      meio = (e, l, m, c, br) => `<div class="pxt ${l}" style="--tc:#${c[0]};--tn:#${c[1]}">${(l === "a" ? e.a.linhas.slice().reverse() : e.h.linhas).map(q => `<div class="pxl">${(l === "h" ? q.slice().reverse() : q).map(p => bola(p, m, br, e[l].tit)).join("")}</div>`).join("")}</div>`,
+      lista = (tit, m, br, g) => tit.length ? `<ul class="pxu">${tit.map(p => `<li>${tit.some(x => x.num) ? `<span class="num">${escapeHtml(p.num)}</span>` : ""}${nomeJog(p, br, tit, g ? g(p) : p.set === "G" && !p.base)}${marcas(m, p, true)}</li>`).join("")}</ul>` : '<p class="pxvz">Escalação não informada</p>',
       escudos = (j, k, cur) => `<div class="seg3 seg2 pxsg" role="tablist" style="--i:${cur === "h" ? 0 : 1}"><span class="k3" style="--i:${cur === "h" ? 0 : 1}"></span>${ambos(l => `<button type="button" role="tab" aria-selected="${l === cur}" data-px="${k}:${l}" class="${l === cur ? "on" : ""}" aria-label="${escapeHtml(nomeT(j, l))}" title="${escapeHtml(nomeT(j, l))}">${cr(j, l)}</button>`).join("")}</div>`,
       seletor = (k, o, v, rot) => o.length < 2 ? `<span class="pxun">${escapeHtml(o[0][1])}</span>` : `<label class="ljab nsw"><span>${escapeHtml((o.find(x => x[0] === v) || o[0])[1])}</span>${icon("down", 16)}${nsel(k, [["", o]], v, rot)}</label>`;
     const tecnico = (j, l) => {
@@ -8272,14 +8311,15 @@ async function confirmaLink(auth) {
         g = p => p.g || (G instanceof Set && G.has(p.id)),
         t = tecnico(j, q),
         l = e[q].banco.slice().sort((a, b) => !!g(b) - !!g(a));
-      return `<div class="pxbn" role="group" aria-label="Reservas">${tem.length > 1 ? escudos(j, "res", q) : so(j, q)}<div class="pxrv" style="min-height:${alto}px">${t ? `<p class="pxtc"><b>${escapeHtml(t)}</b><span>Técnico</span></p>` : ""}<ul class="pxu">${l.map(p => `<li><span class="num">${escapeHtml(p.num)}</span><em>${escapeHtml(p.n)}${g(p) ? " (G)" : ""}</em>${marcas(m, p, true)}</li>`).join("")}</ul></div></div>`;
+      return `<div class="pxbn" role="group" aria-label="Reservas">${tem.length > 1 ? escudos(j, "res", q) : so(j, q)}<div class="pxrv" style="min-height:${alto}px">${t ? `<p class="pxtc"><b>${escapeHtml(t)}</b><span>Técnico</span></p>` : ""}${l.length ? lista(l, m, /^bra\./.test(j.slug), g) : ""}</div></div>`;
     }
     function escalacao(c) {
       const e = c.e;
       if (!e) return "";
       return memo(c, "esc", [c.res, claro(), e, c.lances, c.cor, ambos(l => tecnico(c.j, l)), ambos(l => ELENCO[idT(c.j, l)] instanceof Set)], () => {
-        const k = cores(c.cor);
-        return `<div class="pxk pxesc"><span class="fk">Escalação</span><div class="px2">${cab(c.j, e, "h")}${cab(c.j, e, "a")}</div><div class="pxf">${meio(e, "h", c.lances, k.h)}${meio(e, "a", c.lances, k.a)}</div>${reservas(c, e, c.lances)}</div>`;
+        const k = cores(c.cor),
+          br = /^bra\./.test(c.j.slug);
+        return `<div class="pxk pxesc"><span class="fk">Escalação</span><div class="px2">${cab(c.j, e, "h")}${cab(c.j, e, "a")}</div>${e.campo ? `<div class="pxf">${meio(e, "h", c.lances, k.h, br)}${meio(e, "a", c.lances, k.a, br)}</div>` : `<div class="px2 pxls">${lista(e.h.tit, c.lances, br)}${lista(e.a.tit, c.lances, br)}</div>`}${reservas(c, e, c.lances)}</div>`;
       });
     }
     function grafico(c) {
@@ -8832,6 +8872,8 @@ async function confirmaLink(auth) {
     mlspo: ["Playoffs", 1],
     mlswc: ["Repescagem dos playoffs", 2],
     quartas: ["Quartas de final", 1],
+    semi: ["Semifinal", 1],
+    fase2: ["Segunda fase", 1],
     quad: ["Quadrangulares", 1],
     quadreb: ["Quadrangular contra o rebaixamento", 8],
     rebpo: ["Playoff contra o rebaixamento", 8],
@@ -9485,7 +9527,8 @@ async function confirmaLink(auth) {
           cnt[j.estadio] = (cnt[j.estadio] || 0) + 1;
           if (!casa || cnt[j.estadio] > cnt[casa.estadio]) casa = j;
         });
-        const v = bandeira((TIMES[o.tabTime] || {}).nome || (casa && casa.mandante)) ? null : venueDb(TIMES[o.tabTime]) || (casa && venueDb(casa)),
+        const nt = (TIMES[o.tabTime] || {}).nome || (casa && casa.mandante) || "",
+          v = bandeira(nt) || SUB20.test(nt) ? null : venueDb(TIMES[o.tabTime]) || (casa && venueDb(casa)),
           lugar = v ? venueLugar(v) : "";
         const h = v ? `<span>Estádio</span><b><i>Estádio: </i>${escapeHtml(venueNome(v))}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}` : "";
         const es = el.querySelector(".ljes");
@@ -10598,6 +10641,14 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     "bra.camp.gaucho": "Gaúcho",
     "bra.camp.carioca": "Carioca",
     "bra.camp.mineiro": "Mineiro, Módulo I",
+    "bra.camp.paranaense": "Paranaense",
+    "bra.camp.pernambucano": "Pernambucano",
+    "bra.camp.baiano": "Baiano",
+    "bra.camp.cearense": "Cearense",
+    "bra.camp.goiano": "Goiano",
+    "bra.camp.catarinense": "Catarinense",
+    "bra.camp.paraense": "Paraense",
+    "bra.saopaulo_youth_cup": "Copinha",
     "bra.3": "Brasileirão Série C",
     "bra.4": "Brasileirão Série D",
     "bra.copa_do_nordeste": "Copa do Nordeste",
@@ -10635,8 +10686,32 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
     return r.json();
   }
   let espnReservaAte = 0;
+  const na365 = sl => LIGAS.some(l => l.slug === sl && l.id_365);
+  async function banco365(sl, u) {
+    const p = new URL(u),
+      ano = p.searchParams.get("season"),
+      dia = p.searchParams.get("dates") || "",
+      um = k => guardadoUm(k, d => !!d).then(x => x.d);
+    if (/\/summary$/.test(p.pathname)) return um("j:" + p.searchParams.get("event"));
+    if (/\/standings$/.test(p.pathname)) return um("t:" + sl + ":" + ano);
+    if (/\/momentum$/.test(p.pathname)) return { items: [] };
+    if (/\/roster$/.test(p.pathname)) return { athletes: [] };
+    if (!/\/scoreboard$/.test(p.pathname)) throw new Error("365");
+    if (/^\d{6}$/.test(dia)) return um("m:" + sl + ":" + dia);
+    const r = await withTimeout(supabase.from("jogos").select("*").eq("slug", sl).eq("data", dia.replace(/^(\d{4})(\d\d)(\d\d)$/, "$1-$2-$3")), 8000);
+    if (r.error) throw r.error;
+    return {
+      events: r.data.map(j => {
+        const st = /FULL_TIME|FINAL|POSTPONED|CANCEL|ABANDON/.test(j.status || "") ? "post" : /HALF|OVERTIME|SHOOTOUT|SUSPEND/.test(j.status || "") ? "in" : "pre",
+          lado = (q, id, n, g, pen) => ({ homeAway: q, score: g || "0", shootoutScore: pen || undefined, team: { id, displayName: n } });
+        return { id: j.id, date: j.inicio, status: { type: { name: j.status, state: st } }, competitions: [{ competitors: [lado("home", j.mandante_id, j.mandante, j.gols_m, j.pen_m), lado("away", j.visitante_id, j.visitante, j.gols_v, j.pen_v)], details: [] }] };
+      })
+    };
+  }
   async function espnJson(u) {
     u = u.replace(/^http:/, "https:");
+    const sl = (/\/soccer\/(?:leagues\/)?([^/?]+)/.exec(u) || [])[1];
+    if (sl && na365(sl)) return banco365(sl, u);
     const w = u.replace("//site.api.", "//site.web.api."),
       usa = Date.now() < espnReservaAte,
       recusou = e => e.name !== "AbortError" && navigator.onLine !== false && (!e.status || e.status === 403 || e.status >= 500);
@@ -10652,6 +10727,11 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
   }
 
   async function espnTeams(slug) {
+    if (na365(slug)) {
+      const r = await withTimeout(supabase.from("jogos").select("mandante_id,visitante_id").eq("slug", slug).range(0, 999), 12000);
+      if (r.error) throw r.error;
+      return [...new Set(r.data.flatMap(j => [j.mandante_id, j.visitante_id]))].map(i => ({ m: timeSofa(i), i })).filter(x => x.m).map(x => ({ name: x.m.nome, eid: String(x.i), logo: x.m.logo || "" })).sort((a, b) => a.name.localeCompare(b.name, "pt"));
+    }
     const L = await espnJson(ESPN_CORE + slug);
     const y = L.season && L.season.year;
     const list = await espnJson(ESPN_CORE + slug + "/seasons/" + y + "/teams?limit=300");
@@ -13696,7 +13776,15 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   };
   const SIGLA_INI = /^(?:1\. )?(?:FC|SC|SV|AC|AA|US|UD|CF|CD|RC|KV|SK|EC|CN|VfL|VfB|ACD|AFC)\s+(?=\S{4})/,
     SIGLA_FIM = /(\S{4})\s+(?:FC|SC|CF|KV|VV|TC|FK|EC|AC|SK)$/;
+  const SUB20 = / Sub-20$/;
+  function curtos(n) {
+    const e = n.parentElement,
+      t = nomesTela.get(n);
+    if (e && e.dataset.nj !== undefined) return e.dataset.nj.split("|").filter(Boolean);
+    return SUB20.test(t) ? [t.replace(SUB20, " U-20"), nomeCurto(t)] : [nomeCurto(t)];
+  }
   function nomeCurto(n) {
+    if (SUB20.test(n)) return nomeCurto(n.replace(SUB20, "")) + " U-20";
     const f = / \(F\)$/.test(n) ? " (F)" : "",
       b = f ? n.slice(0, -4) : n;
     return (Object.hasOwn(NOME_CURTO, b) ? NOME_CURTO[b] : b.replace(SIGLA_INI, "").replace(SIGLA_FIM, "$1")) + f;
@@ -13727,11 +13815,23 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   function encurtaNomes(ns) {
     ns = ns.filter(n => n.isConnected || !nomesTela.delete(n));
     if (!ns.length) return;
-    ns.forEach(n => n.data !== nomesTela.get(n) && (n.data = nomesTela.get(n)));
-    for (let i = 0; i < 4; i++) {
-      const nao = ns.filter(n => n.data === nomesTela.get(n) && nomeNaoCabe(n));
+    ns.forEach(n => {
+      if (n.data !== nomesTela.get(n)) n.data = nomesTela.get(n);
+      if (n.parentElement.style.fontSize) n.parentElement.style.fontSize = "";
+    });
+    const vez = new Map(ns.map(n => [n, 0]));
+    for (let i = 0; i < 8 && vez.size; i++) {
+      const nao = [...vez.keys()].filter(nomeNaoCabe);
       if (!nao.length) break;
-      nao.forEach(n => (n.data = nomeCurto(nomesTela.get(n))));
+      nao.forEach(n => {
+        const c = curtos(n),
+          k = vez.get(n),
+          e = n.parentElement;
+        vez.set(n, k + 1);
+        if (k < c.length) return (n.data = c[k]);
+        vez.delete(n);
+        if (e.dataset.nj !== undefined && e.scrollWidth > e.clientWidth) e.style.fontSize = Math.max(8.5, Math.floor((parseFloat(getComputedStyle(e).fontSize) * 10 * (e.clientWidth - 1)) / e.scrollWidth) / 10) + "px";
+      });
     }
     nomesMO.takeRecords();
   }
@@ -13740,12 +13840,12 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     for (let n = raiz.nodeType === 3 ? raiz : w.nextNode(); n; n = w.nextNode()) {
       const t = n.data,
         e = n.parentElement;
-      if (nomesTela.has(n) && (t === nomesTela.get(n) || t === nomeCurto(nomesTela.get(n)))) {
+      if (nomesTela.has(n) && (t === nomesTela.get(n) || curtos(n).includes(t))) {
         ns.add(n);
         continue;
       }
       nomesTela.delete(n);
-      if (t.length < 5 || t.length > 40 || !e || !/^(EM|B|SPAN|H1|H2|SMALL)$/.test(e.tagName) || nomeCurto(t) === t) continue;
+      if (!e || (e.dataset.nj === undefined && (t.length < 5 || t.length > 40 || !/^(EM|B|SPAN|H1|H2|SMALL)$/.test(e.tagName) || nomeCurto(t) === t))) continue;
       nomesTela.set(n, t);
       ns.add(n);
       if (nomesRO && e.parentElement) nomesRO.observe(e.parentElement);
