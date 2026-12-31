@@ -1,4 +1,4 @@
-const CACHE = "controle-v366";
+const CACHE = "controle-v367";
 const CACHE_PG = CACHE;
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
@@ -6,10 +6,10 @@ const FONT_CSS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;60
 const PRECACHE = [
   "./",
   "./index.html",
-  "./icons/icon-192.png?v=2",
-  "./icons/icon-512.png?v=2",
-  "./icons/icon-rounded-192.png?v=2",
-  "./icons/icon-rounded-512.png?v=2",
+  "./icons/icon-192.png?v=3",
+  "./icons/icon-512.png?v=3",
+  "./icons/icon-rounded-192.png?v=3",
+  "./icons/icon-rounded-512.png?v=3",
   "./manifest.json",
   SUPABASE_LIB,
   FONT_CSS

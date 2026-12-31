@@ -3,7 +3,7 @@ function cfTela({ titulo, texto, marca = "ok", botoes = [["Entrar"]] }) {
   const tela = document.createElement("div");
   tela.className = ruim ? "cf cf-bad" : "cf";
   tela.style.setProperty("--cf-acc", "#0a56f5");
-  tela.innerHTML = `<div class="cf-ic"><img src="icons/icon-rounded-192.png?v=2" alt="Ctrl"><span class="cf-ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${ruim ? '<path d="M7 7l10 10M17 7L7 17"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>'}</svg></span></div><h1>${titulo}</h1><p>${texto}</p>${botoes.map(([t], i) => `<button type="button" class="${i ? "cf-sec" : ""}" data-i="${i}">${t}</button>`).join("")}`;
+  tela.innerHTML = `<div class="cf-ic"><img src="icons/icon-rounded-192.png?v=3" alt="Ctrl"><span class="cf-ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${ruim ? '<path d="M7 7l10 10M17 7L7 17"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>'}</svg></span></div><h1>${titulo}</h1><p>${texto}</p>${botoes.map(([t], i) => `<button type="button" class="${i ? "cf-sec" : ""}" data-i="${i}">${t}</button>`).join("")}`;
   tela.addEventListener("click", e => {
     const b = e.target.closest("[data-i]");
     if (!b) return;
@@ -1438,7 +1438,7 @@ async function confirmaLink(auth) {
     inst: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 7.5v6M9.5 11l2.5 2.5 2.5-2.5"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'
   };
-  const IV_APP = '<img src="icons/icon-rounded-192.png?v=2" alt="">';
+  const IV_APP = '<img src="icons/icon-rounded-192.png?v=3" alt="">';
   const ivUrl = bar => `<div class="iv-url"><span class="iv-addr">eduardollevy.com.br/ctrl</span>${bar || ""}</div>`;
   const ivTela = (c, h) => `<div class="iv-${c}">${h}</div>`;
   const ivHome = () => `<div class="iv-home">${[0, 1, 2, 3, 4, 5, 6].map(i => (i === 5 ? `<span class="iv-app on">${IV_APP}<em>Ctrl</em></span>` : `<span class="iv-app"><i></i><em></em></span>`)).join("")}</div>`;
