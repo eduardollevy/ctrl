@@ -3,7 +3,7 @@ function cfTela({ titulo, texto, marca = "ok", botoes = [["Entrar"]] }) {
   const tela = document.createElement("div");
   tela.className = ruim ? "cf cf-bad" : "cf";
   tela.style.setProperty("--cf-acc", "#0a56f5");
-  tela.innerHTML = `<div class="cf-ic"><img src="icons/icon-rounded-192.png" alt="Ctrl"><span class="cf-ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${ruim ? '<path d="M7 7l10 10M17 7L7 17"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>'}</svg></span></div><h1>${titulo}</h1><p>${texto}</p>${botoes.map(([t], i) => `<button type="button" class="${i ? "cf-sec" : ""}" data-i="${i}">${t}</button>`).join("")}`;
+  tela.innerHTML = `<div class="cf-ic"><img src="icons/icon-rounded-192.png?v=2" alt="Ctrl"><span class="cf-ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${ruim ? '<path d="M7 7l10 10M17 7L7 17"/>' : '<path d="M5 12.5l4.5 4.5L19 7.5"/>'}</svg></span></div><h1>${titulo}</h1><p>${texto}</p>${botoes.map(([t], i) => `<button type="button" class="${i ? "cf-sec" : ""}" data-i="${i}">${t}</button>`).join("")}`;
   tela.addEventListener("click", e => {
     const b = e.target.closest("[data-i]");
     if (!b) return;
@@ -1438,7 +1438,7 @@ async function confirmaLink(auth) {
     inst: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 7.5v6M9.5 11l2.5 2.5 2.5-2.5"/></svg>',
     back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'
   };
-  const IV_APP = '<img src="icons/icon-rounded-192.png" alt="">';
+  const IV_APP = '<img src="icons/icon-rounded-192.png?v=2" alt="">';
   const ivUrl = bar => `<div class="iv-url"><span class="iv-addr">eduardollevy.com.br/ctrl</span>${bar || ""}</div>`;
   const ivTela = (c, h) => `<div class="iv-${c}">${h}</div>`;
   const ivHome = () => `<div class="iv-home">${[0, 1, 2, 3, 4, 5, 6].map(i => (i === 5 ? `<span class="iv-app on">${IV_APP}<em>Ctrl</em></span>` : `<span class="iv-app"><i></i><em></em></span>`)).join("")}</div>`;
@@ -2398,7 +2398,7 @@ async function confirmaLink(auth) {
     hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7.5V12l3.2 2"/>',
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
     swap: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/>',
-    bola: '<circle cx="12" cy="12" r="9.6" stroke-width="1.7"/><path d="M10.9 19.2L12.6 21M10.7 13.8L12.1 10.2M7.2 14.5L5.1 11.6M13 16.7L16.7 16M7.3 17.8L5.4 18.3M11.1 3L12.2 4.8M9.9 7.3L6.4 8M15.7 9.5L18 12.4M15.8 6.2L18.3 5.7" stroke-width="1.1"/><path d="M7.2 14.5L7.3 17.8L10.9 19.2L13 16.7L10.7 13.8zM12.2 4.8L9.9 7.3L12.1 10.2L15.7 9.5L15.8 6.2zM3 12.1L5.1 11.6L6.4 8L5.2 6.2L3.1 8.7zM20.4 11.9L18 12.4L16.7 16L18.3 17.8L20.6 15.3z" fill="currentColor" stroke-width=".5"/>',
+    bola: '<circle cx="12" cy="12" r="9.6" stroke-width="1.7"/><path d="M10.28 18.45L13.17 21.35M10.35 14.73L12.41 9.27M7.75 15.35L4.47 10.82M12.02 16.91L17.68 15.77M8.25 17.6L4.72 17.99M10.6 2.68L12.79 5.64M10.86 7.08L5.39 8.24M15.11 8.68L18.63 13.15M14.87 6.37L19.1 5.8" stroke-width="1.1"/><path d="M7.16 14.54L7.29 17.83L10.95 19.19L12.99 16.71L10.7 13.8zM12.25 4.81L9.89 7.29L12.06 10.2L15.72 9.46L15.84 6.17zM2.33 12.07L5.06 11.63L6.36 8.03L5.18 6.23L4.74 5.61zM21.67 11.73L18.01 12.37L16.71 15.97L18.26 17.77L19.28 18.37z" fill="currentColor" stroke-width=".3"/>',
     star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
     sliders: '<path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
