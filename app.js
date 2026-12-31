@@ -6274,21 +6274,22 @@ async function confirmaLink(auth) {
       )
     ];
   }
-  // Lista de canais em texto: "SporTV, Record News e YouTube (CazéTV)"
-  function tvTexto(s) {
+  function tvNomes(s) {
     const l = tvCanais(s),
       k = x => x.normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCase(),
       yt = x => (/^youtube \((.+)\)$/i.exec(x) || [])[1],
       par = x => l.some(y => yt(y) && k(yt(y)) === k(x));
     return l
       .filter(x => !(yt(x) && l.some(y => k(y) === k(yt(x)))))
-      .map(x => (par(x) ? x + " | YouTube" : x))
-      .join(" | ");
+      .map(x => (par(x) ? x + " | YouTube" : x));
+  }
+  function tvLista(s) {
+    return `<span class="tvn"><span>${tvNomes(s).map(x => `<i>${escapeHtml(x)}</i>`).join("")}</span></span>`;
   }
   function tvHtml(id) {
-    const c = id && tvTexto(TV[id] || (JOGOS.find(j => j.id === String(id)) || {}).canais);
-    if (!c) return "";
-    return `<div class="jdinfo"><div class="jdir"><span>Onde assistir</span><b class="tvb">${icon("tv", 16)}${escapeHtml(c)}</b></div></div>`;
+    const c = id && (TV[id] || (JOGOS.find(j => j.id === String(id)) || {}).canais);
+    if (!c || !tvNomes(c).length) return "";
+    return `<div class="jdinfo"><div class="jdir"><span>Onde assistir</span><b class="tvb">${icon("tv", 16)}${tvLista(c)}</b></div></div>`;
   }
 
   // Dias de jogos guardados: de ontem até seis meses para frente
@@ -6384,7 +6385,7 @@ async function confirmaLink(auth) {
       }
       if (tv && !tv.error && tv.data) {
         TV = {};
-        tv.data.forEach(t => tvTexto(t.canais) && (TV[t.jogo_id] = t.canais));
+        tv.data.forEach(t => tvNomes(t.canais).length && (TV[t.jogo_id] = t.canais));
         try {
           localStorage.setItem("ctrl.tv", JSON.stringify(TV));
         } catch (e) {}
@@ -10331,7 +10332,7 @@ async function confirmaLink(auth) {
     tvShown = shown;
     const cov = coveredSlugs();
     // Jogo encerrado sai da Programação (o canal continua no card da partida)
-    const list = horaSort(JOGOS.filter(j => j.data === tvDay && tvTexto(TV[j.id]) && cov.includes(j.slug) && jst(j).state !== "post"));
+    const list = horaSort(JOGOS.filter(j => j.data === tvDay && tvNomes(TV[j.id]).length && cov.includes(j.slug) && jst(j).state !== "post"));
     const chips = dias
       .map(d => {
         const x = new Date(d + "T12:00");
@@ -10343,7 +10344,7 @@ async function confirmaLink(auth) {
     let body;
     if (!list.length) body = `<div class="empty">${jogosLoading || !JOGOS.length ? "Carregando programação..." : "Nenhum jogo com transmissão neste dia."}</div>`;
     else if (tvMode === "hora") {
-      const blocos = js => compBlocks(js, j => jogoRow(j, false, `<span class="tvln">${icon("tv", 13)}<span>${escapeHtml(tvTexto(TV[j.id]))}</span></span>`));
+      const blocos = js => compBlocks(js, j => jogoRow(j, false, `<span class="tvln">${icon("tv", 13)}${tvLista(TV[j.id])}</span>`));
       body = favNoTopo(list, blocos, blocos);
     }
     else {

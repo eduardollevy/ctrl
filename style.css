@@ -6981,8 +6981,13 @@ a.tmc:hover * {
 :root:not([data-theme="light"]) .crest.dk img{filter:drop-shadow(.15px 0 0 rgba(255,255,255,.6)) drop-shadow(-.15px 0 0 rgba(255,255,255,.6)) drop-shadow(0 .15px 0 rgba(255,255,255,.6)) drop-shadow(0 -.15px 0 rgba(255,255,255,.6))}
 
 /* Programação de TV: canais no card da partida e aba Programação (por horário ou por canal) */
-.tvb{display:flex;align-items:center;gap:7px}
-.tvb svg{flex:none;color:var(--blue)}
+.tvb{display:flex;align-items:flex-start;gap:7px;line-height:22px}
+.tvb svg{flex:none;color:var(--blue);margin-top:3px}
+.tvn,.tvn>span{min-width:0;font-size:inherit !important;color:inherit !important}
+.tvn{display:block !important;overflow:hidden}
+.tvn>span{display:flex !important;flex-wrap:wrap;margin-left:-13px}
+.tvn i{position:relative;padding-left:13px;font-style:normal;white-space:nowrap}
+.tvn i::before{content:"|";position:absolute;left:0;width:13px;text-align:center}
 .tvbar{display:flex;align-items:center;gap:12px;padding:10px var(--px) 4px}
 .tvd{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;overscroll-behavior-y:auto}
 .tvd::-webkit-scrollbar{display:none}
@@ -6992,9 +6997,8 @@ a.tmc:hover * {
   .tvbar{flex-direction:column;align-items:stretch;row-gap:12px}
   .tvseg{width:100%}
 }
-.tvln{display:flex !important;align-items:center;gap:6px;font-size:12px;color:var(--blue);min-width:0}
-.tvln svg{flex:none}
-.tvln span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overscroll-behavior-y:auto}
+.tvln{display:flex !important;align-items:flex-start !important;gap:6px;font-size:12px;line-height:17px;color:var(--blue);min-width:0}
+.tvln svg{flex:none;margin-top:2px}
 .tvh .tvic{display:flex;color:var(--blue)}
 .tvh small{font-size:12.5px;color:var(--muted);flex:none}
 #view-tv .agbody{min-height:58vh}
@@ -7005,7 +7009,11 @@ a.tmc:hover * {
 #view-tv .top{gap:6px}
 #view-tv .top .tvback{margin-left:-6px;background:none}
 /* Programação por horário: a linha do canal fica embaixo dos times; o placar sobe para ficar na altura de cada time */
-.tvln{height:17px}
+.tvln{min-height:17px}
+.tvln .tvn>span{margin-left:-11px}
+.tvln .tvn i{padding-left:11px}
+.tvln .tvn i::before{width:11px}
+@media (max-width:340px){.tvln{font-size:11px;gap:4px}}
 .jgr:has(.tvln){align-items:flex-start}
 .jgr:has(.tvln)>.agrt,.jgr:has(.tvln)>.jgstar{height:var(--dois,54px)}
 
@@ -7181,7 +7189,7 @@ a.tmc:hover * {
 @keyframes tPop{40%{transform:scale(1.1)}}
 @media (max-width:899px){.full.two.inb #an-h{margin-top:10px}}
 .crest{overflow:visible !important}
-.jglg > span:not(.crest),.tvln > span:not(.crest),.jdttl > span:not(.crest){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overscroll-behavior-y:auto}
+.jglg > span:not(.crest),.jdttl > span:not(.crest){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overscroll-behavior-y:auto}
 html.notr .sb,html.notr .shell,html.notr .sb-ind,html.notr .sb *{transition:none !important}
 .jgfimh{margin:26px var(--px) 4px;font-size:13px;font-weight:600;color:var(--muted)}
 .jgold .jgr{opacity:.55}
