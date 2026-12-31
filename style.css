@@ -7992,7 +7992,7 @@ button.u5j:active,button.nxl:active{opacity:.6}
 .shcs::-webkit-scrollbar{display:none}
 .shcs.tra{background:repeating-conic-gradient(#3a3f49 0 25%,#2b2f37 0 50%) 0 0/22px 22px}
 .shci{flex:0 0 100%;display:grid;place-items:center;padding:14px var(--px);scroll-snap-align:center;scroll-snap-stop:always}
-.shci canvas{display:block;width:100%}
+.shci img{display:block;width:100%;-webkit-touch-callout:default !important;-webkit-user-select:auto;user-select:auto;pointer-events:auto}
 .shtab{display:flex;justify-content:center;gap:6px;padding:12px 0 22px}
 .shtab button{height:36px;padding:0 16px;border-radius:18px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);transition:background .25s ease,color .25s ease}
 .shtab button.on{background:var(--s2);color:var(--text)}

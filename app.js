@@ -5346,7 +5346,7 @@ async function confirmaLink(auth) {
     if (toqueMQ.matches && e.target && e.target.tagName === "IMG") e.preventDefault();
   });
   document.addEventListener("contextmenu", e => {
-    if (toqueMQ.matches && e.target && (e.target.tagName === "IMG" || !e.target.closest("input, textarea, [contenteditable]"))) e.preventDefault();
+    if (toqueMQ.matches && e.target && !e.target.closest(".shci") && (e.target.tagName === "IMG" || !e.target.closest("input, textarea, [contenteditable]"))) e.preventDefault();
   });
 
   let tipEl = null;
@@ -8992,7 +8992,7 @@ async function confirmaLink(auth) {
       const pos = k => OPC[k].findIndex(x => x[0] === o[k]),
         botoes = k => OPC[k].map(x => `<button type="button" data-sh="${k}:${x[0]}" class="${x[0] === o[k] ? "on" : ""}" aria-pressed="${x[0] === o[k]}">${x[1]}</button>`).join(""),
         seg = k => `<div class="seg3${OPC[k].length < 3 ? " seg2" : ""}" data-shg="${k}" style="--i:${pos(k)}"><span class="k3" style="--i:${pos(k)}"></span>${botoes(k)}</div>`,
-        el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">Compartilhar</h1>`)}<div class="shcar"><button class="ib" type="button" data-shn="-1" aria-label="Card anterior">${icon("left", 22)}</button><div class="shcs">${MODELOS.map(m => `<div class="shci"><canvas width="1200" height="478" data-shc="${m[0]}" role="img" aria-label="Card ${m[1]}"></canvas></div>`).join("")}</div><button class="ib dir" type="button" data-shn="1" aria-label="Próximo card">${icon("left", 22)}</button></div><div class="shtab">${botoes("m")}</div><div class="shb"><div class="shpl" hidden>${seg("p")}</div>${seg("c")}<button class="btn p" type="button" data-shgo>${icon("share", 20)}<span>Compartilhar</span></button></div></div></div>`),
+        el = openFull(`<div class="body"><div class="wrap">${topBar(`<h1 class="ttl">Compartilhar</h1>`)}<div class="shcar"><button class="ib" type="button" data-shn="-1" aria-label="Card anterior">${icon("left", 22)}</button><div class="shcs">${MODELOS.map(m => `<div class="shci"><img data-shc="${m[0]}" alt="Card ${m[1]}" hidden></div>`).join("")}</div><button class="ib dir" type="button" data-shn="1" aria-label="Próximo card">${icon("left", 22)}</button></div><div class="shtab">${botoes("m")}</div><div class="shb"><div class="shpl" hidden>${seg("p")}</div>${seg("c")}<button class="btn p" type="button" data-shgo>${icon("share", 20)}<span>Compartilhar</span></button></div></div></div>`),
         trilho = el.querySelector(".shcs"),
         prontas = {};
       el.classList.add("two", "inb", "shtela");
@@ -9005,14 +9005,22 @@ async function confirmaLink(auth) {
           d = await dados(j, venue(), gols(), o);
         await Promise.all([500, 600, 700].map(p => document.fonts.load(fonte(p, 40)).catch(() => 0)));
         if (n !== vez || !el.isConnected) return;
-        MODELOS.forEach(([m]) => {
-          const k = desenha(m, d, o.c, W),
-            x = el.querySelector(`[data-shc="${m}"]`);
-          x.width = k.width;
-          x.height = k.height;
-          x.getContext("2d").drawImage(k, 0, 0);
-          prontas[m] = new Promise(ok => k.toBlob(ok, "image/png"));
-        });
+        await Promise.all(
+          MODELOS.map(async ([m]) => {
+            prontas[m] = new Promise(ok => desenha(m, d, o.c, W).toBlob(ok, "image/png"));
+            const u = URL.createObjectURL(await prontas[m]),
+              i = new Image();
+            i.src = u;
+            await i.decode().catch(() => 0);
+            const x = el.querySelector(`[data-shc="${m}"]`),
+              velha = x.src;
+            if (n !== vez) return URL.revokeObjectURL(u);
+            x.src = u;
+            x.hidden = false;
+            if (velha) URL.revokeObjectURL(velha);
+          })
+        );
+        if (n !== vez || !el.isConnected) return;
         trilho.classList.toggle("tra", o.c === "tra");
         el.querySelector(".shpl").hidden = !gameHeadInfo(j, jst(j)).placar;
       };
