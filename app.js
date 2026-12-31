@@ -5404,11 +5404,13 @@ async function confirmaLink(auth) {
     return l.length > 0 && l.filter(n => bandeira(n)).length / l.length >= 0.6;
   }
 
-  function bandeira(name) {
+  const CLUBE_365 = /^365\d{4,}$/;
+  const ehClube = (n, eid) => (eid ? CLUBE_365.test(eid) : Object.values(TIMES).some(t => t.nome === n && CLUBE_365.test(t.espn_id)));
+  function bandeira(name, eid) {
     if (!BANDEIRA_TXT) return "";
     if (!BANDEIRA) BANDEIRA = Object.fromEntries(BANDEIRA_TXT.split(",").map(x => x.split(":")));
     const k = String(name || "").replace(/\s*\((F|W)\)\s*$/i, "").replace(/\s+(Women|Feminino|W)$/i, "").replace(/\s+(Sub|U)-?\d{2}$/i, "").trim();
-    return BANDEIRA[k] ? SUPABASE_URL + "/storage/v1/object/public/logos/bandeira/" + BANDEIRA[k] : "";
+    return BANDEIRA[k] && !ehClube(name, eid) ? SUPABASE_URL + "/storage/v1/object/public/logos/bandeira/" + BANDEIRA[k] : "";
   }
   function vagaTimes(n) {
     if (!/\S ou \S/.test(n || "")) return [];
@@ -5431,14 +5433,14 @@ async function confirmaLink(auth) {
   const imgClara = src => `<img class="lgl" src="${escapeHtml(src)}" alt="" decoding="sync" referrerpolicy="no-referrer" onerror="ctrlLgErr(this)">`;
   function crestVaga(name, s) {
     if (!isTbd(name)) return "";
-    const p = String(name).split(" ou ").map(bandeira);
+    const p = String(name).split(" ou ").map(n => bandeira(n));
     if (p.length !== 2 || !p[0] || !p[1]) return `<span class="crest ckv" style="--s:${s}px"></span>`;
     return `<span class="crest flg meio" style="--s:${s}px">${p.map(f => imgLogo(f, "")).join("")}</span>`;
   }
-  function crestFlag(name, s) {
+  function crestFlag(name, s, eid) {
     const vg = crestVaga(name, s);
     if (vg) return vg;
-    const f = bandeira(name);
+    const f = bandeira(name, eid);
     if (!f) return "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
     return `<span class="crest flg" style="--s:${s}px">${imgLogo(f, fb)}</span>`;
@@ -5484,7 +5486,7 @@ async function confirmaLink(auth) {
 
   function crest(name, s, exact, eid, logo) {
     s = exact ? s : (s || 0) > 30 ? CREST_L : CREST_S;
-    const fl = crestFlag(name, s);
+    const fl = crestFlag(name, s, eid);
     if (fl) return fl;
     const lg = logo || logoDe(name, eid);
     const src = lg ? lsrc(lg) : "";
@@ -6138,7 +6140,7 @@ async function confirmaLink(auth) {
   function aquecerLogos() {
     if (aquecido || !JOGOS.length) return;
     aquecido = true;
-    const urls = new Set(Object.values(TIMES).map(t => bandeira(t.nome)));
+    const urls = new Set(Object.values(TIMES).map(t => bandeira(t.nome, t.espn_id)));
     for (let i = -1; i <= 7; i++) {
       const d = addDays(todayIso(), i);
       let h = "";
@@ -9578,7 +9580,7 @@ async function confirmaLink(auth) {
           if (!casa || cnt[j.estadio] > cnt[casa.estadio]) casa = j;
         });
         const nt = (TIMES[o.tabTime] || {}).nome || (casa && casa.mandante) || "",
-          v = bandeira(nt) || BASE.test(nt) ? null : venueDb(TIMES[o.tabTime]) || (casa && venueDb(casa)),
+          v = bandeira(nt, o.tabTime) || BASE.test(nt) ? null : venueDb(TIMES[o.tabTime]) || (casa && venueDb(casa)),
           lugar = v ? venueLugar(v) : "";
         const h = v ? `<span>Estádio</span><b><i>Estádio: </i>${escapeHtml(venueNome(v))}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}` : "";
         const es = el.querySelector(".ljes");
