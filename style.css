@@ -7980,3 +7980,24 @@ button.u5j:active,button.nxl:active{opacity:.6}
 .apz{font-style:normal;animation:apz 1.4s ease-in-out infinite}
 @keyframes apz{50%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){.apz{animation:none}}
+.jdac{display:flex;gap:8px}
+.jdac [data-jdsh]{color:var(--muted);transition:transform .2s ease}
+.jdac [data-jdsh]:active{transform:scale(.88)}
+.shtela [hidden]{display:none !important}
+.shtela .wrap{display:flex;flex-direction:column;min-height:100%}
+.shcar{flex:1;display:flex;align-items:center;min-height:0}
+.shcar > .ib{display:none}
+.shcar > .dir svg{transform:scaleX(-1)}
+.shcs{flex:1;display:flex;min-width:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+.shcs::-webkit-scrollbar{display:none}
+.shcs.tra{background:repeating-conic-gradient(#3a3f49 0 25%,#2b2f37 0 50%) 0 0/22px 22px}
+.shci{flex:0 0 100%;display:grid;place-items:center;padding:14px var(--px);scroll-snap-align:center;scroll-snap-stop:always}
+.shci canvas{display:block;width:100%}
+.shtab{display:flex;justify-content:center;gap:6px;padding:12px 0 22px}
+.shtab button{height:36px;padding:0 16px;border-radius:18px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);transition:background .25s ease,color .25s ease}
+.shtab button.on{background:var(--s2);color:var(--text)}
+.shb{display:flex;flex-direction:column;gap:12px;padding:0 var(--px) calc(22px + env(safe-area-inset-bottom))}
+.shtela .shb > *{order:0}
+.shb .seg3 button{height:38px;padding:0 4px}
+.shb .btn.p{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:6px}
+@media (min-width:900px){.full.two.inb.shtela .wrap{max-width:none}.shcar{gap:14px;padding:0 40px}.shcar > .ib{display:grid}.shcs{max-width:640px;margin:auto;border-radius:18px}.shb{width:100%;max-width:520px;margin:0 auto}}
