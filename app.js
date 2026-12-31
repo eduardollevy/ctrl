@@ -2398,7 +2398,7 @@ async function confirmaLink(auth) {
     hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7.5V12l3.2 2"/>',
     home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
     swap: '<path d="M7 4v16"/><path d="m3 8 4-4 4 4"/><path d="M17 20V4"/><path d="m21 16-4 4-4-4"/>',
-    bola: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.6 2.6-1.4 4.3H9.8l-1.4-4.3z"/><path d="M12 3v4.6M15.6 10.2l4.8-1.5M14.2 14.5l2.9 4M9.8 14.5l-2.9 4M8.4 10.2 3.6 8.7"/>',
+    bola: '<circle cx="12" cy="12" r="9.6" stroke-width="1.7"/><path d="M10.9 19.2L12.6 21M10.7 13.8L12.1 10.2M7.2 14.5L5.1 11.6M13 16.7L16.7 16M7.3 17.8L5.4 18.3M11.1 3L12.2 4.8M9.9 7.3L6.4 8M15.7 9.5L18 12.4M15.8 6.2L18.3 5.7" stroke-width="1.1"/><path d="M7.2 14.5L7.3 17.8L10.9 19.2L13 16.7L10.7 13.8zM12.2 4.8L9.9 7.3L12.1 10.2L15.7 9.5L15.8 6.2zM3 12.1L5.1 11.6L6.4 8L5.2 6.2L3.1 8.7zM20.4 11.9L18 12.4L16.7 16L18.3 17.8L20.6 15.3z" fill="currentColor" stroke-width=".5"/>',
     star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
     book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
     sliders: '<path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
@@ -3613,7 +3613,10 @@ async function confirmaLink(auth) {
 
   function goTab(t) {
     if (!tabsNow().some(x => x[0] === t)) return;
-    if (t === currentTab) return;
+    if (t === currentTab) {
+      if (t === "config" || (t === "entradas" && !entradasFilterDate)) return sobeTela(document.body.scrollTop ? document.body : document.scrollingElement);
+      return goToday();
+    }
     clearSearches();
     jgDay = tvDay = null;
     agDay = todayIso();
@@ -8005,8 +8008,18 @@ async function confirmaLink(auth) {
     if (!g) return "";
     const pode = deskMQ.matches && mandoOk(t, j.slug, tabAno(j)),
       gr = tabelaDoTime(t, g, j.slug, tabAno(j), pode ? mando : "geral", String(j.mandante_id));
-    const sel = ehSelecoes([j.mandante, j.visitante]);
-    return `<div class="jdinfo"><div class="jdir jdtb"><div class="tbbar"><span>Tabela${g.nome ? " | " + escapeHtml(g.nome) : ""}</span>${pode ? `<div class="tbgrp">${mandoSeg(mando)}</div>` : ""}</div>${tabelaHtml(gr.grupos, { vista: "s", sel, vivo: gr.vivo, dest: [String(j.mandante_id), String(j.visitante_id)], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(j.slug)}">Ver tabela completa${icon("right", 15)}</button></div></div>`;
+    const sel = ehSelecoes([j.mandante, j.visitante]),
+      L = jst(j),
+      vivo = Object.assign({}, gr.vivo),
+      lado = pode ? mando : "geral",
+      fim = (id, f, c) => (vivo[id] = { g: f + "-" + c, r: f > c ? "w" : f < c ? "l" : "d" });
+    if (L.state === "post" && L.hs !== undefined && L.hs !== "" && !/POSTPONED|CANCEL|ABANDONED|SUSPENDED/i.test(L.nm || "")) {
+      const h = Number(L.hs) || 0,
+        v = Number(L.as) || 0;
+      if (lado !== "fora") fim(j.mandante_id, h, v);
+      if (lado !== "casa") fim(j.visitante_id, v, h);
+    }
+    return `<div class="jdinfo"><div class="jdir jdtb"><div class="tbbar"><span>Tabela${g.nome ? " | " + escapeHtml(g.nome) : ""}</span>${pode ? `<div class="tbgrp">${mandoSeg(mando)}</div>` : ""}</div>${tabelaHtml(gr.grupos, { vista: "s", sel, vivo, dest: [String(j.mandante_id), String(j.visitante_id)], trecho: true, semTitulo: true })}<button class="tbmais" type="button" data-cmptab="${escapeHtml(j.slug)}">Ver tabela completa${icon("right", 15)}</button></div></div>`;
   }
 
   function comHoje(l, id, ate) {
