@@ -5787,7 +5787,7 @@ async function confirmaLink(auth) {
   }
 
   function agRows() {
-    let rows = state.analyses;
+    let rows = anoIni() === 2027 ? state.analyses.filter(r => !r.date || r.date >= "2027-01-01") : state.analyses;
     if (agTag === "_") rows = rows.filter(r => !tagIds(r).length);
     else if (agTag) rows = rows.filter(r => tagIds(r).includes(agTag));
     const q = agSearch.trim().toLowerCase();
@@ -6684,7 +6684,9 @@ async function confirmaLink(auth) {
   }
 
   const GOL_MS = 10000,
-    VISTO = {};
+    VISTO = {},
+    ESPN_OK = {},
+    MUDO = {};
   const golDe = (j, l) => {
     const g = j && (LIVE[j.id] || {}).gt;
     if (!g) return false;
@@ -7051,7 +7053,7 @@ async function confirmaLink(auth) {
           LIVE[e.id] = marcaMudanca(v, o, e.id);
           ch = true;
         }
-        VISTO[e.id] = Date.now();
+        VISTO[e.id] = ESPN_OK[e.id] = Date.now();
         confereVermelhos(slugs[i], e);
       })
     );
@@ -7147,7 +7149,7 @@ async function confirmaLink(auth) {
           LIVE[j.id] = marcaMudanca(v, o, j.id);
           ch = true;
         }
-        VISTO[j.id] = Date.now();
+        VISTO[j.id] = ESPN_OK[j.id] = Date.now();
       })
     ).finally(() => (rapidoRodando = false));
     if (!ch) return;
@@ -7161,11 +7163,40 @@ async function confirmaLink(auth) {
     rodando365 = false,
     falhas365 = 0,
     pausa365 = 0;
+  function espnMuda(j) {
+    if (Date.now() - (ESPN_OK[j.id] || 0) < 45000) {
+      delete MUDO[j.id];
+      return false;
+    }
+    if (!MUDO[j.id]) MUDO[j.id] = Date.now();
+    return Date.now() - MUDO[j.id] > 20000;
+  }
+  function situacao365(g) {
+    const t = String(g.statusText || ""),
+      min = Number(g.gameTime) || 0,
+      pen = /p[êe]nalt/i.test(t),
+      ext = /prorroga/i.test(t);
+    if (g.statusGroup === 3) {
+      const ht = /intervalo/i.test(t) && !ext;
+      return { state: "in", ht, nm: ht ? "STATUS_HALFTIME" : pen ? "STATUS_SHOOTOUT" : ext ? "STATUS_OVERTIME" : min > 45 || /segundo/i.test(t) ? "STATUS_SECOND_HALF" : "STATUS_FIRST_HALF", clock: String(g.gameTimeDisplay || (min > 0 ? min + "'" : "")).replace(/^(\d+)'?\s*\+\s*(\d+)'?$/, "$1'+$2'"), det: t };
+    }
+    if (g.statusGroup !== 4 || /adiad|cancel|abandon|suspen|interromp/i.test(t)) return null;
+    return { state: "post", ht: false, nm: pen ? "STATUS_FINAL_PEN" : ext ? "STATUS_FINAL_AET" : "STATUS_FULL_TIME", clock: min > 0 ? min + "'" : "", det: t };
+  }
   async function placar365() {
     if (rodando365 || document.hidden || !state || !supabase || !isOnline() || !vendoPlacar() || Date.now() < pausa365) return;
     const hoje = todayIso(),
       ontem = addDays(hoje, -1),
-      vivos = JOGOS.filter(j => (j.data === hoje || j.data === ontem) && LIVE[j.id] && jst(j).state === "in");
+      agora = Date.now(),
+      mudos = new Set(),
+      vivos = JOGOS.filter(j => {
+        if (j.data !== hoje && j.data !== ontem) return false;
+        const st = jst(j).state,
+          passou = agora - Date.parse(j.inicio || "");
+        if (st === "post" || !(st === "in" || (passou > -60000 && passou < 12600000))) return false;
+        if (espnMuda(j)) mudos.add(String(j.id));
+        return (st === "in" && !!LIVE[j.id]) || mudos.has(String(j.id));
+      });
     if (!vivos.length) return;
     rodando365 = true;
     const ctl = new AbortController(),
@@ -7184,10 +7215,22 @@ async function confirmaLink(auth) {
       let ch = false;
       (d.games || []).forEach(g => {
         const x = liga365.m[String(g.id)],
-          o = x && LIVE[x.jogo_id],
+          muda = !!x && mudos.has(String(x.jogo_id)),
+          s = muda ? situacao365(g) : null,
+          o = x && (LIVE[x.jogo_id] || (s && jst0(JOGOS.find(j => String(j.id) === String(x.jogo_id)) || {}))),
           p = [g.homeCompetitor, g.awayCompetitor].map(c => Number((c && c.score) ?? -1));
-        if (!o || o.state !== "in" || g.statusGroup !== 3 || p.some(k => !(k >= 0))) return;
+        if (!o || (muda ? !s || o.state === "post" : o.state !== "in" || g.statusGroup !== 3) || p.some(k => !(k >= 0))) return;
         if (x.inv) p.reverse();
+        if (s) {
+          const v = Object.assign(comPlacar(x.jogo_id, "365", Object.assign({}, o, s, { state: "in", hs: String(p[0]), as: String(p[1]) })), { state: s.state });
+          if (!LIVE[x.jogo_id] || ["state", "clock", "ht", "nm", "hs", "as"].some(k => o[k] !== v[k])) {
+            v.g = melhorGols(v, [o.g]);
+            LIVE[x.jogo_id] = marcaMudanca(v, LIVE[x.jogo_id], x.jogo_id);
+            ch = true;
+          }
+          VISTO[x.jogo_id] = Date.now();
+          return;
+        }
         const v = comPlacar(x.jogo_id, "365", Object.assign({}, o, { hs: String(p[0]), as: String(p[1]) }));
         if (/SHOOTOUT/i.test(o.nm || "")) return;
         if (v.hs !== o.hs || v.as !== o.as) {
@@ -7256,6 +7299,17 @@ async function confirmaLink(auth) {
     return `<div class="jgr${st ? " on" : ""}${L.state === "in" ? " lv" : ""}" role="button" tabindex="0" data-jd="${j.id}"${liga ? ' data-lg="1"' : ""}${dt ? ' data-dt="1"' : ""}><span class="agrt num">${jogoTime(j, dt)}</span><span class="agst jgst">${lg}<span class="${win === "a" ? "lo" : ""}">${jogoCrest(j.mandante, jlogo(j.mandante_id, j.mandante_logo), j.mandante_id)}<em${isTbd(j.mandante) ? ' class="mut"' : ""}>${escapeHtml(j.mandante)}</em>${redsHtml(L.hr)}</span><span class="${win === "h" ? "lo" : ""}">${jogoCrest(j.visitante, jlogo(j.visitante_id, j.visitante_logo), j.visitante_id)}<em${isTbd(j.visitante) ? ' class="mut"' : ""}>${escapeHtml(j.visitante)}</em>${redsHtml(L.ar)}</span>${extra || ""}</span>${sc ? `<span class="jgsc num"><b class="${win === "a" ? "lo" : ""}${golC(j, "h")}">${pen ? `<small class="pen">(${escapeHtml(L.hp)})</small>` : ""}${escapeHtml(L.hs)}</b><b class="${win === "h" ? "lo" : ""}${golC(j, "a")}">${pen ? `<small class="pen">(${escapeHtml(L.ap)})</small>` : ""}${escapeHtml(L.as)}</b></span>` : ""}<button class="jgstar" type="button" data-jg="${j.id}" aria-label="${st ? "Tirar da Agenda" : "Colocar na Agenda"}">${STAR(st)}</button></div>`;
   }
 
+  function trocaPartes(a, b) {
+    const x = [...a.children],
+      y = [...b.children];
+    if (!x.length || x.length !== y.length || x.some((e, i) => e.nodeName !== y[i].nodeName)) return void (a.innerHTML = b.innerHTML);
+    x.forEach((e, i) => {
+      if (e.isEqualNode(y[i])) return;
+      if (e.className !== y[i].className) e.className = y[i].className;
+      e.innerHTML = y[i].innerHTML;
+    });
+  }
+
   // Troca só o que mudou em cada linha (minuto, placar), sem redesenhar a tela
   function patchJogoRow(row, j) {
     const tmp = document.createElement("div");
@@ -7265,7 +7319,7 @@ async function confirmaLink(auth) {
     casaEscudos(row, n);
     const t0 = row.querySelector(".agrt"),
       t1 = n.querySelector(".agrt");
-    if (t0 && t1 && t0.innerHTML !== t1.innerHTML) MV.run(row, { k: ".agrt > *", id: x => x.className, t: ".agrt > *", tid: x => x.className, ms: 200 }, () => (t0.innerHTML = t1.innerHTML));
+    if (t0 && t1 && t0.innerHTML !== t1.innerHTML) MV.run(row, { k: ".agrt > *", id: x => x.className, t: ".agrt > *", tid: x => x.className, ms: 200 }, () => trocaPartes(t0, t1));
     const sp0 = row.querySelectorAll(".agst > span:not(.jglg)"),
       sp1 = n.querySelectorAll(".agst > span:not(.jglg)");
     sp0.forEach((x, i) => {
@@ -7714,7 +7768,7 @@ async function confirmaLink(auth) {
           if (qtVerm(det) && ((S && S.rosters) || []).some(t => (t.roster || []).length)) nv.rn = qtVerm(det);
           comPlacar(j.id, "sum", nv);
           LIVE[j.id] = marcaMudanca(nv, old, j.id);
-          VISTO[j.id] = Date.now();
+          VISTO[j.id] = ESPN_OK[j.id] = Date.now();
           nv.g = melhorGols(nv, [g, nv.g, old && old.g]);
         }
         saveLive();
@@ -12335,8 +12389,12 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       return;
     }
     try {
-      const { error } = await supabase.from("app_state").delete().eq("user_id", currentUser.id);
-      if (error) throw error;
+      const id = currentUser.id,
+        copia = await supabase.from("ctrl_resgate").delete().eq("user_id", id),
+        { error } = await supabase.from("app_state").delete().eq("user_id", id);
+      if (error || copia.error) throw error || copia.error;
+      const resto = await supabase.from("app_state").select("user_id").eq("user_id", id).maybeSingle();
+      if (resto.error || resto.data) throw resto.error || new Error("conta não apagada");
     } catch (e) {
       console.warn(e);
       showToast("Não deu para excluir a conta agora. Tente de novo");
