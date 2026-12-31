@@ -2779,7 +2779,7 @@ async function confirmaLink(auth) {
       });
       B.t.forEach((el, k) => {
         const s = A.t.get(k);
-        if (s && s.txt !== el.textContent) swap(box, s, el, tms, dx);
+        if (s && s.txt !== el.textContent && !(EH_MIN.test(s.txt) && EH_MIN.test(el.textContent))) swap(box, s, el, tms, dx);
       });
       B.i.forEach((el, k) => {
         const s = A.i.get(k);
@@ -3370,7 +3370,19 @@ async function confirmaLink(auth) {
     if (e.target.closest && e.target.closest("[data-irhoje]")) goToday();
   });
 
+  function pisoVista() {
+    return todayIso() >= "2027-01-01" ? "2027-01-01" : "2026-12-31";
+  }
+  let pisoAntes = "";
   function viraDia() {
+    const piso = pisoVista();
+    if (piso !== pisoAntes) {
+      const virou = !!pisoAntes;
+      pisoAntes = piso;
+      JOGOS = JOGOS.filter(aVista);
+      if (virou && jgDay && jgDay < piso) jgDay = todayIso();
+      if (virou && agDay && agDay < piso) agDay = todayIso();
+    }
     const b = document.querySelector(".view.on .hjb b");
     if (b && b.textContent !== String(new Date().getDate())) renderTabs();
   }
@@ -5787,7 +5799,8 @@ async function confirmaLink(auth) {
   }
 
   function agRows() {
-    let rows = anoIni() === 2027 ? state.analyses.filter(r => !r.date || r.date >= "2027-01-01") : state.analyses;
+    const piso = pisoVista();
+    let rows = state.analyses.filter(r => !r.date || r.date >= piso);
     if (agTag === "_") rows = rows.filter(r => !tagIds(r).length);
     else if (agTag) rows = rows.filter(r => tagIds(r).includes(agTag));
     const q = agSearch.trim().toLowerCase();
@@ -5999,7 +6012,7 @@ async function confirmaLink(auth) {
   try {
     const c = JSON.parse(localStorage.getItem("ctrl.jogos") || "null");
     if (c) {
-      JOGOS = c.jogos || [];
+      JOGOS = (c.jogos || []).filter(j => j.data >= pisoVista());
       LIGAS = c.ligas || [];
     }
   } catch (e) {}
@@ -6694,7 +6707,13 @@ async function confirmaLink(auth) {
     return l ? ok(l) : ok("h") || ok("a");
   };
   const golC = (j, l) => (golDe(j, l) ? " gol" : "");
-  const golT = (t, tag) => `<${tag || "span"} class="golt">GOL</${tag || "span"}>${t ? `<em class="live golm">${escapeHtml(t)}</em>` : ""}`;
+  const EH_MIN = /^\d+'(\+\d+'?)?$/,
+    minTxt = t => (EH_MIN.test(t || "") ? String(t).replace(/^(.*)'(.*?)$/, `$1<i class="apz">&#39;</i>$2`) : escapeHtml(t));
+  document.addEventListener("animationstart", e => {
+    if (e.animationName !== "apz" || !e.target.getAnimations) return;
+    e.target.getAnimations().forEach(a => a.animationName === "apz" && (a.startTime = 0));
+  });
+  const golT = (t, tag) => `<${tag || "span"} class="golt">GOL</${tag || "span"}>${t ? `<em class="live golm">${minTxt(t)}</em>` : ""}`;
   const par2 = (h, a, gh, ga, sep) => (gh || ga ? `<span class="gn${gh ? " gol" : ""}">${escapeHtml(h)}</span>${sep}<span class="gn${ga ? " gol" : ""}">${escapeHtml(a)}</span>` : `${escapeHtml(h)}${sep}${escapeHtml(a)}`);
   const FONTES = {};
   function placarCerto(id, src, h, a) {
@@ -7285,7 +7304,7 @@ async function confirmaLink(auth) {
     if (s.k === "x") return `${h}<span class="jgx" aria-label="${s.d}">${escapeHtml(s.t)}</span>`;
     if (s.k === "ft") return `${h}<span class="jgfim">${s.t}</span>`;
     if (golDe(j)) return golT(s.t);
-    if (s.k === "lv") return `${h}<em class="live">${escapeHtml(s.t)}</em>`;
+    if (s.k === "lv") return `${h}<em class="live">${minTxt(s.t)}</em>`;
     return s.t ? `<span class="jghr">${escapeHtml(s.t)}</span>` : "";
   }
 
@@ -7306,7 +7325,10 @@ async function confirmaLink(auth) {
     x.forEach((e, i) => {
       if (e.isEqualNode(y[i])) return;
       if (e.className !== y[i].className) e.className = y[i].className;
-      e.innerHTML = y[i].innerHTML;
+      const v = [...e.childNodes],
+        n = [...y[i].childNodes];
+      if (e.querySelector(".apz") && v.length === n.length && v.every((c, k) => c.nodeName === n[k].nodeName)) v.forEach((c, k) => c.nodeType === 3 && c.nodeValue !== n[k].nodeValue && (c.nodeValue = n[k].nodeValue));
+      else e.innerHTML = y[i].innerHTML;
     });
   }
 
@@ -7364,6 +7386,9 @@ async function confirmaLink(auth) {
     const body = el.querySelector(".agbody");
     const lc = el.querySelector(".jglc");
     if (lc && lc.textContent !== liveTxt()) liveTxt().length === lc.textContent.length ? MV.count(lc, liveTxt(), 250) : MV.text(lc, liveTxt());
+    const cov = coveredSlugs(),
+      dias = new Set(JOGOS.filter(j => cov.includes(j.slug)).map(j => j.data));
+    el.querySelectorAll(".agweek [data-day] > i").forEach(i => i.classList.toggle("has", dias.has(i.parentElement.dataset.day)));
     const tmp = document.createElement("div");
     tmp.innerHTML = jogosHtml(jgDay, jgSearch, null, jgMode);
     const ids = x => [...x.querySelectorAll("[data-jd]")].map(r => r.dataset.jd).join(",");
@@ -8019,7 +8044,7 @@ async function confirmaLink(auth) {
         foi = L.state !== "pre" && L.hs !== undefined && L.hs !== "",
         dia = x.data === todayIso() ? "Hoje" : x.data.slice(8, 10) + "/" + x.data.slice(5, 7),
         quando = L.state === "in" ? stLabel(L, "", false, x).t : foi ? dia : horaDe(x) || "A definir";
-      return `<button class="nxl${L.state === "in" ? " vv" : ""}" type="button" data-jgo="${escapeHtml(x.id)}" aria-label="Abrir ${escapeHtml(x.mandante)} e ${escapeHtml(x.visitante)}">${dono}<i>${icon("right", 14)}</i>${jogoCrest(nm, jlogo(casa ? x.visitante_id : x.mandante_id, casa ? x.visitante_logo : x.mandante_logo), casa ? x.visitante_id : x.mandante_id)}<span class="nxn"><b>${escapeHtml(nm)}</b><small>${casa ? "Em casa" : "Fora de casa"} | ${escapeHtml(ligaNome(x.slug))}</small></span><span class="nxd num"><b>${foi ? escapeHtml(casa ? L.hs : L.as) + " - " + escapeHtml(casa ? L.as : L.hs) : dia}</b><small>${escapeHtml(quando)}</small></span></button>`;
+      return `<button class="nxl${L.state === "in" ? " vv" : ""}" type="button" data-jgo="${escapeHtml(x.id)}" aria-label="Abrir ${escapeHtml(x.mandante)} e ${escapeHtml(x.visitante)}">${dono}<i>${icon("right", 14)}</i>${jogoCrest(nm, jlogo(casa ? x.visitante_id : x.mandante_id, casa ? x.visitante_logo : x.mandante_logo), casa ? x.visitante_id : x.mandante_id)}<span class="nxn"><b>${escapeHtml(nm)}</b><small>${casa ? "Em casa" : "Fora de casa"} | ${escapeHtml(ligaNome(x.slug))}</small></span><span class="nxd num"><b>${foi ? escapeHtml(casa ? L.hs : L.as) + " - " + escapeHtml(casa ? L.as : L.hs) : dia}</b><small>${minTxt(quando)}</small></span></button>`;
     };
     return `<div class="nxt"><span class="fk">Próximo jogo</span>${linha(l[0], j.mandante, j.mandante_id, j.mandante_logo)}${linha(l[1], j.visitante, j.visitante_id, j.visitante_logo)}</div>`;
   }
@@ -8654,7 +8679,7 @@ async function confirmaLink(auth) {
   // Ano ou temporada no topo. Próximos: de hoje em diante, do mais perto ao mais longe.
   // Resultados: do mais recente ao mais antigo.
   const anoIni = () => (todayIso() >= "2027-01-01" ? 2027 : 2026),
-    aVista = j => j.data >= (anoIni() === 2027 ? "2027-01-01" : "2026-12-30"),
+    aVista = j => j.data >= pisoVista(),
     mostra = l => l && l.filter(j => aVista(j) && !OCULTAS.has(j.slug));
   const DUPLA_PAIS = ["Inglaterra", "Espanha", "Itália", "Alemanha", "França", "Portugal", "Holanda", "Bélgica", "Escócia", "Grécia", "Turquia", "Arábia Saudita", "Áustria", "Suíça", "Dinamarca", "Polônia", "Ucrânia", "Rússia", "Croácia", "Sérvia", "República Tcheca", "Israel", "Chipre", "Catar", "Emirados Árabes Unidos", "Egito", "Marrocos", "Austrália"];
   function temporadaDupla(sl) {
@@ -10768,7 +10793,7 @@ const ESPN_LEAGUES = [["fifa.world","Copa do Mundo","Mundo","4","FIFA World Cup"
         : `<${tg} class="anm${n ? "" : " ph"}${P ? " pk" : ""}"${P ? ` type="button" data-k="${k}"` : ""}>${n ? crest(n, 44, false, tid(k)) : `<span class="crest" style="--s:${CREST_L}px"><b></b></span>`}<b class="grow">${escapeHtml(n || ph)}${n ? rc(k) : ""}</b>${gol(g, k)}${P ? `<span class="chev">${icon("down", 16)}</span>` : ""}</${tg}>`;
     const c = compLook(o.champ, o.slug);
     return `<div class="anh${o.home && o.away ? "" : " ph"}"${o.bar || kst(o.tag)}>
- <div class="ant"><span>${escapeHtml(when)}</span>${o.timeK ? `<button class="antb num" type="button" data-k="${o.timeK}">${o.time ? escapeHtml(o.time) : "--:--"}</button>` : (o.time ? `<b class="num">${o.gl && (o.gl.h || o.gl.a) ? `<i class="golt">GOL</i>` : ""}${escapeHtml(o.time)}</b>` : "")}</div>
+ <div class="ant"><span>${escapeHtml(when)}</span>${o.timeK ? `<button class="antb num" type="button" data-k="${o.timeK}">${o.time ? escapeHtml(o.time) : "--:--"}</button>` : (o.time ? `<b class="num">${o.gl && (o.gl.h || o.gl.a) ? `<i class="golt">GOL</i>` : ""}${minTxt(o.time)}</b>` : "")}</div>
  ${P ? `<button class="anc pk${o.champ ? "" : " ph"}" type="button" data-k="champ">${compLogo(c, 20)}<span class="grow">${escapeHtml(o.champ || "Escolher campeonato")}</span><span class="chev">${icon("down", 16)}</span></button>` : o.champ ? (o.links && o.slug ? `<button class="anc lk" type="button" data-cmp="${escapeHtml(o.slug)}" aria-label="Ver jogos de ${escapeHtml(o.champ)}">${compLogo(c, 30, true)}<span>${escapeHtml(o.champ)}</span></button>` : `<div class="anc">${compLogo(c, 30, true)}<span>${escapeHtml(o.champ)}</span></div>`) : ""}${!P && o.champ && o.fase ? `<div class="anfs">${escapeHtml(o.fase)}</div>` : ""}
  <div class="anl">${team(o.home, "Escolher mandante", o.placar ? sc[0] : undefined, "home")}${team(o.away, "Escolher visitante", o.placar ? sc[1] : undefined, "away")}</div>
  ${o.foot ? `<div class="ans">${o.foot}</div>` : ""}${o.extra || ""}</div>`;

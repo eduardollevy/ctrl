@@ -7970,3 +7970,6 @@ button.u5j:active,button.nxl:active{opacity:.6}
 .full .ang.gol{border-radius:9px;padding:0 10px;margin-right:-10px}
 .ant b .golt{font-size:12px;padding:4px 7px;margin-right:8px;vertical-align:2px}
 .ckl b.gol{border-radius:5px;padding:0 6px;line-height:20px;margin-right:-4px}
+.apz{font-style:normal;animation:apz 1.4s ease-in-out infinite}
+@keyframes apz{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.apz{animation:none}}
