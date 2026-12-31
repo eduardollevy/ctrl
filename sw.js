@@ -1,4 +1,4 @@
-const CACHE = "controle-v354";
+const CACHE = "controle-v355";
 const CACHE_PG = CACHE;
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
@@ -63,7 +63,7 @@ self.addEventListener("activate", event => {
 
 // Logos do Sofascore e da ESPN guardadas no aparelho (sobrevive às versões novas do app).
 // Abre na hora pela cópia guardada; a cada 3 dias busca de novo em segundo plano.
-const CACHE_IMG = "ctrl-img-v5";
+const CACHE_IMG = "ctrl-img-v6";
 const IMG_HOSTS = ["img.sofascore.com", "a.espncdn.com"];
 const IMG_VIDA = 3 * 24 * 3600 * 1000;
 const chaveTempo = u => "https://ctrl-img-tempo.invalid/" + encodeURIComponent(u);
@@ -75,7 +75,7 @@ async function baixaLogo(req) {
     const ctl = new AbortController(),
       t = setTimeout(() => ctl.abort(), IMG_PRAZO);
     try {
-      const r = await fetch(req.url, { credentials: "omit", referrerPolicy: "no-referrer", signal: ctl.signal, ...op });
+      const r = await fetch(req.url, { cache: "reload", credentials: "omit", referrerPolicy: "no-referrer", signal: ctl.signal, ...op });
       if (r.type === "opaque") return r;
       if (!r.ok) throw r;
       return new Response(await r.blob(), { headers: { "Content-Type": r.headers.get("Content-Type") || "image/png" } });
