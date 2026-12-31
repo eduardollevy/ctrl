@@ -10083,7 +10083,7 @@ async function confirmaLink(auth) {
     root.addEventListener("touchcancel", end);
   }
 
-  let jgMode = "liga";
+  let jgMode = "hora";
   let jgDay = null,
     jgSearch = "",
     jgSearchOpen = false,
