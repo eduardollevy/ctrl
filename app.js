@@ -5401,6 +5401,8 @@ async function confirmaLink(auth) {
   function imgLogo(src, fb, alt, cls) {
     return `<img${cls ? ` class="${cls}"` : ""} src="${escapeHtml(src)}" alt="" decoding="sync" referrerpolicy="no-referrer"${alt ? ` data-alt="${escapeHtml(alt)}"` : ""} data-fb="${encodeURIComponent(fb)}" onerror="ctrlImgErr(this)">`;
   }
+  const ESCUDO_TEMA = /\/public\/logos\/team\/(1984)\/image$/;
+  const imgClara = src => `<img class="lgl" src="${escapeHtml(src)}" alt="" decoding="sync" referrerpolicy="no-referrer" onerror="ctrlLgErr(this)">`;
   function crestVaga(name, s) {
     if (!isTbd(name)) return "";
     const p = String(name).split(" ou ").map(bandeira);
@@ -5461,7 +5463,8 @@ async function confirmaLink(auth) {
     const lg = logo || logoDe(name, eid);
     const src = lg ? lsrc(lg) : "";
     const fb = `<b>${escapeHtml(initialsOf(name || "?"))}</b>`;
-    return `<span class="crest${dkc(name)}" style="--s:${s}px">${src ? imgLogo(src, fb) : fb}</span>`;
+    const claro = ESCUDO_TEMA.test(src) ? src : "";
+    return `<span class="crest${dkc(name)}" style="--s:${s}px">${src ? (claro ? imgLogo(src + "/dark", fb, "", "lgd") + imgClara(claro) : imgLogo(src, fb)) : fb}</span>`;
   }
 
   function lsrc(l) {
@@ -5485,7 +5488,7 @@ async function confirmaLink(auth) {
     } catch (e) {}
     const orig = /\/public\/logos\/((?:team|unique-tournament)\/\d+\/image(?:\/dark)?)$/.exec(img.src || "");
     if (orig) {
-      img.src = "https://img.sofascore.com/api/v1/" + orig[1];
+      img.src = "https://img.sofascore.com/api/v1/" + orig[1].replace(/^(team\/\d+\/image)\/dark$/, "$1");
       return;
     }
     const alt = img.getAttribute("data-alt");
@@ -5577,7 +5580,7 @@ async function confirmaLink(auth) {
   window.ctrlLgErr = function (img) {
     const box = img.parentNode;
     if (box && !box.ctrlLogo) box.ctrlLogo = { u: box.querySelector("img").src, h: box.innerHTML };
-    const orig = /\/public\/logos\/(unique-tournament\/\d+\/image)$/.exec(img.src || "");
+    const orig = /\/public\/logos\/((?:team|unique-tournament)\/\d+\/image)$/.exec(img.src || "");
     if (orig) {
       img.src = "https://img.sofascore.com/api/v1/" + orig[1];
       return;
@@ -5597,7 +5600,7 @@ async function confirmaLink(auth) {
     const tm = /^(https:\/\/[^?]+\/unique-tournament\/(\d+)\/image)(\/dark)?$/.exec(first);
     const claro = tm && LOGO_TEMA.has(tm[2]) ? tm[1] : "";
     if (claro) first = claro + "/dark";
-    return `<span class="crest cl" style="--s:${s}px">${first ? imgLogo(first, fb, src && alt, claro && "lgd") + (claro ? `<img class="lgl" src="${escapeHtml(claro)}" alt="" decoding="sync" referrerpolicy="no-referrer" onerror="ctrlLgErr(this)">` : "") : fb}</span>`;
+    return `<span class="crest cl" style="--s:${s}px">${first ? imgLogo(first, fb, src && alt, claro && "lgd") + (claro ? imgClara(claro) : "") : fb}</span>`;
   }
 
   let DE = {};

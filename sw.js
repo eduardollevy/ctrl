@@ -1,4 +1,4 @@
-const CACHE = "controle-v353";
+const CACHE = "controle-v354";
 const CACHE_PG = CACHE;
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
 const FONT_CSS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
@@ -63,7 +63,7 @@ self.addEventListener("activate", event => {
 
 // Logos do Sofascore e da ESPN guardadas no aparelho (sobrevive às versões novas do app).
 // Abre na hora pela cópia guardada; a cada 3 dias busca de novo em segundo plano.
-const CACHE_IMG = "ctrl-img-v4";
+const CACHE_IMG = "ctrl-img-v5";
 const IMG_HOSTS = ["img.sofascore.com", "a.espncdn.com"];
 const IMG_VIDA = 3 * 24 * 3600 * 1000;
 const chaveTempo = u => "https://ctrl-img-tempo.invalid/" + encodeURIComponent(u);
