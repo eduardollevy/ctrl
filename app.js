@@ -9528,7 +9528,7 @@ async function confirmaLink(auth) {
           if (!casa || cnt[j.estadio] > cnt[casa.estadio]) casa = j;
         });
         const nt = (TIMES[o.tabTime] || {}).nome || (casa && casa.mandante) || "",
-          v = bandeira(nt) || SUB20.test(nt) ? null : venueDb(TIMES[o.tabTime]) || (casa && venueDb(casa)),
+          v = bandeira(nt) || BASE.test(nt) ? null : venueDb(TIMES[o.tabTime]) || (casa && venueDb(casa)),
           lugar = v ? venueLugar(v) : "";
         const h = v ? `<span>Estádio</span><b><i>Estádio: </i>${escapeHtml(venueNome(v))}</b>${lugar ? `<small>${escapeHtml(lugar)}</small>` : ""}` : "";
         const es = el.querySelector(".ljes");
@@ -11305,7 +11305,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
 
   function sofaSlug(s) {
     return String(s || "")
-      .replace(/\s+Sub-?(\d{2})\s*$/i, " U$1")
+      .replace(/\s+(?:Sub|U)-?(\d{2})\s*$/i, " U$1")
       .replace(/\s*\(F\)\s*$/, " Women")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
@@ -11414,7 +11414,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
       let n = 0;
       for (const t of lista) {
         sweepSkip.add(t.espn_id);
-        const sub = String(t.nome || "").match(/^(.+?) Sub-(\d{2})$/);
+        const sub = String(t.nome || "").match(/^(.+?) (?:Sub|U)-(\d{2})$/);
         const nat = sub ? paisEn(sub[1]) || sub[1] : "";
         const q = sub ? nat + " U" + sub[2] : t.nome;
         let j = null;
@@ -13776,15 +13776,15 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
   };
   const SIGLA_INI = /^(?:1\. )?(?:FC|SC|SV|AC|AA|US|UD|CF|CD|RC|KV|SK|EC|CN|VfL|VfB|ACD|AFC)\s+(?=\S{4})/,
     SIGLA_FIM = /(\S{4})\s+(?:FC|SC|CF|KV|VV|TC|FK|EC|AC|SK)$/;
-  const SUB20 = / Sub-20$/;
+  const BASE = / U-\d{2}$/;
   function curtos(n) {
     const e = n.parentElement,
       t = nomesTela.get(n);
     if (e && e.dataset.nj !== undefined) return e.dataset.nj.split("|").filter(Boolean);
-    return SUB20.test(t) ? [t.replace(SUB20, " U-20"), nomeCurto(t)] : [nomeCurto(t)];
+    return [nomeCurto(t)];
   }
   function nomeCurto(n) {
-    if (SUB20.test(n)) return nomeCurto(n.replace(SUB20, "")) + " U-20";
+    if (BASE.test(n)) return nomeCurto(n.replace(BASE, "")) + BASE.exec(n)[0];
     const f = / \(F\)$/.test(n) ? " (F)" : "",
       b = f ? n.slice(0, -4) : n;
     return (Object.hasOwn(NOME_CURTO, b) ? NOME_CURTO[b] : b.replace(SIGLA_INI, "").replace(SIGLA_FIM, "$1")) + f;
