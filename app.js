@@ -7858,8 +7858,13 @@ async function confirmaLink(auth) {
       .join(" | ");
   }
 
+  const faseTit = j => {
+    const f = faseNome(j.fase);
+    return /^(taça|troféu) /i.test(f) ? f : f.split(" | ").pop();
+  };
+
   function faseLinha(js) {
-    const f = faseNome(js[0].fase).split(" | ").pop();
+    const f = faseTit(js[0]);
     if (!f) return "";
     const p = [1, 2].filter(n => js.some(j => j.perna === n)),
       v = js.find(j => j.perna === 2) || (p[0] === 1 && voltaOf(js[0])),
@@ -7879,7 +7884,7 @@ async function confirmaLink(auth) {
     return bl
       .map(b => {
         const nm = ligaNome(b.sl),
-          f = b.k && faseNome(b.js[0].fase).split(" | ").pop();
+          f = b.k && faseTit(b.js[0]);
         return `<div class="jgh${f ? " cfh" : ""}"><button class="jghl" type="button" data-cmp="${escapeHtml(b.sl)}" aria-label="Ver jogos de ${escapeHtml(nm)}">${compLogo(compRowOf(b.sl), 22)}<b>${escapeHtml(nm)}${f ? ` <span class="mut">| ${escapeHtml(f)}</span>` : ""}</b></button></div>${b.k ? faseLinha(b.js) : ""}<div class="aglist jgl">${b.js.map(x => (rowFn || jogoRow)(x, false)).join("")}</div>`;
       })
       .join("");
@@ -8775,7 +8780,7 @@ async function confirmaLink(auth) {
     const n = String(c.name || ""),
       a = String(c.abbreviation || "");
     let m = n.match(/(?:^|\s-\s)group\s+([a-z0-9]+)$/i) || a.match(/(?:^|\s-\s)group\s+([a-z0-9]+)$/i);
-    if (m) return "Grupo " + m[1].toUpperCase();
+    if (m) return ((n.match(/^taça [^-]+?(?=\s-\s)/i) || [""])[0] + " | Grupo " + m[1].toUpperCase()).replace(/^ \| /, "");
     if (/east/i.test(n)) return /region/i.test(n) ? "Região Leste" : "Conferência Leste";
     if (/west/i.test(n)) return /region/i.test(n) ? "Região Oeste" : "Conferência Oeste";
     if (/league phase/i.test(n)) return varios ? "Fase de liga" : "";
@@ -8873,7 +8878,8 @@ async function confirmaLink(auth) {
     mlswc: ["Repescagem dos playoffs", 2],
     quartas: ["Quartas de final", 1],
     semi: ["Semifinal", 1],
-    fase2: ["Segunda fase", 1],
+    fase2: ["2ª fase", 1],
+    seg: ["2ª fase", 3],
     quad: ["Quadrangulares", 1],
     quadreb: ["Quadrangular contra o rebaixamento", 8],
     rebpo: ["Playoff contra o rebaixamento", 8],
@@ -8955,8 +8961,14 @@ async function confirmaLink(auth) {
   };
   const FASE_CONF = { semifinals: "Semifinal de conferência", final: "Final de conferência" };
 
+  const TORNEIOS = { "taca-rio": "Taça Rio", "trofeu-inconfidencia": "Troféu Inconfidência", farroupilha: "Taça Farroupilha" };
   function faseChave(slug) {
-    const s = String(slug || "").toLowerCase();
+    const s = String(slug || "").toLowerCase(),
+      tn = Object.keys(TORNEIOS).find(x => s.startsWith(x + "---"));
+    if (tn) {
+      const c = faseChave(s.slice(tn.length + 3));
+      return c && Object.assign({}, c, { tn });
+    }
     if (!s || /regular|league-phase|group|relegation|third-place|3rd-place|qualifying/.test(s)) return null;
     const m = s.match(/conference-playoffs---(.+)$/);
     if (m) return { k: "c-" + m[1], nome: FASE_CONF[m[1]] || FASE_K[m[1]] || faseNome(m[1].replace(/-/g, " ")) };
@@ -9047,6 +9059,7 @@ async function confirmaLink(auth) {
       d: e.date,
       f: f.k,
       fn: f.nome,
+      tn: f.tn || "",
       st: /POSTPONED/i.test((e.status && e.status.type && e.status.type.name) || "") && String(e.date || "").slice(0, 10) > todayIso() ? "pre" : (e.status && e.status.type && e.status.type.state) || "pre",
       ser: c.series && c.series.totalCompetitions > 2 ? c.series.totalCompetitions : 0,
       t: (c.competitors || []).map(x => ({ id: String((x.team && x.team.id) || ""), n: (x.team && x.team.displayName) || "", g: x.score, p: x.shootoutScore, w: !!x.winner, ha: x.homeAway }))
@@ -9122,7 +9135,7 @@ async function confirmaLink(auth) {
       .finally(() => (n.p = null)));
   }
 
-  const temMando = (grupos, sl) => grupos.length > 0 && !PERIODICAS[sl] && !grupos.some(g => /^grupo/i.test(g.nome));
+  const temMando = (grupos, sl) => grupos.length > 0 && !PERIODICAS[sl] && !grupos.some(g => /(^|\| )grupo/i.test(g.nome));
   function mandoTabela(grupos, sl, ano, lado) {
     const c = TABJ[sl + "|" + ano];
     if (!c || !c.l || !temMando(grupos, sl)) return null;
@@ -9345,9 +9358,10 @@ async function confirmaLink(auth) {
     return `<div class="ck" style="--cols:${ch.rod.length}">${cab}<div class="ckr">${ch.raizes.map(no).join("")}</div></div>`;
   }
 
-  function chaveDe(t, sl) {
+  const torneiosDe = t => [...new Set(Object.values((t && t.mes) || {}).flat().map(e => e.tn).filter(Boolean))];
+  function chaveDe(t, sl, tn = "") {
     if (!t || !t.mes) return null;
-    const evs = Object.values(t.mes).flat();
+    const evs = Object.values(t.mes).flat().filter(e => (e.tn || "") === tn);
     return evs.length ? montaChave(evs, sl) : null;
   }
 
@@ -9421,9 +9435,10 @@ async function confirmaLink(auth) {
         const pode = mandoOk(tabD, o.tab, ano),
           md = pode ? mando : "geral",
           gr = tabelaPor(tabD.grupos || [], o.tab, ano, md);
-        const ch = chaveDe(tabD, o.tab);
-        const subs = [gr.grupos.length ? ["cl", "Classificação"] : null, ch ? ["ck", "Mata-mata"] : null].filter(Boolean);
+        const tns = torneiosDe(tabD).filter(x => chaveDe(tabD, o.tab, x));
+        const subs = [gr.grupos.length ? ["cl", "Classificação"] : null, chaveDe(tabD, o.tab) ? ["ck", "Mata-mata"] : null].concat(tns.map(x => ["ck:" + x, TORNEIOS[x]])).filter(Boolean);
         if (!subs.some(x => x[0] === tabSub)) tabSub = subs[0][0];
+        const ch = tabSub === "cl" ? null : chaveDe(tabD, o.tab, tabSub.slice(3));
         const fav = (state.teams || []).filter(t => isFavTeam(t.name, t.eid)).map(t => String(t.eid));
         const chips = subs.length > 1 ? `<div class="tbbar"><div class="pjd tbsub">${subs.map(x => `<button class="tf${tabSub === x[0] ? " on" : ""}" type="button" data-tbs="${x[0]}">${x[1]}</button>`).join("")}</div></div>` : "";
         return chips + (pode && tabSub === "cl" && !deskMQ.matches ? `<div class="tbgrp">${mandoSeg(md)}</div>` : "") + (tabSub === "cl" ? tabelaHtml(gr.grupos, { sel, vivo: gr.vivo, sl: o.tab, dest: fav, mando: md !== "geral" }) : chaveHtml(ch, sel));
@@ -9547,7 +9562,7 @@ async function confirmaLink(auth) {
       const list = aba === "prox" ? fut : pas,
         podeLista = !!(o.tabTime && rows && tabPronto && (aba === "prox" || aba === "res") && list.some(jogoMando)),
         carregando = !!grupo && !(rows && tabPronto),
-        comGrupo = carregando || !!((deskMQ.matches || o.tabTime) && rows && tabPronto && (podeLista || (aba === "tab" && (o.tab ? tabSub !== "ck" && tabD && mandoOk(tabD, o.tab, ano) : tabDeTime().some(x => x.pode)))));
+        comGrupo = carregando || !!((deskMQ.matches || o.tabTime) && rows && tabPronto && (podeLista || (aba === "tab" && (o.tab ? !tabSub.startsWith("ck") && tabD && mandoOk(tabD, o.tab, ano) : tabDeTime().some(x => x.pode)))));
       if (abas.ctrlAbas !== abasH) {
         MV.slide(abas, ".tf.on", () => {
           [...abas.childNodes].forEach(x => x !== grupo && x.remove());
@@ -9618,7 +9633,7 @@ async function confirmaLink(auth) {
         const dias = l => (o.liga ? compBlocks(l, rw) : `<div class="aglist jgl">${l.map(rw).join("")}</div>`);
         if (o.liga) poe(dias(list));
         else {
-          const fx = j => faseNome(j.fase).split(" | ").pop() || "Outros jogos";
+          const fx = j => faseTit(j) || "Outros jogos";
           const fs = [...new Set(list.map(fx))];
           poe(fs.map(f => `<div class="ljfh">${escapeHtml(f)}</div>${dias(list.filter(j => fx(j) === f))}`).join(""));
         }
@@ -9789,7 +9804,8 @@ async function confirmaLink(auth) {
       if (tbs) {
         if (tbs.dataset.tbs === tabSub) return;
         mando = "geral";
-        anim = tbs.dataset.tbs === "ck" ? "r" : "l";
+        const bs = [...tbs.parentElement.children];
+        anim = bs.indexOf(tbs) > bs.findIndex(b => b.dataset.tbs === tabSub) ? "r" : "l";
         tabSub = tbs.dataset.tbs;
         return draw();
       }
@@ -13541,7 +13557,7 @@ const SOFA_TEAMS = {"16":"river-plate/3211","15":"racing-club/3215","3":"argenti
     "New England Revolution": "New England",
     "Eintracht Braunschweig": "Braunschweig",
     "Olympique de Marseille": "Marseille",
-    "Grêmio Esportivo Brasil": "Brasil-RS",
+    "Brasil de Pelotas": "Brasil-RS",
     "Brighton & Hove Albion": "Brighton",
     "Leeds United": "Leeds",
     "Deportivo de A Coruña": "La Coruña",
