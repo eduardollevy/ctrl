@@ -8922,10 +8922,12 @@ async function confirmaLink(auth) {
         p = TOM[fundo],
         g = artilheiros(d, M.max),
         H = M.alt(d, g.h),
-        k = tela(w, Math.ceil((H * w) / W)),
+        A = p.bg ? H : Math.max(H, 500),
+        k = tela(w, Math.ceil((A * w) / W)),
         c = k.getContext("2d");
       c.imageSmoothingQuality = "high";
       c.scale(w / W, w / W);
+      c.translate(0, (A - H) / 2);
       caixa(c, 0, 0, W, H, m === "fai" ? 40 : 48);
       if (p.bg) {
         c.fillStyle = p.bg;
