@@ -6247,8 +6247,14 @@ async function confirmaLink(auth) {
   }
   // Lista de canais em texto: "SporTV, Record News e YouTube (CazéTV)"
   function tvTexto(s) {
-    const l = tvCanais(s);
-    return l.join(" | ");
+    const l = tvCanais(s),
+      k = x => x.normalize("NFD").replace(/[^a-z0-9]/gi, "").toLowerCase(),
+      yt = x => (/^youtube \((.+)\)$/i.exec(x) || [])[1],
+      par = x => l.some(y => yt(y) && k(yt(y)) === k(x));
+    return l
+      .filter(x => !(yt(x) && l.some(y => k(y) === k(yt(x)))))
+      .map(x => (par(x) ? x + " | YouTube" : x))
+      .join(" | ");
   }
   function tvHtml(id) {
     const c = id && tvTexto(TV[id] || (JOGOS.find(j => j.id === String(id)) || {}).canais);
