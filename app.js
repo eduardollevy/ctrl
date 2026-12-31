@@ -8434,6 +8434,7 @@ async function confirmaLink(auth) {
           es = re ? "" : seguro(() => escalacao(c)),
           tb = p.tabela ? `<div class="jdc2">${p.tabela}</div>` : "",
           esq = re ? (est.D ? [est[2]] : []) : [seguro(() => grafico(c)), seguro(() => proximoHtml(c.j)), es && tb];
+        if (!re && !es && !tb) return `<div class="jdcols pxum"><div class="pxc1">${p.topo}${esq[0]}<div class="pxin">${p.local}</div>${esq[1]}${p.tags}</div></div>${p.fim}`;
         return `<div class="jdcols pxum rp"><div class="pxc1">${p.topo}<div class="pxin">${p.local}</div>${p.tags}<div class="rpv" data-a="${c.aba}">${esq.map(x => x && `<div>${x}</div>`).join("")}</div></div><div class="rpd" data-a="${c.aba}">${re ? `<div>${est.D ? paginas(c, est) : est[2]}</div>` : es ? `<div class="pxc2">${es}</div>` : tb}</div></div>${p.fim}`;
       }
       if (est && c.aba === "est") return `<div class="jdcols pxum pxes"><div class="pxc1">${p.topo}${abas(c)}</div>${est[0] ? `<div class="pxc2">${est[0]}</div>` : ""}<div class="pxc3">${est[1]}${est[2]}</div></div>${p.fim}`;
