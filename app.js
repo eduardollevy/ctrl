@@ -3519,6 +3519,32 @@ async function confirmaLink(auth) {
     entradasTeamSearch = "";
     entradasSearchOpen = false;
   }
+  function fechaBusca(fx) {
+    if (!jgSearchOpen && !agSearchOpen && !entradasSearchOpen) return;
+    const texto = jgSearch || agSearch || entradasTeamSearch,
+      f = { jogos: renderJogos, analises: renderAnalises, entradas: renderEntradas }[currentTab];
+    [jgDeb, analisesSearchDebounce, entradasSearchDebounce].forEach(clearTimeout);
+    if (digitando()) document.activeElement.blur();
+    clearSearches();
+    if (!f) return;
+    buscaFx = fx;
+    f();
+    buscaFx = false;
+    if (texto) toTop();
+  }
+  const naBusca = t => !!(t && t.closest && t.closest(".top-srch, #jg-s, #an-s, #ent-s, #ent-mand, #ent-vis"));
+  let buscaDedo = false;
+  document.addEventListener("pointerdown", e => (buscaDedo = naBusca(e.target)), true);
+  document.addEventListener(
+    "click",
+    e => {
+      if (buscaDedo || naBusca(e.target)) return;
+      setTimeout(() => fechaBusca(!byId("layer") || !byId("layer").children.length), 0);
+    },
+    true
+  );
+  document.addEventListener("visibilitychange", () => document.hidden && fechaBusca(false));
+  if (byId("app")) byId("app").addEventListener("click", () => {});
 
   // Tela que cabe inteira acima da barra de baixo não rola nem estica.
   // A área dos dias (Agenda e Jogos) vai até a barra, para o gesto de deslizar funcionar na tela toda.
@@ -4262,7 +4288,7 @@ async function confirmaLink(auth) {
           })
           .join("");
       const put = () => poeHtml(el, `
- <div class="top"><h1 class="ttl">Entradas</h1>${hojeBt()}<button class="ib" id="ent-s" type="button" aria-label="Buscar clube"${entradasSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
+ <div class="top"><h1 class="ttl">Entradas</h1>${hojeBt()}<button class="ib" id="ent-s" type="button" aria-label="Buscar clube">${icon("search", 20)}</button></div>
  ${searchBox("ent", entradasSearchOpen, entradasTeamSearch)}
  ${filterBar("ent", entradasFilterDate, entradasMandante, entradasVisitante, entradasTeamSearch)}
  <div class="bk${s.nOpen ? " b3" : ""}"><div class="card"><p class="lbl">Investimento atual</p><span class="num">${fmtBRL(s.atual)}</span></div>${s.nOpen ? `<div class="card"><p class="lbl">Em jogo</p><span class="num">${fmtBRL(s.emJogo)}</span></div>` : ""}<div class="card"><p class="lbl">${s.nOpen ? "Investido" : "Total investido"}</p><span class="num">${fmtBRL(s.apostado)}</span></div></div>
@@ -10210,7 +10236,7 @@ async function confirmaLink(auth) {
         fetchScores(addDays(todayIso(), -1)).catch(() => {});
       }
       const put = () => poeHtml(el, `
- <div class="top"><h1 class="ttl">Jogos</h1>${hojeBt()}${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar"${jgSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
+ <div class="top"><h1 class="ttl">Jogos</h1>${hojeBt()}${isDesk() ? "" : `<button class="ib jgtv" id="jg-tv" type="button" aria-label="Programação">${icon("tv", 20)}</button>`}<button class="ib" id="jg-s" type="button" aria-label="Buscar">${icon("search", 20)}</button></div>
  ${jgSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="jg-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(jgSearch)}"></div>` : ""}
  ${jgSearch.trim() ? "" : `<div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${jgSeg}${jgMode === "live" ? `<span class="jglc">${liveTxt()}</span>` : `<div class="agnv"><button class="ib flat" type="button" data-wk="-1" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${jgDay === todayIso() ? "Hoje" : fmtDay(jgDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="1" aria-label="Próxima semana">${icon("right", 18)}</button></div>`}</div>`}
  ${jgMode === "live" || jgSearch.trim() ? "" : `<div class="agweek w-dia"><span class="agsel"></span>${strip}</div>`}
@@ -10458,7 +10484,7 @@ async function confirmaLink(auth) {
       const VW = D ? [["semana", "Semana"], ["dia", "Dia"], ["lista", "Lista"]] : [["dia", "Dia"], ["lista", "Lista"]];
       const seg = `<div class="seg3${D ? "" : " seg2"}" role="tablist"><span class="k3"></span>${VW.map(v => `<button type="button" data-v="${v[0]}" class="${agView === v[0] ? "on" : ""}">${v[1]}</button>`).join("")}</div>`;
       const put = () => (digitando() ? poeHtml : remenda)(el, `
- <div class="top"><h1 class="ttl">Agenda</h1>${hojeBt()}<button class="ib" id="an-s" type="button" aria-label="Buscar"${agSearchOpen ? ' style="background:var(--pill);color:var(--ic)"' : ""}>${icon("search", 20)}</button></div>
+ <div class="top"><h1 class="ttl">Agenda</h1>${hojeBt()}<button class="ib" id="an-s" type="button" aria-label="Buscar">${icon("search", 20)}</button></div>
  ${agSearchOpen ? `<div class="srch top-srch">${icon("search", 18)}<input id="an-q" placeholder="Buscar clube ou campeonato" autocomplete="off" aria-label="Buscar" value="${escapeHtml(agSearch)}"></div>` : ""}
  <div class="agbar"><b class="agdt">${MONTHS[sel.getMonth()]} <span>${sel.getFullYear()}</span></b>${seg}<div class="agnv"><button class="ib flat" type="button" data-wk="-1" aria-label="Semana anterior">${icon("left", 18)}</button><button class="hj" type="button" data-hoje aria-label="Escolher data">${agView === "lista" ? weekRange(ws) : agDay === todayIso() ? "Hoje" : fmtDay(agDay).replace(/ de .*/, "") + " " + MONTHS[sel.getMonth()].slice(0, 3).toLowerCase() + "."}${icon("cal", 15)}</button><button class="ib flat" type="button" data-wk="1" aria-label="Próxima semana">${icon("right", 18)}</button></div></div>
  ${agView === "lista" ? "" : `<div class="agweek w-${agView}"><span class="agsel"></span>${strip}</div>`}
