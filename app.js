@@ -6289,7 +6289,7 @@ async function confirmaLink(auth) {
       par = x => l.some(y => yt(y) && k(yt(y)) === k(x));
     return l
       .filter(x => !(yt(x) && l.some(y => k(y) === k(yt(x)))))
-      .map(x => (par(x) ? x + " | YouTube" : x))
+      .map(x => (par(x) ? x + " - YouTube" : x))
       .join(" | ");
   }
   function tvHtml(id) {
